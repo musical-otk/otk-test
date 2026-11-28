@@ -1,7 +1,7 @@
 import sys, os, asyncio, json
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
-BASE = 'http://127.0.0.1:8765/otk-test/'
+BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 def check(name, ok, info=''):
     R.append((name, bool(ok), info)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''))

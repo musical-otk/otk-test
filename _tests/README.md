@@ -16,6 +16,8 @@ PYTHONIOENCODING=utf-8 python _tests/pw_import.py <스크린샷폴더>   # 다�
 
 PYTHONIOENCODING=utf-8 python _tests/pw_origin.py   # 다른 주소에서 열기 — 먼저: python -m http.server 8766 --bind 127.0.0.2
 
+# 워크트리에서 검사할 때 (pw_full·pw_features): OTK_BASE=http://127.0.0.1:8765/<폴더>/
+
 # 3) 정적 검사 (deno lint)
 python _tests/lint.py
 #    (require-await 3건은 알고 있는 스타일 지적)
@@ -97,6 +99,7 @@ python _tests/lint.py
 - 눈금 안내 문구
 - 사진만 있는 회차는 칠하지 않음·사진 점 없음
 - 날짜 상세 이벤트 → 이벤트 창
+- 날짜 상세 버튼 넷(메모·양도 정보 복사·예매 수정·전용 페이지)이어도 360·390px 안에 다 보임
 - 날짜 상세 이벤트 → 이벤트 창 (11/11 소크라테스 이벤트 필요)
 - 이벤트 설명 줄바꿈(문장 끝·—·/), 숫자 뒤 점은 그대로
 - 설명 속 꺾쇠가 보이게

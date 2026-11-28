@@ -854,7 +854,8 @@
       border: none; padding: 2px 0;
       cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
-    .note-acts { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+    /* 버튼이 넷(메모·양도 정보 복사·예매 수정·전용 페이지)이면 360~390px 폭에서 마지막이 잘렸다 — 넘치면 다음 줄로, 오른쪽 정렬 (11/29) */
+    .note-acts { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; align-items: center; }
     .session-name { font-size: var(--fs-s); font-weight: 700; margin-bottom: 2px; }
     .session-evs { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: var(--fs-c); color: var(--text3); }
     .session-evs .ev-tap { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }

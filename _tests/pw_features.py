@@ -3,7 +3,7 @@
 import sys, os, asyncio, json
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
-BASE = 'http://127.0.0.1:8765/otk-test/'
+BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 def check(name, ok, info=''):
     R.append((name, bool(ok), info)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''))
@@ -546,6 +546,17 @@ async def main():
           jumpToApp('app_ikkisup',R.date,R.time,true);const src=document.getElementById('frame-app_ikkisup').src;switchView('cal');
           return [b, /edit=1/.test(src)]}""")
         check('전용 페이지 작품 내 기록 → [✏️ 예매 수정][전용 페이지 ›], 전용 페이지는 &edit=1', got and got[0][:2] == ['✏️ 예매 수정', '전용 페이지 ›'] and got[1], got)
+        # 버튼 넷(메모·양도 정보 복사·예매 수정·전용 페이지)이 한 줄이면 360~390px 폭에서 '전용 페이지 ›'가 잘렸다 (11/29)
+        for w in (360, 390):
+            await pg2.set_viewport_size({'width': w, 'height': 844})
+            got = await e2("""async()=>{const a=getApps().find(x=>x.id==='app_ikkisup');const R=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr)[0];
+              localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:true,status:''}]));
+              await openDay(R.date);const sc=document.getElementById('sheet-content'), cr=Math.min(sc.getBoundingClientRect().right, innerWidth);
+              const rows=[...sc.querySelectorAll('.note-row')], four=rows.some(r=>r.querySelectorAll('button').length>=4);
+              const bad=[...sc.querySelectorAll('.jump-btn')].filter(x=>x.getBoundingClientRect().right>cr+0.5).map(x=>x.textContent.trim());
+              localStorage.removeItem('ikkisup_records');return [four, bad, sc.scrollWidth<=sc.clientWidth]}""")
+            check(f'날짜 상세 버튼 넷이어도 {w}px 안에 다 보임', got == [True, [], True], got)
+        await pg2.set_viewport_size({'width': 390, 'height': 844})
         # 전용 페이지 작품도 허브 기록 창으로 (11/27, 한 번만 볼 작품): 앱 기록 모양으로 저장, 고칠 때 앱 칸(별점 등)은 그대로
         got = await e2("""async()=>{const a=getApps().find(x=>x.id==='app_ikkisup');const rows=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr);
           const R=rows[0], R2=rows.find(r=>r.date!==R.date);
