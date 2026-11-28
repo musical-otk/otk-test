@@ -582,8 +582,20 @@
     .cal-cell.has-schedule { background: transparent; }
     .cal-cell.today .date-wrap { background: var(--custom); }
     .cal-cell.today .date-num { color: #fff; }
+    /* 달력 모양 (11/29) — 설정 '달력 모양'. 기본 '색 글씨': 회색 칩에 시각만 작품색, 이름은 회색.
+       '색 바탕'(.chip-fill 아래): 작품색 옅은 바탕 + 같은 색 글씨. 칩 color(=currentColor)는 시각 색이라 여러 장 점·사진 점·미정 점선도 작품색.
+       상대 색 oklch(from …) 은 var() 를 품어 모르는 브라우저에서도 선언이 버려지지 않고 '없음'이 된다 — 그래서 color-mix 식을 먼저 두고 @supports 로 덮는다 */
     .sess-card { --c: #888; border: none; border-radius: var(--r-s); padding: 3px 4px;
-                 background: color-mix(in srgb, color-mix(in srgb, var(--c) 75%, var(--text1)) 20%, transparent); color: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+                 background: var(--bg3); color: var(--c); }
+    .sess-card .sess-card-name { color: var(--text2); opacity: 1; }
+    body:not(.light) .sess-card { color: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    .chip-fill .sess-card { background: color-mix(in srgb, color-mix(in srgb, var(--c) 75%, var(--text1)) 20%, transparent); color: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    .chip-fill .sess-card .sess-card-name { color: inherit; opacity: 0.85; }
+    @supports (color: oklch(from red l c h)) {
+      body:not(.light) .sess-card { color: oklch(from var(--c) max(l, .66) c h); }
+      .chip-fill .sess-card { --cr: oklch(from var(--c) min(l, .48) c h); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--cr); }
+      body:not(.light) .chip-fill .sess-card { --cr: oklch(from var(--c) max(l, .72) c h); background: color-mix(in srgb, var(--cr) 20%, transparent); color: var(--cr); }
+    }
     .sess-card .sess-card-time { font-size: 8.5px; }
     .fab { width: 42px; height: 42px; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
 
@@ -752,6 +764,17 @@
     #sheet-settings #set-diff:not(:empty) { padding: 10px 2px 0; }
     #sheet-settings .set-btn.set-danger { margin: 24px 0 6px; background: var(--bg2); border: none; text-align: center; color: #d9534f; font-weight: 600; }
     #sheet-settings .set-btn.set-danger:active { background: color-mix(in srgb, #d9534f 10%, var(--bg2)); }
+    /* 달력 모양 고르기 (11/29) — 실제 달력 칸·칩 CSS 로 그린 작은 달력 둘. 고른 쪽만 보라 테두리 */
+    #sheet-settings .set-grp .set-chip-hd { border-bottom: none; cursor: default; }
+    #sheet-settings .set-grp .set-chip-hd:active { background: none; }
+    .set-chip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 14px 0; }
+    .chip-pv { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; background: none; border: none; cursor: pointer;
+               font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--text2); }
+    .chip-pv.on { color: var(--custom); }
+    .chip-pv-cal { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 4px 3px;
+                   background: var(--bg1); border: 2px solid var(--border); border-radius: var(--r); text-align: left; }
+    .chip-pv.on .chip-pv-cal { border-color: var(--custom); }
+    .chip-pv-cal .cal-cell { min-height: 0; padding: 2px 1px 4px; }
     .rs-box { border: 1px solid var(--border); border-radius: var(--r); padding: 10px 12px; margin-bottom: 10px; font-size: var(--fs-s); color: var(--text2); line-height: 1.6; }
     .rs-box b { color: var(--text1); }
     .imp-range { display: flex; gap: 4px; margin: 6px 0; align-items: center; flex-wrap: wrap; }
@@ -1156,6 +1179,8 @@
         <button class="set-btn set-row" id="stats-row" role="switch" onclick="lsSet(STATS_BTN_KEY, localStorage.getItem(STATS_BTN_KEY) === 'show' ? 'hide' : 'show');applyStatsBtn()"><span>위쪽에 통계 버튼 보이기</span><span id="stats-seg"></span></button>
         <div class="set-btn set-row set-dow"><span>월간 달력 시작</span><span class="seg-view" id="ws-month"></span></div>
         <div class="set-btn set-row set-dow"><span>주간 달력 시작</span><span class="seg-view" id="ws-week"></span></div>
+        <div class="set-btn set-row set-chip-hd"><span>달력 모양</span></div>
+        <div class="set-chip" id="set-chip"></div>
       </div>
       <div class="section-title">탭 순서</div>
       <div class="set-grp"><div id="set-taborder"></div></div>
@@ -2620,6 +2645,27 @@
     if (seg) seg.innerHTML = `<span class="fx-sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span>`;   // 켜고 끄기라 두 칸 고르기 대신 스위치 (11/28)
     const row = document.getElementById('stats-row'); if (row) row.setAttribute('aria-checked', on);
   }
+  // 달력 모양 (11/29) — 'text' 색 글씨(기본) / 'fill' 색 바탕. 통계 버튼처럼 HUB_NS 키 하나라 백업·복원에 저절로 들어간다
+  const CHIP_KEY = HUB_NS + 'chip_style';
+  const chipFill = () => localStorage.getItem(CHIP_KEY) === 'fill';
+  function applyChipStyle() { document.getElementById('cal-grid').classList.toggle('chip-fill', chipFill()); }
+  function renderChipPick() {
+    const fill = chipFill(), box = document.getElementById('set-chip');
+    if (!box) return;
+    // 그림 색은 ♥ 한 작품 색, 없으면 기본 색
+    const apps = getApps();
+    let picks = getHearts().works.map(id => apps.find(a => a.id === id)).filter(a => a && a.color && a.id !== EXTRA_ID)
+      .map(a => ({ c: a.color, n: a.name }));
+    if (!picks.length) picks = COLOR_PALETTE.slice(0, 4).map(c => ({ c, n: '공연 이름' }));
+    const chip = (i, t) => { const p = picks[i % picks.length];
+      return `<span class="sess-card" style="--c:${p.c}"><span class="sess-card-time">${t}</span><span class="sess-card-name">${escHtml(p.n)}</span></span>`; };
+    const days = [[12, [chip(0, '14:00'), chip(1, '19:30')]], [13, [chip(2, '20:00')]], [14, [chip(3, '19:30')]]];
+    const cal = days.map(([d, cs]) => `<span class="cal-cell has-schedule"><span class="date-wrap"><span class="date-num">${d}</span></span><span class="badges">${cs.join('')}</span></span>`).join('');
+    box.innerHTML = [['fill', '색 바탕'], ['text', '색 글씨']].map(([v, n]) =>
+      `<button class="chip-pv${(v === 'fill') === fill ? ' on' : ''}" data-v="${v}" aria-pressed="${(v === 'fill') === fill}" onclick="setChipStyle('${v}')">` +
+      `<span class="chip-pv-cal${v === 'fill' ? ' chip-fill' : ''}">${cal}</span>${n}</button>`).join('');
+  }
+  function setChipStyle(v) { lsSet(CHIP_KEY, v === 'fill' ? 'fill' : 'text'); applyChipStyle(); renderChipPick(); }
   function setTheme(t) { localStorage.setItem(THEME_KEY, t); applyTheme(t); }
   function toggleTheme() { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); }
 
@@ -3771,7 +3817,7 @@
 
   // ── 설정 ──
   function openSettings() {
-    renderShowDiff(); renderNewWorks(); renderRestoreBox(); renderDowHead(); renderTabOrder();
+    renderShowDiff(); renderNewWorks(); renderRestoreBox(); renderDowHead(); renderTabOrder(); renderChipPick();
     document.getElementById('ov-settings').classList.add('open');
     // 버전은 sw.js 의 CACHE_NAME 을 읽는다 — 올릴 때마다 손으로 맞출 일이 없게
     fetch('sw.js', { cache: 'no-cache' }).then(r => r.text())
@@ -5979,7 +6025,7 @@
   addEventListener('visibilitychange', () => { if (!document.hidden) { refreshToday(); refreshRecords(); } });
 
   async function init() {
-    applyTheme(getTheme()); applyStatsBtn();
+    applyTheme(getTheme()); applyStatsBtn(); applyChipStyle();
     renderDowHead();
     const t = new Date();
     currentYear = t.getFullYear(); currentMonth = t.getMonth();

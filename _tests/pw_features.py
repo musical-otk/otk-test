@@ -234,6 +234,46 @@ async def main():
         wk = await ev("()=>{setCalView('week');weekStart=null;renderCalendar();const a=weekStart.getDay();setWeekStart('week','sun');const b=weekStart.getDay();setCalView('month');return [a,b]}")
         check('달력 시작 요일: 월간·주간 따로, 기본 월요일', mon == ['월화수목금토일', 6] and sun == ['일월화수목금토', 0] and wk == [1, 0], [mon, sun, wk])
         await ev("setWeekStart('month','mon');setWeekStart('week','mon')")
+        # 달력 모양 (11/29) — 색 글씨(기본) / 색 바탕. 기기에 저장, 백업에 포함
+        has_chip = "typeof setChipStyle==='function' && !!document.getElementById('set-chip')"
+        await ev("""()=>{const t=new Date();currentYear=t.getFullYear();currentMonth=t.getMonth();setCalView('month');setCalMode('all');
+          saveCustom([...getCustom().filter(e=>e.id!=='chipT'),{id:'chipT',kind:'show',date:todayStr,time:'19:30',name:'칩검사',color:'#12161F',photoIds:[]}]);renderCalendar();openSettings()}""")
+        await pg.wait_for_timeout(300)
+        got = await ev(f"""()=>{{const c=[...document.querySelectorAll('#cal-grid .sess-card')].find(x=>x.textContent.includes('칩검사'));
+          if(!c||!({has_chip})) return ['준비 안 됨', !!c];
+          const n=getComputedStyle(c.querySelector('.sess-card-name')), bg3=getComputedStyle(document.body).getPropertyValue('--bg3').trim();
+          const probe=document.createElement('i');probe.style.color=bg3;document.body.appendChild(probe);const bg3c=getComputedStyle(probe).color;probe.remove();
+          return [localStorage.getItem(HUB_NS+'chip_style'), document.getElementById('cal-grid').classList.contains('chip-fill'),
+            document.querySelector('#set-chip .chip-pv.on')?.dataset.v, n.opacity, getComputedStyle(c).backgroundColor===bg3c]}}""")
+        check('달력 모양: 기본은 색 글씨(회색 칩·이름 불투명)', got == [None, False, 'text', '1', True], got)
+        if await ev(has_chip):
+            await pg.click('#set-chip .chip-pv[data-v="fill"]'); await pg.wait_for_timeout(200)
+            a = await ev("[localStorage.getItem(HUB_NS+'chip_style'), document.getElementById('cal-grid').classList.contains('chip-fill'), document.querySelector('#set-chip .chip-pv.on')?.dataset.v]")
+            await pg.reload(); await pg.wait_for_timeout(2500); await ev("openSettings()"); await pg.wait_for_timeout(300)
+            r = await ev("[document.getElementById('cal-grid').classList.contains('chip-fill'), document.querySelector('#set-chip .chip-pv.on')?.dataset.v]")
+            check('달력 모양: 고르면 저장되고 다시 열어도 유지', a == ['fill', True, 'fill'] and r == [True, 'fill'], [a, r])
+        else:
+            check('달력 모양: 고르면 저장되고 다시 열어도 유지', False, '설정 없음')
+        # 다크에서 FATED 류 아주 어두운 색(#12161F) 시각이 칩 바탕 위에서 읽혀야 한다 (명암비 4.5 이상)
+        got = await ev("""()=>{try{setChipStyle('text');}catch(e){}setTheme('dark');const t=new Date();currentYear=t.getFullYear();currentMonth=t.getMonth();setCalView('month');renderCalendar();
+          const c=[...document.querySelectorAll('#cal-grid .sess-card')].find(x=>x.textContent.includes('칩검사'));if(!c) return null;
+          const cv=document.createElement('canvas');cv.width=cv.height=1;const x=cv.getContext('2d',{willReadFrequently:true});
+          const px=(...cols)=>{x.clearRect(0,0,1,1);cols.forEach(s=>{x.fillStyle='#000';x.fillStyle=s;x.fillRect(0,0,1,1)});return [...x.getImageData(0,0,1,1).data].slice(0,3)};
+          const lum=([r,g,b])=>[r,g,b].map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}).reduce((a,v,i)=>a+v*[0.2126,0.7152,0.0722][i],0);
+          const page=getComputedStyle(document.body).backgroundColor, bg=getComputedStyle(c).backgroundColor, fg=getComputedStyle(c.querySelector('.sess-card-time')).color;
+          const L1=lum(px(page,bg,fg)), L2=lum(px(page,bg));return Math.round((Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05)*100)/100}""")
+        check('달력 모양: 다크 색 글씨, 아주 어두운 작품색(#12161F)도 시각이 바탕보다 충분히 밝음', got is not None and got >= 4.5, got)
+        # 백업에 들어가고 복원(덮어쓰기)하면 돌아온다 — HUB_NS 키라 다른 화면 설정(통계 버튼 등)과 같이
+        if await ev(has_chip):
+            await ev("""()=>{setChipStyle('fill');const hub={};backupKeys().forEach(k=>{if(k.startsWith(HUB_NS)) hub[k.slice(HUB_NS.length)]=localStorage.getItem(k)});
+              const apps={};backupKeys().filter(k=>!k.startsWith(HUB_NS)).forEach(k=>apps[k]=localStorage.getItem(k));
+              window._bk=hub.chip_style;setChipStyle('text');_restoreData={app:'mu:di',format:1,hub,apps};applyRestore('overwrite')}""")
+            await pg.wait_for_timeout(3000)
+            got = await ev("[localStorage.getItem(HUB_NS+'chip_style'), document.getElementById('cal-grid').classList.contains('chip-fill')]")
+            check('달력 모양: 백업·복원에 들어감', got == ['fill', True], got)
+        else:
+            check('달력 모양: 백업·복원에 들어감', False, '설정 없음')
+        await ev("()=>{try{setChipStyle('text')}catch(e){};saveCustom(getCustom().filter(e=>e.id!=='chipT'));closeSettings();renderCalendar()}")
         check('페이지 오류 없음 (1)', not errs, '; '.join(errs)[:200])
 
         # ── 기타 ──
