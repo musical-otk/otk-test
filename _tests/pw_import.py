@@ -50,8 +50,9 @@ async def main():
               got == [['1층', 'C', 7, False], ['2층', 'P', 3, False], [None, 'C', 7, False], ['2층', 'C', 7, False], ['1층', 'C', 7, False], [None, None, None, True], [None, None, None, True],
                       ['B구역', '3', 5, False], [None, None, None, True]], got)
         so = await ev("extraRecords(recKeyOf('show_socrates2026'))")
-        check('정보만 작품(소크라테스) 예매 기록 + 메모', any(r['date'] == '2026-11-28' and r.get('seatZone') == 'D' and r.get('seatNumber') == 12 for r in so)
-              and '친구 양도' in json.dumps(await ev("getNotes()"), ensure_ascii=False))
+        # 메모는 그 표의 표 메모 (11/29 — 예전엔 회차 메모 notes)
+        check('정보만 작품(소크라테스) 예매 기록 + 표 메모', any(r['date'] == '2026-11-28' and r.get('seatZone') == 'D' and r.get('seatNumber') == 12 and '친구 양도' in r.get('memo', '') for r in so)
+              and '친구 양도' not in json.dumps(await ev("getNotes()"), ensure_ascii=False), so)
         check('예매만으로는 ♥ 안 누름', not await ev("getHearts().works.includes('show_socrates2026')"))
         cu = await ev("getCustom()")
         g = next((c for c in cu if c['name'] == '가상의 연극'), {})

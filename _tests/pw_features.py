@@ -437,8 +437,9 @@ async def main():
           const rec=JSON.parse(localStorage.getItem(HUB_NS+'rec_hatshepsut2026')).find(r=>r.date==='2026-12-27');
           const note=getNotes()['show_hatshepsut2026__2026-12-27__14:00'];
           const left=getCustom().map(e=>e.id);localStorage.removeItem(CUSTOM_KEY);
-          return [none, rec&&[rec.time,rec.seatZone,rec.seatNumber,rec.price], note&&note.memo, left]})()""")
-        check('내 일정 공연 → 작품 회차로 옮기기', got == [0, ['14:00','D',9,55000], '첫 관람 · 예매처 NOL', ['m2']], got)
+          return [none, rec&&[rec.time,rec.seatZone,rec.seatNumber,rec.price,rec.memo], note&&note.memo, left]})()""")
+        # 메모는 그 표의 표 메모로 (11/29 — 예전엔 회차 메모 notes)
+        check('내 일정 공연 → 작품 회차로 옮기기 (메모는 표 메모)', got == [0, ['14:00','D',9,55000,'첫 관람 · 예매처 NOL'], None, ['m2']], got)
         # 출연 자동완성: 쉼표 뒤 이름만 찾고, 고른 동명이인은 castIds 로
         await e2("openCustomForm('2026-12-01')"); await pg2.wait_for_timeout(5000)
         got = await e2("""(()=>{const el=document.getElementById('cf-cast');el.value='최호승, 김도';cfCastInput();
@@ -570,7 +571,7 @@ async def main():
         check('수정 창: 출연·장소·금액·예매처 채움, [삭제] 보이고 [취소] 숨김, 미정 저장', got and got[2] == ['이재균, 손지윤', '예스24스테이지 3관', '50500', 'YES24', True, True] and got[3] == [True, '이재균, 손지윤', '예스24스테이지 3관'], got)
         check('미정: 카드에 [미정], 달력 칩은 점선 2개', got and got[4] == '미정' and got[5] == 2, got)
         check('수정 창에서 삭제하면 지워지고 창이 닫힘', got and got[6] == 1 and got[7] is False, got)
-        got = await e2("""async()=>{await ensureCatalog();openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');document.getElementById('xr-tent').checked=true;await saveExtraRec();
+        got = await e2("""async()=>{await ensureCatalog();openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');setXrState('tent');await saveExtraRec();
           const r=extraRecords(recKeyOf('show_hatshepsut2026'))[0];const a=(getAttended()['2026-12-26']||[])[0];return [r&&r.tentative, a&&a.tentative]}""")
         check('허브 예매 기록 창의 미정 → 기록·달력에 미정', got == [True, True], got)
         got = await e2("""(()=>{localStorage.setItem('ikkisup_records',JSON.stringify([{id:'q',date:'2026-12-26',time:'19:00',isBooked:false,status:'관람'}]));
@@ -583,26 +584,29 @@ async def main():
           const a=getApps().find(x=>x.id==='app_ikkisup');const R=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr)[0];
           localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:false,status:'관람'}]));
           await openDay(R.date);const b=[...document.querySelectorAll('#sheet-content .jump-btn')].map(x=>x.textContent.trim());
+          const tk=document.querySelector('#sheet-content .tk-row.tap');tk&&tk.click();const ed=document.getElementById('ov-extra-rec').classList.contains('open')&&_xr.rid==='e1';closeExtraRec();
           jumpToApp('app_ikkisup',R.date,R.time,true);const src=document.getElementById('frame-app_ikkisup').src;switchView('cal');
-          return [b, /edit=1/.test(src)]}""")
-        check('전용 페이지 작품 내 기록 → [✏️ 예매 수정][전용 페이지 ›], 전용 페이지는 &edit=1', got and got[0][:2] == ['✏️ 예매 수정', '전용 페이지 ›'] and got[1], got)
+          return [b, /edit=1/.test(src), ed]}""")
+        # 11/29: 표 줄을 누르면 그 표 수정, 회차 줄 버튼은 '+ 예매 기록'(한 장 더)·전용 페이지
+        check('전용 페이지 작품 내 기록 → 표 줄 누르면 그 표 수정, [+ 예매 기록][전용 페이지 ›], 전용 페이지는 &edit=1', got and got[0][:2] == ['+ 예매 기록', '전용 페이지 ›'] and got[1] and got[2], got)
         # 버튼 넷(메모·양도 정보 복사·예매 수정·전용 페이지)이 한 줄이면 360~390px 폭에서 '전용 페이지 ›'가 잘렸다 (11/29)
+        # 11/29 기록 구조: 양도 정보 복사는 표 줄로 — 표 줄·회차 줄 버튼이 모두 폭 안에
         for w in (360, 390):
             await pg2.set_viewport_size({'width': w, 'height': 844})
             got = await e2("""async()=>{const a=getApps().find(x=>x.id==='app_ikkisup');const R=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr)[0];
               localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:true,status:''}]));
               await openDay(R.date);const sc=document.getElementById('sheet-content'), cr=Math.min(sc.getBoundingClientRect().right, innerWidth);
-              const rows=[...sc.querySelectorAll('.note-row')], four=rows.some(r=>r.querySelectorAll('button').length>=4);
-              const bad=[...sc.querySelectorAll('.jump-btn')].filter(x=>x.getBoundingClientRect().right>cr+0.5).map(x=>x.textContent.trim());
+              const four=!!sc.querySelector('.tk-row .tk-copy') && [...sc.querySelectorAll('.note-row')].some(r=>r.querySelectorAll('button').length>=3);
+              const bad=[...sc.querySelectorAll('.jump-btn, .note-add-btn')].filter(x=>x.getBoundingClientRect().right>cr+0.5).map(x=>x.textContent.trim());
               localStorage.removeItem('ikkisup_records');return [four, bad, sc.scrollWidth<=sc.clientWidth]}""")
-            check(f'날짜 상세 버튼 넷이어도 {w}px 안에 다 보임', got == [True, [], True], got)
+            check(f'날짜 상세 표 줄 복사 + 회차 버튼 셋이 {w}px 안에 다 보임', got == [True, [], True], got)
         await pg2.set_viewport_size({'width': 390, 'height': 844})
         # 전용 페이지 작품도 허브 기록 창으로 (11/27, 한 번만 볼 작품): 앱 기록 모양으로 저장, 고칠 때 앱 칸(별점 등)은 그대로
         got = await e2("""async()=>{const a=getApps().find(x=>x.id==='app_ikkisup');const rows=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr);
           const R=rows[0], R2=rows.find(r=>r.date!==R.date);
           localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:false,status:'관람',rating:4,seatFloor:'1층',seatZone:'B',seatNumber:5}]));
-          openExtraRec(R.date,R.time,'app_ikkisup','');const shown=document.getElementById('xr-zone').value, tent=document.getElementById('xr-tent').checked;
-          document.getElementById('xr-tent').checked=false;document.getElementById('xr-price').value='60000';await saveExtraRec();
+          openExtraRec(R.date,R.time,'app_ikkisup','');const shown=[document.querySelector('#xr-floor .seg-btn.on')?.textContent, document.getElementById('xr-zone').value].join(' '), tent=_xr.st==='tent';
+          setXrState('book');document.getElementById('xr-price').value='60000';await saveExtraRec();
           const e1=JSON.parse(localStorage.getItem('ikkisup_records')).find(r=>r.id==='e1');
           openExtraRec(R2.date,R2.time,'app_ikkisup','');document.getElementById('xr-zone').value='';document.getElementById('xr-num').value='';await saveExtraRec();
           const n=JSON.parse(localStorage.getItem('ikkisup_records')).find(r=>r.date===R2.date);
@@ -615,6 +619,7 @@ async def main():
         check('페이지 오류 없음 (2)', not errs2, '; '.join(errs2)[:200])
 
         await review1129(b)
+        await records1129(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -663,21 +668,23 @@ async def review1129(b):
     got = await e3("""async()=>{todayStr='2026-12-01';await openDay('2026-12-26');const btn=document.getElementById('sheet-content').innerHTML.includes('📋 양도 정보 복사</button>');
       const $=id=>document.getElementById(id);
       openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const a=$('xr-trans-to').value;
-      $('xr-trans').click();const hid=$('xr-trans-to').hidden;$('xr-trans').click();const b=$('xr-trans-to').value;
-      $('xr-trans').click();await saveExtraRec();
-      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const off=$('xr-trans').checked;$('xr-trans').click();const c=$('xr-trans-to').value;
+      setXrState('book');const hid=$('xr-trans-to').hidden;setXrState('sold');const b=$('xr-trans-to').value;
+      setXrState('book');await saveExtraRec();
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const off=_xr.st==='sold';setXrState('sold');const c=$('xr-trans-to').value;
       await saveExtraRec();const r=extraRecords(recKeyOf('show_hatshepsut2026'))[0];closeOverlays();
       return [btn, a, hid, b, off, c, r.status, r.transferTo]}""")
     check('A3 양도 표 날짜 창에 복사 버튼 + 양도 껐다 켜도 받은 사람 유지', got == [True, '친구A', True, '친구A', False, '친구A', '양도', '친구A'], got)
-    # A4 양도·미정은 하나만 / 둘 다 켜진 채 저장된 옛 기록은 양도로
+    # A4 양도·미정은 하나만 / 둘 다 켜진 채 저장된 옛 기록은 양도로 (11/29: 체크박스 둘 → 상태 하나 고르기, 열고 저장해도 양도만)
     got = await e3("""async()=>{const $=id=>document.getElementById(id);
       localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',status:'양도',transferTo:'',tentative:true}]));
       await openDay('2026-12-26');const t=document.getElementById('sheet-content').innerText;const day=[t.includes('↪ 양도'), t.includes('미정')];
-      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const open=[$('xr-trans').checked,$('xr-tent').checked];
-      $('xr-tent').click();const s1=[$('xr-trans').checked,$('xr-tent').checked,$('xr-trans-to').hidden];
-      $('xr-trans').click();const s2=[$('xr-trans').checked,$('xr-tent').checked,$('xr-trans-to').hidden];
-      closeOverlays();return [day, open, s1, s2]}""")
-    check('A4 양도·미정 배타 (옛 기록 둘 다 켜짐 → 양도)', got == [[True, False], [True, False], [False, True, True], [True, False, False]], got)
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const on=()=>[...document.querySelectorAll('#xr-st .seg-btn.on')].map(x=>x.dataset.st);
+      const open=[on().join(),_xr.st==='tent'];
+      setXrState('tent');const s1=[_xr.st==='sold',on().join()==='tent',$('xr-trans-to').hidden];
+      setXrState('sold');const s2=[on().join()==='sold',_xr.st==='tent',$('xr-trans-to').hidden];
+      await saveExtraRec();const r=extraRecords(recKeyOf('show_hatshepsut2026'))[0];
+      closeOverlays();return [day, open, s1, s2, [r.status, 'tentative' in r]]}""")
+    check('A4 양도·미정 배타 (옛 기록 둘 다 켜짐 → 양도, 저장하면 양도만)', got == [[True, False], ['sold', False], [False, True, True], [True, False, False], ['양도', False]], got)
     # A5 내 일정 삭제는 확인 창 — 취소하면 그대로. 지우기 버튼은 바탕 없는 빨간 글자(기록 창 '기록 삭제'도)
     got = await e3("""async()=>{const $=id=>document.getElementById(id);const oc=window.confirm;let asked='';
       saveCustom([{id:7,kind:'etc',date:'2026-12-21',name:'출장',color:COLOR_PALETTE[0],photoIds:[]}]);await openCustomForm('2026-12-21',7);
@@ -717,6 +724,137 @@ async def review1129(b):
     await e3("localStorage.clear()")
     check('페이지 오류 없음 (리뷰 11/29)', not errs3, '; '.join(errs3)[:200])
     await pg3.close()
+
+
+# 사용자 리뷰 11/29 'B. 기록 구조' 합의 설계 — 표 메모 / 여러 장 / 양도 두 단계 / 관람 기록 / 회차 바꾸기 / 층 / 세기
+async def records1129(b):
+    pg4, errs4 = await page(b)
+    e4 = pg4.evaluate
+    async def e4s(js):   # 예전 화면(구현 전)에서는 없는 요소에 걸려 멈춘다 — 멈추지 않고 FAIL 로
+        try: return await e4(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await e4("localStorage.clear()"); await pg4.reload(); await pg4.wait_for_timeout(2500)
+    await e4("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#888',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
+    await pg4.reload(); await pg4.wait_for_timeout(5000)
+    clip = """window._clip='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:x=>{window._clip=x;return Promise.resolve()}},configurable:true});}catch(e){}"""
+    await e4(clip)
+    HK = "HUB_NS+'rec_hatshepsut2026'"
+    # 1 메모 칸 = 표 메모 — 그 표의 memo 에 저장, 회차 메모(notes)는 건드리지 않음, 날짜 창 표 줄에 보임
+    got = await e4s("""async()=>{todayStr='2026-12-01';const $=id=>document.getElementById(id);
+      const n=getNotes();n[noteKeyFor('show_hatshepsut2026','2026-12-26',{time:'19:00'})]={memo:'회차메모',photoIds:[]};saveNotes(n);
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const shown=$('xr-memo').value;
+      $('xr-memo').value='표메모A\\n둘째 줄';$('xr-zone').value='B';$('xr-num').value='3';await saveExtraRec();
+      const r=extraRecords(recKeyOf('show_hatshepsut2026'))[0];const note=getNotes()['show_hatshepsut2026__2026-12-26__19:00'];
+      await openDay('2026-12-26');const tk=[...document.querySelectorAll('#sheet-content .tk-row .tk-memo')].map(x=>x.textContent);
+      closeOverlays();return [shown, r.memo, note&&note.memo, tk]}""")
+    check('1 기록 창 메모 = 표 메모(그 표 memo), 회차 메모와 따로, 날짜 창 표 줄에 첫 줄', got == ['', '표메모A\n둘째 줄', '회차메모', ['표메모A']], got)
+    # 1 전용 앱 기록: 메모 칸 = 레코드 memo(전용 앱 '감상 메모'), 주 카드 📝 는 표 메모만 있어도
+    got = await e4s("""async()=>{await ensureCatalog();await addPresetById('app_ikkisup',true);await loadSeatPlans();
+      const a=getApps().find(x=>x.id==='app_ikkisup');const R=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>='2026-12-01')[0];window._R=R;
+      localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',memo:'감상',rating:5,seatFloor:'1층',seatZone:'B',seatNumber:5}]));
+      openExtraRec(R.date,R.time,'app_ikkisup','');const shown=document.getElementById('xr-memo').value;
+      document.getElementById('xr-memo').value='감상2';await saveExtraRec();const k=JSON.parse(localStorage.getItem('ikkisup_records'))[0];
+      localStorage.setItem(CAL_VIEW_KEY,'week');weekStart=sundayOf(new Date(R.date+'T00:00:00'));renderCalendar();
+      const card=[...document.querySelectorAll('#cal-week .wk-sess')].find(c=>c.textContent.includes(sessName(a,R)));
+      localStorage.setItem(CAL_VIEW_KEY,'month');closeOverlays();return [shown,k.memo,k.rating,!!card&&card.textContent.includes('📝')]}""")
+    check("1 전용 앱 기록: 메모 칸 = 레코드 memo(감상 메모), 주 카드에 📝", got == ['감상', '감상2', 5, True], got)
+    # 2 두 장 회차 — 표마다 한 줄, 둘째 줄 → 둘째 표 수정, 복사는 그 표 좌석으로, 주 카드 '예매 1 · 미정 1'
+    got = await e4s("""async()=>{todayStr='2026-12-01';localStorage.removeItem('ikkisup_records');saveNotes({});
+      localStorage.setItem("""+HK+""",JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,status:'',transferTo:'',memo:'첫 표'},
+        {id:'h2',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'C',seatNumber:15,status:'',transferTo:'',tentative:true,memo:'교환용'}]));
+      await openDay('2026-12-26');const rows=[...document.querySelectorAll('#sheet-content .tk-row')];
+      const txt=rows.map(r=>r.innerText.replace(/\\s+/g,' ').trim());
+      rows[1].querySelector('.tk-copy').click();await new Promise(r=>setTimeout(r,50));const c2=window._clip;
+      rows[1].click();const ed=[_xr.rid,document.getElementById('xr-zone').value,document.getElementById('xr-memo').value,document.querySelector('#xr-st .seg-btn.on').dataset.st];
+      closeOverlays();await openDay('2026-12-26');document.querySelectorAll('#sheet-content .tk-row')[0].querySelector('.tk-copy').click();await new Promise(r=>setTimeout(r,50));const c1=window._clip;
+      const acts=[...document.querySelectorAll('#sheet-content .tk-row')[0].closest('.session-row').querySelectorAll('.note-acts button')].map(x=>x.textContent.trim());
+      closeOverlays();localStorage.setItem(CAL_VIEW_KEY,'week');weekStart=sundayOf(new Date('2026-12-26T00:00:00'));renderCalendar();
+      const wk=[...document.querySelectorAll('#cal-week .wk-sess.mine')].map(c=>c.innerText.replace(/\\s+/g,' ')).find(t=>t.includes('하트셉수트'))||'';
+      localStorage.setItem(CAL_VIEW_KEY,'month');renderCalendar();
+      return [rows.length, txt, ed, /C열 1[3-7]-1[3-7] 중 한자리/.test(c2), /B열 \\d-\\d 중 한자리/.test(c1), acts, wk]}""")
+    ok2 = isinstance(got, list) and got[0] == 2 and '첫 표' in got[1][0] and 'B열 3번' in got[1][0] and '미정' in got[1][1] and '교환용' in got[1][1] \
+        and got[2] == ['h2', 'C', '교환용', 'tent'] and got[3] and got[4] and got[5] == ['📝 회차 메모', '+ 예매 기록'] and '🎫 예매 1 · 미정 1' in got[6]
+    check("2 두 장 회차: 표마다 한 줄 · 둘째 줄 → 둘째 표 · 표마다 복사 · 회차 버튼 하나씩 · 주 카드 '예매 1 · 미정 1'", ok2, got)
+    got = await e4s("""async()=>{openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','new');const t=[_xr.rid,document.getElementById('xr-zone').value,document.getElementById('xr-memo').value];
+      document.getElementById('xr-zone').value='D';await saveExtraRec();const L=extraRecords(recKeyOf('show_hatshepsut2026'));closeOverlays();
+      return [t, L.length, L.map(r=>r.seatZone)]}""")
+    check("2 '+ 예매 기록' 은 같은 회차에 새 표 (있던 표 그대로)", got == [[None, '', ''], 3, ['B', 'C', 'D']], got)
+    # 3 양도 두 단계 — 상태 넷 고르기, 양도 예정 = status 그대로 + selling·salePrice, 양도가는 복사 글에, 양도 완료 = status '양도'
+    got = await e4s("""async()=>{const $=id=>document.getElementById(id);
+      localStorage.setItem("""+HK+""",JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,price:77000,status:'',transferTo:''}]));
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');
+      const btns=[...document.querySelectorAll('#xr-st .seg-btn')].map(x=>x.textContent);const hid0=[$('xr-sale').hidden,$('xr-trans-to').hidden];
+      setXrState('selling');const hid1=[$('xr-sale').hidden,$('xr-trans-to').hidden];$('xr-sale').value='70000';await saveExtraRec();
+      const r1=extraRecords(recKeyOf('show_hatshepsut2026'))[0];
+      await openDay('2026-12-26');const sell=document.querySelector('#sheet-content .tk-row .mark-sell')?.textContent;
+      document.querySelector('#sheet-content .tk-copy').click();await new Promise(r=>setTimeout(r,50));const c=window._clip;
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');const st1=_xr.st;setXrState('sold');const hid2=[$('xr-sale').hidden,$('xr-trans-to').hidden];
+      $('xr-trans-to').value='친구B';await saveExtraRec();const r2=extraRecords(recKeyOf('show_hatshepsut2026'))[0];
+      await openDay('2026-12-26');const day=document.getElementById('sheet-content').innerText;closeOverlays();
+      return [btns, hid0, hid1, [r1.status, r1.selling, r1.salePrice, r1.price], sell, c.includes('양도가 70,000원'), !c.includes('77,000'), st1, hid2,
+        [r2.status, r2.transferTo, 'selling' in r2, r2.salePrice], day.includes('↪ 양도 · 친구B')]}""")
+    check("3 상태 [예매|미정|양도 예정|양도 완료], 양도 예정 = status '' + selling·salePrice(산 값 그대로), 복사 글에 양도가, 양도 완료 = status '양도'",
+          got == [['예매', '미정', '양도 예정', '양도 완료'], [True, True], [False, True], ['', True, 70000, 77000], '양도 예정', True, True, 'selling', [True, False],
+                  ['양도', '친구B', False, 70000], True], got)
+    got = await e4s("""async()=>{const R=window._R;localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',rating:4}]));
+      openExtraRec(R.date,R.time,'app_ikkisup','','k1');setXrState('selling');document.getElementById('xr-sale').value='50000';await saveExtraRec();
+      const k=JSON.parse(localStorage.getItem('ikkisup_records'))[0];const a=(getAttended()[R.date]||[]).find(x=>x.rid==='k1');
+      openExtraRec(R.date,R.time,'app_ikkisup','','k1');setXrState('tent');await saveExtraRec();const k2=JSON.parse(localStorage.getItem('ikkisup_records'))[0];
+      localStorage.removeItem('ikkisup_records');closeOverlays();
+      return [[k.status,k.isBooked,k.selling,k.salePrice,k.rating], [a.selling,a.transferred,a.tentative], [k2.isBooked,k2.status,'selling' in k2]]}""")
+    check("3 전용 앱 기록 양도 예정: status '관람'·isBooked 그대로 + selling (앱에선 예매), 미정은 isBooked false", got == [['관람', True, True, 50000, 4], [True, False, False], [False, '관람', False]], got)
+    # 4 지난 회차 — 창 제목·버튼 '관람 기록', 상태 첫 칸 '관람'
+    got = await e4s("""async()=>{todayStr='2026-12-30';localStorage.setItem("""+HK+""",'[]');
+      await openDay('2026-12-26');const row=[...document.querySelectorAll('#sheet-content .session-row')].find(r=>r.querySelector('.session-time').textContent.trim()==='19:00');
+      const add=row?[...row.querySelectorAll('.note-acts .jump-btn')].map(x=>x.textContent.trim()):'no row';
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const t=document.getElementById('xr-title').textContent, b0=document.querySelector('#xr-st .seg-btn').textContent;
+      await saveExtraRec();openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const t2=document.getElementById('xr-title').textContent;
+      todayStr='2026-12-01';openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const t3=document.getElementById('xr-title').textContent;closeOverlays();
+      return [add, t, b0, t2, t3]}""")
+    check("4 지난 회차는 '관람 기록'(버튼·창 제목), 상태 첫 칸 '관람' / 앞으로는 예매", got == [['🎫 관람 기록'], '관람 기록', '관람', '관람 기록', '예매 수정'], got)
+    # 5 회차 바꾸기 — 그 표만 날짜·시간이 바뀌고 좌석·메모·상태·가격 그대로, 회차 메모는 안 옮김
+    got = await e4s("""async()=>{todayStr='2026-12-01';
+      localStorage.setItem("""+HK+""",JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,status:'',transferTo:''},
+        {id:'h2',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'C',seatNumber:15,price:66000,status:'',transferTo:'',tentative:true,memo:'교환용'}]));
+      const n=getNotes();n['show_hatshepsut2026__2026-12-26__19:00']={memo:'회차메모',photoIds:[]};saveNotes(n);
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h2');document.getElementById('xr-when').click();
+      const box=document.getElementById('xr-sess');const open=!box.hidden, on=box.querySelector('.mc-sess.on')?.innerText.replace(/\\s+/g,' ');
+      const i=_xr.sessList.findIndex(x=>x.date==='2026-12-27'&&x.time==='14:00');box.querySelector('[data-i="'+i+'"]').click();
+      const when=document.getElementById('xr-when').textContent;await saveExtraRec();
+      const L=extraRecords(recKeyOf('show_hatshepsut2026'));const h1=L.find(r=>r.id==='h1'),h2=L.find(r=>r.id==='h2');const N=getNotes();await new Promise(r=>setTimeout(r,400));closeOverlays();
+      return [open, !!on&&on.includes('12.26')&&on.includes('19:00'), when.includes('12.27') && when.includes('14:00'), [h1.date,h1.time], [h2.date,h2.time,h2.seatZone,h2.seatNumber,h2.price,h2.memo,h2.tentative],
+        !!N['show_hatshepsut2026__2026-12-26__19:00'], !N['show_hatshepsut2026__2026-12-27__14:00'], document.getElementById('sheet-date').textContent]}""")
+    check('5 회차 바꾸기: 목록(지금 회차 표시) → 그 표만 옮김, 좌석·메모·상태·가격 그대로, 회차 메모는 그대로',
+          got == [True, True, True, ['2026-12-26', '19:00'], ['2026-12-27', '14:00', 'C', 15, 66000, '교환용', True], True, True, '12.27(일)'], got)
+    # 6 층 — 좌석표에 층이 둘 이상인 작품만 '1층 | 2층', 저장은 seatFloor. 표기는 '1층 C열 7번' (열 칸에 '1층 C' 든 옛 기록도)
+    got = await e4s("""async()=>{const R=window._R;const $=id=>document.getElementById(id);
+      localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',seatFloor:'1층',seatZone:'B',seatNumber:5}]));
+      openExtraRec(R.date,R.time,'app_ikkisup','','k1');const f0=[!$('xr-floor').hidden,[...$('xr-floor').querySelectorAll('.seg-btn')].map(x=>x.textContent),$('xr-floor').querySelector('.on')?.textContent,$('xr-zone').value];
+      await saveExtraRec();const k0=JSON.parse(localStorage.getItem('ikkisup_records'))[0];
+      openExtraRec(R.date,R.time,'app_ikkisup','','new');[...$('xr-floor').querySelectorAll('.seg-btn')].find(x=>x.textContent==='2층').click();$('xr-zone').value='p';$('xr-num').value='7';await saveExtraRec();
+      const k1=JSON.parse(localStorage.getItem('ikkisup_records'))[1];
+      openExtraRec(R.date,R.time,'app_ikkisup','','new');$('xr-zone').value='1층 C';$('xr-num').value='7';await saveExtraRec();const k2=JSON.parse(localStorage.getItem('ikkisup_records'))[2];
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const df=!$('xr-floor').hidden;closeOverlays();localStorage.removeItem('ikkisup_records');
+      return [f0, [k0.seatFloor,k0.seatZone,k0.seatNumber], [k1.seatFloor,k1.seatZone,k1.seatNumber], [k2.seatFloor,k2.seatZone,k2.seatNumber], df,
+        fmtSeatRaw({seatFloor:'1층',seatZone:'C',seatNumber:7}), fmtSeatRaw({seatZone:'1층 C',seatNumber:7}), fmtSeatRaw({seatZone:'C',seatNumber:7}), fmtSeatRaw({seatFloor:'B구역',seatZone:'3',seatNumber:5})]}""")
+    check("6 층: 층 둘 이상 작품만 '1층|2층' 고르기, seatFloor 로 저장(옛 '1층 C' 입력도), 정보만 작품은 없음, 표기 '1층 C열 7번'",
+          got == [[True, ['1층', '2층'], '1층', 'B'], ['1층', 'B', 5], ['2층', 'P', 7], ['1층', 'C', 7], False,
+                  '1층 C열 7번', '1층 C열 7번', 'C열 7번', 'B구역 3열 5번'], got)
+    # 7 세기 — 회차 기준: 같은 회차 여러 장 = 1, 지난 = 관람, 앞으로(양도 예정 포함) = 예정, 미정 따로, 양도 완료 제외
+    got = await e4s("""async()=>{todayStr='2026-12-26';
+      localStorage.setItem("""+HK+""",JSON.stringify([
+        {id:'a1',date:'2026-12-20',time:'19:00',status:'',transferTo:''},{id:'a2',date:'2026-12-20',time:'19:00',status:'',transferTo:''},
+        {id:'b1',date:'2026-12-27',time:'14:00',status:'',transferTo:'',selling:true},{id:'b2',date:'2026-12-27',time:'14:00',status:'',transferTo:'',tentative:true},
+        {id:'c1',date:'2026-12-27',time:'19:00',status:'',transferTo:'',tentative:true},
+        {id:'d1',date:'2026-12-31',time:'19:00',status:'양도',transferTo:'x'},{id:'d2',date:'2026-12-31',time:'19:00',status:'',tentative:true,transferTo:''}]));
+      const it=statsItems().filter(x=>x.key.startsWith('show_hatshepsut2026'));_stMonth='2026-12';renderStats();
+      const sum=document.querySelector('#st-body .st-sum')?.innerText, sub=document.querySelector('#st-body .st-sub')?.innerText;
+      return [it.length, it.map(x=>x.ds+' '+x.time+' '+x.skip).sort(), sum, sub]}""")
+    check('7 세기: 회차 기준(여러 장=1), 지난=관람·앞으로(양도 예정 포함)=예정, 미정 따로, 양도 완료 제외',
+          got and got[0] == 4 and got[1] == ['2026-12-20 19:00 ', '2026-12-27 14:00 ', '2026-12-27 19:00 tent', '2026-12-31 19:00 tent'] and got[2] and got[2].startswith('1회 관람 · 예정 1회') and got[3] == '미정 2', got)
+    await e4("localStorage.clear()")
+    check('페이지 오류 없음 (기록 구조 11/29)', not errs4, '; '.join(errs4)[:200])
+    await pg4.close()
 
 
 if __name__ == '__main__':
