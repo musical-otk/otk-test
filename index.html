@@ -279,6 +279,9 @@
     .cf-sess .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .cf-sess .chips button { padding: 5px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: none; color: var(--text2); font-size: var(--fs-s); cursor: pointer; }
     .cf-sess .chips button.on { border-color: var(--custom); background: var(--custom-bg); color: var(--custom); font-weight: 600; }
+    /* 회차를 고르면 내 일정 칸 대신 기록 칸 (11/29) */
+    #ov-custom[data-rec] .cf-own { display: none; }
+    .cf-sess-info { margin-top: 6px; font-size: var(--fs-s); color: var(--text2); }
     .cf-tilde[hidden] { display: none; }
     .cf-tilde { display: flex; align-items: center; gap: 6px; flex: 1; color: var(--text3); }
     .cf-icons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1113,7 +1116,7 @@
       <input class="form-input" type="text" id="cf-name" placeholder="공연 이름" autocomplete="off" oninput="cfNameInput()">
       <div class="cf-sugg cf-show" id="cf-sugg" hidden></div>
     </div>
-    <div class="form-row">
+    <div class="form-row cf-own">
       <div class="form-label">아이콘</div>
       <div class="cf-icons" id="cf-icons"></div>
     </div>
@@ -1130,44 +1133,46 @@
       <input class="form-input" type="time" id="cf-time" onchange="renderCfSess()">
       <div class="cf-sess cf-show" id="cf-sess" hidden></div>
     </div>
-    <div class="form-row cf-show">
+    <!-- 등록 작품 회차를 고르면 기록 창의 기록 칸(#xr-fields)이 여기로 온다 (11/29) -->
+    <div id="cf-rec-slot"></div>
+    <div class="form-row cf-show cf-own">
       <div class="form-label">좌석 (선택)</div>
       <div style="display:flex;gap:6px">
         <input class="form-input" type="text" id="cf-seat-zone" placeholder="열 (예: B)" style="flex:1">
         <input class="form-input" type="number" id="cf-seat-num" placeholder="번호" style="flex:1">
       </div>
     </div>
-    <div class="form-row cf-show">
+    <div class="form-row cf-show cf-own">
       <div class="form-label">출연 (선택)</div>
       <input class="form-input" type="text" id="cf-cast" placeholder="예: 이재균, 손지윤" autocomplete="off" oninput="cfCastInput()">
       <div class="cf-sugg" id="cf-cast-sugg" hidden></div>
     </div>
-    <div class="form-row cf-show">
+    <div class="form-row cf-show cf-own">
       <div class="form-label">장소 (선택)</div>
       <input class="form-input" type="text" id="cf-place" placeholder="공연장" autocomplete="off" oninput="cfPlaceInput()">
       <div class="cf-sugg" id="cf-place-sugg" hidden></div>
     </div>
-    <div class="form-row cf-show">
+    <div class="form-row cf-show cf-own">
       <div class="form-label">금액 · 예매처 (선택)</div>
       <div style="display:flex;gap:6px">
         <input class="form-input" type="number" id="cf-price" placeholder="금액" style="flex:1">
         <input class="form-input" type="text" id="cf-vendor" placeholder="예매처" style="flex:1">
       </div>
     </div>
-    <div class="form-row">
+    <div class="form-row cf-own">
       <div class="form-label">메모 (선택)</div>
       <input class="form-input" type="text" id="cf-comment" placeholder="메모">
     </div>
-    <div class="form-row cf-show">
+    <div class="form-row cf-show cf-own">
       <label style="display:flex;align-items:center;gap:8px;font-size:var(--fs-b)">
         <input type="checkbox" id="cf-tent"> 미정
       </label>
     </div>
-    <div class="form-row">
+    <div class="form-row cf-own">
       <div class="form-label">색상</div>
       <div class="color-picker" id="cf-colors"></div>
     </div>
-    <div class="form-row">
+    <div class="form-row cf-own">
       <div class="form-label">사진</div>
       <div class="note-photos-area" id="cf-photos-area">
         <div class="note-photo-add" onclick="document.getElementById('cf-photo-file').click()">+</div>
@@ -1193,6 +1198,7 @@
     <!-- 누르면 같은 작품 회차 목록 — 고르면 이 표의 날짜·시간만 바뀐다 (11/29 B12) -->
     <div class="form-row"><button class="xr-when" id="xr-when" onclick="toggleXrSess()"></button>
       <div class="xr-sess" id="xr-sess" hidden></div></div>
+    <div id="xr-slot"><div id="xr-fields">
     <div class="form-row">
       <div class="seg-view xr-st" id="xr-st"></div>
     </div>
@@ -1220,6 +1226,7 @@
       <div class="form-label">메모 (선택)</div>
       <textarea class="form-input" id="xr-memo" rows="3" placeholder="메모"></textarea>
     </div>
+    </div></div>
     <div class="form-actions">
       <button class="btn-del" id="xr-del" onclick="deleteExtraRec()">기록 삭제</button>
       <button class="btn-primary" onclick="saveExtraRec()">저장</button>
@@ -2481,6 +2488,18 @@
   function saveExtraRecords(list, key) { lsSet(key || EXTRA_APP.recordsKey, JSON.stringify(list)); }
   // rid: 고칠 표 (getAttended 의 rid) · 'new' 는 같은 회차에 한 장 더 · 없으면 그 회차 첫 장 (옛 길)
   function openExtraRec(ds, time, appId, showId, rid) {
+    xrFieldsTo('xr-slot');
+    xrInit(ds, time, appId, showId, rid);
+    document.getElementById('ov-detail').classList.remove('open');
+    document.getElementById('ov-extra-rec').classList.add('open');
+  }
+  // 기록 칸(#xr-fields: 상태·양도가·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
+  function xrFieldsTo(slotId) {
+    const f = document.getElementById('xr-fields'), slot = document.getElementById(slotId);
+    if (f.parentElement !== slot) slot.appendChild(f);
+  }
+  // _xr 와 기록 칸을 그 표(없으면 빈 새 표)로 채운다 — 창은 열지 않는다
+  function xrInit(ds, time, appId, showId, rid) {
     appId = appId || EXTRA_ID;
     showId = showId || '';
     const key = recKeyOf(appId);
@@ -2515,8 +2534,6 @@
     document.getElementById('xr-memo').value = typeof rec?.memo === 'string' ? rec.memo : '';
     document.getElementById('xr-sess').hidden = true;
     renderXrHead(); renderXrState(); renderXrFloor();
-    document.getElementById('ov-detail').classList.remove('open');
-    document.getElementById('ov-extra-rec').classList.add('open');
   }
   // 제목·회차 줄 — 지난 회차는 '관람 기록' (11/29 B11)
   function renderXrHead() {
@@ -2568,32 +2585,27 @@
     document.getElementById('xr-sess').hidden = true;
     renderXrHead(); renderXrState();
   }
-  // ── 양도글 복사 ── 개별 앱(이끼숲 등)과 같은 순서: 제목 / 날짜 시간 / 캐스트 / 좌석
-  // 허브는 좌석배치도(통로)를 모르니 번호는 앞뒤 1~2석을 무작위로 넓혀 '11-13 중 한자리'로 쓴다.
-  // 산 가격·할인은 넣지 않는다 (사용자 결정 11/17). 양도가를 적어 둔 표만 그 값을 넣는다 (11/29)
-  // zone 은 '1층 B' 처럼 층이 붙어 올 수 있다 — 끝이 영문·숫자일 때만 '열'을 붙인다
-  function transferSeatText(zone, num) {
-    if (!zone) return '';
-    const seat = /[A-Za-z0-9]$/.test(zone) ? zone + '열' : zone;
-    if (!num) return seat;
-    const r = () => 1 + Math.floor(Math.random() * 2);
-    let lo = num - r(), hi = num + r();
-    if (lo < 1) { hi += 1 - lo; lo = 1; }
-    return `${seat} ${lo}-${hi} 중 한자리`;
+  // ── 정보 복사 ── 제목 / 날짜 시간 / 캐스트 / 좌석 / 할인·가격, 빈 줄 없이 (11/29 사용자 결정 — 제목에 '양도' 없음)
+  // 좌석은 정확한 자리 그대로(fmtSeatRaw 표기 '1층 B열 3번'). 마지막 줄은 '{할인 이름} {산 값}원' —
+  // 양도 예정이고 양도가가 산 값과 다르면 '{양도가}원'만. 할인 이름은 전용 앱 기록의 discountType(값이 곧 이름, '정가'·빈 값은 할인 없음)
+  function transferPriceText(r) {
+    const won = v => Number(v).toLocaleString() + '원';
+    const price = Number(r.price) || 0, sale = Number(r.salePrice) || 0;
+    if (r.selling && sale > 0 && sale !== price) return won(sale);
+    if (!price) return '';
+    const disc = String(r.discountType || '').trim();
+    return (disc && disc !== '정가' ? disc + ' ' : '') + won(price);
   }
-  function buildTransferText(name, ds, time, s, zone, num, salePrice) {
+  function buildTransferText(name, ds, time, s, r) {
     const d = new Date(ds + 'T00:00:00');
     const cast = s ? getActorFields(s).map(k => s[k]).filter(Boolean).map(bareName).join(' ') : '';
-    const lines = [`뮤지컬 ${name} 양도`, '',
-      `${parseInt(ds.slice(5, 7))}/${parseInt(ds.slice(8, 10))}(${DOW[d.getDay()]}) ${time || ''}`.trim()];
-    if (cast) lines.push(cast);
-    const seat = transferSeatText(zone, num);
-    if (seat) lines.push('', seat);
-    if (Number(salePrice) > 0) { if (!seat) lines.push(''); lines.push(`양도가 ${Number(salePrice).toLocaleString()}원`); }
-    return lines.join('\n');
+    const lines = [`뮤지컬 ${name}`,
+      `${parseInt(ds.slice(5, 7))}/${parseInt(ds.slice(8, 10))}(${DOW[d.getDay()]}) ${time || ''}`.trim(),
+      cast, fmtSeatRaw(r || {}), transferPriceText(r || {})];
+    return lines.filter(Boolean).join('\n');
   }
   function copyTransferText(text, msg) {
-    const done = () => toast(msg || '📋 양도 정보가 복사됐어요');
+    const done = () => toast(msg || '📋 정보가 복사됐어요');
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done, () => toast('복사하지 못했어요'));
       return;
@@ -2622,11 +2634,13 @@
     if (fl && row) return impAppSeat({ seatFloor: fl, seatZone: row.toUpperCase(), seatNumber: num }, _seatPlans[_xr.appId]);
     return impAppSeat(impSeat(zone + (numRaw !== '' ? ' ' + numRaw : '')) || (zone ? { seatZone: zone, seatNumber: num } : null), _seatPlans[_xr.appId]);
   }
-  async function saveExtraRec() {
+  async function saveExtraRec() { if (await xrSave()) afterExtraRec(); }
+  // 기록 칸 → 그 표 저장 (기록 창·내 일정 폼 공통). 못 넣었으면 false
+  async function xrSave() {
     // 예매만으로는 ♥ 를 누르지 않는다 — 탭 없이 들어와 예매한 회차만 달력에 남는다
     if (!getApps().some(a => a.id === _xr.appId)) {
       const ok = _xr.appId === EXTRA_ID ? (addExtraApp(true), true) : await addPresetById(_xr.appId, true);
-      if (!ok) { toast('이 작품을 넣지 못했어요 · ⚙️ 설정에서 공연 정보를 새로 받은 뒤 다시 해 주세요'); return; }
+      if (!ok) { toast('이 작품을 넣지 못했어요 · ⚙️ 설정에서 공연 정보를 새로 받은 뒤 다시 해 주세요'); return false; }
     }
     const list = extraRecords(_xr.key);
     const val = id => document.getElementById(id).value;
@@ -2663,7 +2677,7 @@
     if (!next.salePrice) delete next.salePrice;
     if (i >= 0) list[i] = next; else list.push(next);
     saveExtraRecords(list, _xr.key);
-    afterExtraRec();
+    return true;
   }
   async function deleteExtraRec() {
     if (!_xr.rid || !confirm('이 표 기록을 지울까요?')) return;
@@ -2973,6 +2987,8 @@
   // onclick="f('…')" 안에 넣는 글 — JS 따옴표를 먼저, 그다음 HTML 속성용
   const jsq = v => escHtml(String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
   const customLabel = e => escHtml((customKind(e) === 'etc' || e.icon ? customIcon(e) + ' ' : '') + e.name);   // 공연은 직접 고른 아이콘만
+  // 달력 월 칩 — 공연은 등록 작품 칩처럼 시각+이름만(고른 아이콘도 안 붙임), 기타만 아이콘 (11/29)
+  const customChipLabel = e => escHtml((customKind(e) === 'etc' ? customIcon(e) + ' ' : '') + e.name);
   const customOn = (list, ds) => list.filter(e => e.date <= ds && ds <= (e.endDate || e.date));
   let _cfIcon = '📌';
   function setCfKind(k) {
@@ -2986,6 +3002,7 @@
     renderCfIcons();
     document.getElementById('cf-name').placeholder = k === 'show' ? '공연 이름' : '예: 출장, 운동, 시험, 약속';
     if (!_customEditId) document.getElementById('cf-time').value = k === 'show' ? '20:00' : '';   // 기타는 하루 종일인 게 많다
+    renderCfSess();   // 기타로 바꾸면 기록 칸을 내 일정 칸으로
   }
   // 기본은 하루 — '기간' 을 눌렀을 때만 끝나는 날 칸
   function toggleCfMulti(on) {
@@ -3003,6 +3020,7 @@
   async function openCustomForm(ds, editId) {
     _customEditId = editId || null;
     _customFormDs = ds || todayStr;
+    cfRecReset();
     const ev = editId ? getCustom().find(e => e.id === editId) : null;
     document.getElementById('custom-form-title').textContent = ev ? '내 일정 수정' : '내 일정 추가';
     document.getElementById('cf-date').value    = ev ? ev.date    : _customFormDs;
@@ -3154,26 +3172,78 @@
   }
   function renderCfSess() {
     const box = document.getElementById('cf-sess');
-    if (!_cfWork || _customEditId) { box.hidden = true; return; }
+    if (!_cfWork || _customEditId) { box.hidden = true; cfSyncRec(); return; }
     const rows = cfDayRows(), t = document.getElementById('cf-time').value, hit = cfSession();
     box.hidden = false;
+    // 회차를 고르면 창 제목이 '예매 기록'으로 바뀌고 기록 칸이 나온다 — 안내 글 대신 그 회차 캐스팅·공연장 한 줄 (11/29)
     box.innerHTML = !rows.length
       ? '이 날은 이 작품 회차가 없어요 — 내 일정으로 저장돼요'
-      : `${hit ? '🎫 이 회차 예매 기록으로 저장돼요' : '회차를 골라 주세요 (안 고르면 내 일정으로 저장)'}
-        <div class="chips">${rows.map(r => `<button class="${(r.time || '') === t ? 'on' : ''}" onclick="document.getElementById('cf-time').value='${r.time || ''}';renderCfSess()">${r.time || '시간 미정'}</button>`).join('')}</div>`;
+      : `${hit ? '' : '회차를 골라 주세요 (안 고르면 내 일정으로 저장)'}
+        <div class="chips">${rows.map(r => `<button class="${(r.time || '') === t ? 'on' : ''}" onclick="pickCfTime('${r.time || ''}')">${r.time || '시간 미정'}</button>`).join('')}</div>
+        ${hit ? `<div class="cf-sess-info" id="cf-sess-info">${escHtml(cfSessInfo(_cfWork, hit))}</div>` : ''}`;
+    cfSyncRec();
   }
-  async function saveCfAsBooking() {
+  // 같은 회차 버튼을 다시 누르면 고르기를 푼다 → 내 일정 칸으로
+  function pickCfTime(t) {
+    const el = document.getElementById('cf-time');
+    el.value = el.value === t ? '' : t;
+    renderCfSess();
+  }
+  // 고른 회차 읽기 전용 한 줄 — '박규원 · 반정모 · 대학로 자유극장' (캐스팅이 없으면 '캐스팅 미정')
+  function cfSessInfo(w, s) {
+    const cast = getActorFields(s).map(k => s[k]).filter(v => typeof v === 'string' && v.trim()).map(bareName);
+    const venue = dsVenue(w, s._showId || '', eventsOf(w).filter(e => evAt(e, s.date, s.time)));
+    return [cast.length ? cast.join(' · ') : '캐스팅 미정', venue].filter(Boolean).join(' · ');
+  }
+  // ── 내 일정 폼 ↔ 기록 칸 (11/29) ── 등록 작품 회차를 고르면 같은 창에서 아이콘·출연·장소 등(.cf-own)을 숨기고
+  // 기록 창의 기록 칸(#xr-fields)을 옮겨 온다. 저장은 기록 창과 같은 xrSave. 고르기를 풀면 적은 값을 내 일정 칸으로 돌려준다
+  let _cfRec = null;   // 기록 칸으로 바꾼 회차 (스케줄 줄)
+  function cfRecReset() {
+    xrFieldsTo('xr-slot');
+    delete document.getElementById('ov-custom').dataset.rec;
+    _cfRec = null;
+  }
+  async function cfSyncRec() {
+    const ov = document.getElementById('ov-custom');
+    const s = ov.dataset.kind === 'show' && !_customEditId ? cfSession() : null;
+    // 전용 앱은 좌석표로 기록 모양을 알아야 허브가 쓴다 — 아직 안 받았으면 받고 다시 본다
+    if (s && _cfWork.kind !== 'data' && !(_cfWork.id in _seatPlans)) { await loadSeatPlans(); if (cfSession() !== s) return; }
+    if (!s || !(_cfWork.kind === 'data' || impAppOk(_cfWork))) { if (_cfRec) cfExitRec(); return; }
+    if (_cfRec !== s) cfEnterRec(s);
+  }
+  function cfEnterRec(s) {
+    const w = _cfWork, v = id => document.getElementById(id).value, set = (id, x) => { document.getElementById(id).value = x ?? ''; };
+    // 이미 적은 값은 그대로 — 처음이면 내 일정 칸에서, 회차만 바꾸면 기록 칸에서
+    const keep = _cfRec
+      ? { zone: v('xr-zone'), num: v('xr-num'), price: v('xr-price'), memo: v('xr-memo'), st: _xr.st, sale: v('xr-sale'), to: v('xr-trans-to'), floor: _xr.floor }
+      : { zone: v('cf-seat-zone'), num: v('cf-seat-num'), price: v('cf-price'), memo: v('cf-comment'), st: document.getElementById('cf-tent').checked ? 'tent' : 'book' };
+    xrInit(s.date, s.time || '', w.id, w.kind === 'data' ? s._showId || '' : '', 'new');
+    set('xr-zone', keep.zone); set('xr-num', keep.num); set('xr-price', keep.price); set('xr-memo', keep.memo);
+    set('xr-sale', keep.sale); set('xr-trans-to', keep.to);
+    _xr.st = keep.st;
+    if (_xr.floors && _xr.floors.includes(keep.floor)) _xr.floor = keep.floor;
+    renderXrState(); renderXrFloor();
+    xrFieldsTo('cf-rec-slot');
+    document.getElementById('ov-custom').dataset.rec = '1';
+    _cfRec = s;
+    document.getElementById('custom-form-title').textContent = s.date < todayStr ? '관람 기록' : '예매 기록';
+  }
+  function cfExitRec() {
+    const v = id => document.getElementById(id).value, set = (id, x) => { document.getElementById(id).value = x ?? ''; };
+    const zone = v('xr-zone').trim();
+    set('cf-seat-zone', _xr.floor && zone ? _xr.floor + ' ' + zone : zone);
+    set('cf-seat-num', v('xr-num')); set('cf-price', v('xr-price')); set('cf-comment', v('xr-memo'));
+    document.getElementById('cf-tent').checked = _xr.st === 'tent';
+    cfRecReset();
+    document.getElementById('custom-form-title').textContent = _customEditId ? '내 일정 수정' : '내 일정 추가';
+  }
+  // 등록 작품 회차로 저장 — 기록 칸(기록 창과 같은 저장). once: 이미 그 회차 기록이 있으면 넣지 않는다(내 일정 옮기기)
+  async function saveCfAsBooking(once) {
     const w = _cfWork, s = cfSession(), ds = s.date, time = s.time || '';
     if (!getApps().some(a => a.id === w.id) && !(await addPresetById(w.id, true))) {
       toast('이 작품을 넣지 못했어요 · ⚙️ 설정에서 공연 정보를 새로 받은 뒤 다시 해 주세요'); return;
     }
     const app = getApps().find(a => a.id === w.id);
-    if ((getAttended()[ds] || []).some(r => recHit(r, w.id, s))) {
-      toast('이미 이 회차 예매 기록이 있어요'); closeCustomForm(); renderCalendar(); openDay(ds); return;
-    }
-    const zone = document.getElementById('cf-seat-zone').value.trim(), num = document.getElementById('cf-seat-num').value;
-    const memo = document.getElementById('cf-comment').value.trim();
-    const tent = document.getElementById('cf-tent').checked;
     if (w.kind !== 'data') await loadSeatPlans();
     if (w.kind !== 'data' && !impAppOk(w)) {
       // 좌석표가 없는 옛 전용 앱은 기록 모양을 몰라 허브가 쓰지 않는다 — 그 회차로 보낸다
@@ -3182,35 +3252,24 @@
       else toast('이 작품은 전용 페이지에서 기록해 주세요');
       return;
     }
-    // 메모는 그 표의 표 메모(memo) — 예매 기록 창 메모 칸과 같은 곳. 사진은 회차 메모 자리(notes)에 (11/29)
-    const nk = noteKeyFor(w.id, ds, s), notes = getNotes();
-    const photoIds = await Promise.all(_customPendingPhotos.map(src => PhotoDB.put(src)));
-    if (photoIds.length) {
-      const old = notes[nk] || {};
+    if (once && (getAttended()[ds] || []).some(r => recHit(r, w.id, s))) {
+      toast('이미 이 회차 예매 기록이 있어요'); closeCustomForm(); renderCalendar(); openDay(ds); return;
+    }
+    if (_cfRec !== s) cfEnterRec(s);
+    if (!(await xrSave())) return;
+    // 사진은 회차 메모 자리(notes)에 (11/29)
+    if (_customPendingPhotos.length) {
+      const nk = noteKeyFor(w.id, ds, s), photoIds = await Promise.all(_customPendingPhotos.map(src => PhotoDB.put(src)));
+      const notes = getNotes(), old = notes[nk] || {};
       notes[nk] = { memo: old.memo || '', photoIds: [...(old.photoIds || []), ...photoIds] };
       saveNotes(notes);
     }
-    const list = extraRecords(app.recordsKey), id = 'c' + Date.now().toString(36);
-    if (w.kind === 'data') {
-      list.push({ id, date: ds, time, show: w.name, showId: s._showId || undefined,
-        seatZone: zone, seatNumber: num === '' ? null : Number(num), price: Number(document.getElementById('cf-price').value) || null,
-        status: '', transferTo: '', ...(memo ? { memo } : {}), ...(tent ? { tentative: true } : {}) });
-    } else {   // 전용 앱 기록 모양 (가져오기와 같은 길 — 앱 좌석표로 층을 맞춘다)
-      const cast = Object.fromEntries(getActorFields(s).map(k => [k, s[k]]));
-      const as = impAppSeat(impSeat(zone + (num !== '' ? ' ' + num : '')) || (zone ? { seatZone: zone, seatNumber: num === '' ? null : +num } : null), _seatPlans[w.id]);
-      const now = new Date().toISOString();
-      list.push({ id, date: ds, time, ...cast, isBooked: !tent, castManual: false, status: '관람', transferTo: '',
-        seatFloor: as.seatFloor, seatZone: as.seatZone, seatNumber: as.seatNumber,
-        price: Number(document.getElementById('cf-price').value) || null, discountType: null, paidDiff: false,
-        rating: 0, comment: '', memo: [memo, as.bad ? '좌석 ' + [zone, num].filter(Boolean).join(' ') : ''].filter(Boolean).join(' · '), createdAt: now, updatedAt: now });
-    }
-    saveExtraRecords(list, app.recordsKey);
     closeCustomForm();
-    toast('🎫 ' + w.name + ' 예매 기록으로 저장했어요');
+    toast('🎫 ' + w.name + (ds < todayStr ? ' 관람 기록' : ' 예매 기록') + '으로 저장했어요');
     renderCalendar(); openDay(ds);
   }
   function openCustomFormForDay() { openCustomForm(_customFormDs); }
-  function closeCustomForm() { document.getElementById('ov-custom').classList.remove('open'); }
+  function closeCustomForm() { document.getElementById('ov-custom').classList.remove('open'); cfRecReset(); }
 
   function renderCustomPhotosArea(photos) {
     const thumbs = photos.map((src, i) => `
@@ -3310,7 +3369,7 @@
     const memo = [e.comment, e.vendor && '예매처 ' + e.vendor].filter(Boolean).join(' · ');
     document.getElementById('cf-comment').value = memo;
     if (!cfSession()) { closeCustomForm(); toast('그 회차를 찾지 못했어요'); return; }
-    await saveCfAsBooking();
+    await saveCfAsBooking(true);
     if (hits() > before) {   // 옮겨졌을 때만 내 일정을 지운다 (사진은 새로 저장됐으니 옛 것은 지운다)
       await Promise.all((e.photoIds || []).map(pid => PhotoDB.remove(pid)));
       saveCustom(getCustom().filter(x => String(x.id) !== String(id)));
@@ -3358,6 +3417,7 @@
             // 양도 예정(글 올림, 아직 내 표) — status 는 예매 그대로, selling 만 (전용 앱은 이 칸을 몰라 예매로 본다)
             selling: !transferred && !tentative && !!r.selling,
             salePrice: Number(r.salePrice) || null,
+            price: Number(r.price) || null, discountType: r.discountType || '',   // 정보 복사 마지막 줄
             memo: typeof r.memo === 'string' ? r.memo : '',   // 표 메모 (전용 앱 '감상 메모'와 같은 칸)
           });
         });
@@ -3771,7 +3831,7 @@
       const customBadges = showC.map(e => `
         <div class="sess-card${e.tentative ? ' tentative' : ''}" style="--c:${e.color || COLOR_PALETTE[0]}">
           <span class="sess-card-time">${e.time ? fmtTime(e.time) : ''}</span>
-          <span class="sess-card-name">${customLabel(e)}</span>
+          <span class="sess-card-name">${customChipLabel(e)}</span>
         </div>`);
 
       html += `<div class="${cls}" onclick="openDay('${ds}')">
@@ -5257,11 +5317,7 @@
     const s = rows.find(x => x.date === ds && (x.time || '') === time && (!showId || x._showId === showId)) || { date: ds, time };
     const recs = (getAttended()[ds] || []).filter(x => recHit(x, w.id, s));
     const r = (rid && recs.find(x => x.rid === rid)) || recs.find(x => !x.transferred) || recs[0] || {};
-    // 전용 페이지 기록: 층(seatFloor)·열(seatZone), 구역이 있는 작품은 구역(seatZone)·열(seatRow) — fmtSeatRaw 와 같은 해석
-    const zone = r.seatZone && r.seatRow
-      ? [r.seatFloor, r.seatZone + '구역', r.seatRow].filter(Boolean).join(' ')
-      : [r.seatFloor, r.seatZone].filter(Boolean).join(' ');
-    copyTransferText(buildTransferText(s._show || w.name, ds, time, s, zone, parseInt(r.seatNumber) || 0, r.salePrice));
+    copyTransferText(buildTransferText(s._show || w.name, ds, time, s, r));
   }
   function openEvGroup(gi) {
     const g = _evGroups[gi]; if (!g) return;
@@ -5399,7 +5455,8 @@
       if (url) fetch(url + 'show-info.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {})
         .then(j => { _appInfo[w.id] = j || {}; if (_srchSel) renderSearch();
           // 날짜 상세 첫 줄 공연장도 show-info 에서 — 처음 열 때 아직 못 받았으면 받은 뒤 다시 그린다
-          if (j && j.venue && document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs); }).catch(() => {});
+          if (j && j.venue && document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs);
+          if (j && j.venue && _cfRec && _cfWork && _cfWork.id === w.id) renderCfSess(); }).catch(() => {});
     }
     return _appInfo[w.id];
   }
