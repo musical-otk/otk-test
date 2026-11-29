@@ -614,7 +614,110 @@ async def main():
         await e2("localStorage.clear()")
         check('페이지 오류 없음 (2)', not errs2, '; '.join(errs2)[:200])
 
+        await review1129(b)
+
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
 
-asyncio.run(main())
+# 사용자 리뷰 11/29 'A. 고장' 7개 — 다시 깨질 수 있는 것
+async def review1129(b):
+    pg3, errs3 = await page(b)
+    e3 = pg3.evaluate
+    await e3("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(2500)
+    await e3("ensureCatalog()"); await pg3.wait_for_timeout(500)
+    # A1 토스트가 열린 창(날짜 상세) 위에 — 예전엔 z-index 40 이라 창(.overlay 200) 뒤에 깔렸다
+    got = await e3("""async()=>{await openDay(todayStr);toast('토스트 검사');await new Promise(r=>setTimeout(r,350));
+      const t=document.getElementById('toast');t.style.pointerEvents='auto';const r=t.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);t.style.pointerEvents='';
+      const open=document.getElementById('ov-detail').classList.contains('open');closeOverlays();return [open, hit===t||t.contains(hit)]}""")
+    check('A1 토스트가 열린 날짜 창 위에 보임', got == [True, True], got)
+    # A2 달력에 없던 전용 페이지 작품(이끼숲) 회차를 예매 기록 → 저장 직후 날짜 창에 캐스팅 (예전: '이 회차 정보를 아직 못 받았어요')
+    got = await e3("""async()=>{const id='app_ikkisup';const rows=(_catalogRows[id]||[]).filter(s=>s.date>=todayStr&&getActorFields(s).some(k=>s[k]));
+      if(!rows.length) return ['no rows'];const R=rows[0];
+      openExtraRec(R.date,R.time||'',id,'');document.getElementById('xr-zone').value='D';document.getElementById('xr-num').value='12';
+      await saveExtraRec();await new Promise(r=>setTimeout(r,200));
+      const t=document.getElementById('sheet-content').innerText, nm=bareName(R[getActorFields(R).find(k=>R[k])]);
+      return [document.getElementById('ov-detail').classList.contains('open'), t.includes('아직 못 받았어요'), t.includes(nm), nm]}""")
+    check('A2 새 작품 회차 저장 직후 날짜 창에 캐스팅 (못 받았어요 아님)', got[:3] == [True, False, True], got)
+    # A2 망이 멈춰도 저장은 3초쯤에서 끝나고, 찾기에서 받아 둔 회차로 캐스팅이 나온다 (스케줄 요청을 10초 늦춤)
+    await e3("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(2500)
+    await e3("ensureCatalog()"); await pg3.wait_for_timeout(500)
+    async def slow(route):
+        await asyncio.sleep(10)
+        try: await route.continue_()
+        except Exception: pass
+    await pg3.route('**/ikkisup2026/schedule.json*', slow)
+    got = await e3("""async()=>{const id='app_ikkisup';const rows=(_catalogRows[id]||[]).filter(s=>s.date>=todayStr&&getActorFields(s).some(k=>s[k]));
+      if(!rows.length) return ['no rows'];const R=rows[0];
+      openExtraRec(R.date,R.time||'',id,'');const t0=Date.now();await saveExtraRec();const dt=Date.now()-t0;await new Promise(r=>setTimeout(r,200));
+      const t=document.getElementById('sheet-content').innerText, nm=bareName(R[getActorFields(R).find(k=>R[k])]);
+      return [dt<4000, document.getElementById('ov-detail').classList.contains('open'), t.includes('아직 못 받았어요'), t.includes(nm), dt]}""")
+    await pg3.unroute('**/ikkisup2026/schedule.json*')
+    check('A2 스케줄 요청이 10초 늦어도 저장 후 4초 안에 날짜 창에 캐스팅', got[:4] == [True, True, False, True], got)
+    await e3("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(2500)
+    hat = "localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#888',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))"
+    await e3(hat)
+    await e3("localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,status:'양도',transferTo:'친구A'}]))")
+    await pg3.reload(); await pg3.wait_for_timeout(6000)
+    # A3 양도 표에도 날짜 창 '양도 정보 복사' / 양도를 껐다 켜도(저장 사이에 껴도) 받은 사람 그대로
+    got = await e3("""async()=>{todayStr='2026-12-01';await openDay('2026-12-26');const btn=document.getElementById('sheet-content').innerHTML.includes('📋 양도 정보 복사</button>');
+      const $=id=>document.getElementById(id);
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const a=$('xr-trans-to').value;
+      $('xr-trans').click();const hid=$('xr-trans-to').hidden;$('xr-trans').click();const b=$('xr-trans-to').value;
+      $('xr-trans').click();await saveExtraRec();
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const off=$('xr-trans').checked;$('xr-trans').click();const c=$('xr-trans-to').value;
+      await saveExtraRec();const r=extraRecords(recKeyOf('show_hatshepsut2026'))[0];closeOverlays();
+      return [btn, a, hid, b, off, c, r.status, r.transferTo]}""")
+    check('A3 양도 표 날짜 창에 복사 버튼 + 양도 껐다 켜도 받은 사람 유지', got == [True, '친구A', True, '친구A', False, '친구A', '양도', '친구A'], got)
+    # A4 양도·미정은 하나만 / 둘 다 켜진 채 저장된 옛 기록은 양도로
+    got = await e3("""async()=>{const $=id=>document.getElementById(id);
+      localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',status:'양도',transferTo:'',tentative:true}]));
+      await openDay('2026-12-26');const t=document.getElementById('sheet-content').innerText;const day=[t.includes('↪ 양도'), t.includes('미정')];
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const open=[$('xr-trans').checked,$('xr-tent').checked];
+      $('xr-tent').click();const s1=[$('xr-trans').checked,$('xr-tent').checked,$('xr-trans-to').hidden];
+      $('xr-trans').click();const s2=[$('xr-trans').checked,$('xr-tent').checked,$('xr-trans-to').hidden];
+      closeOverlays();return [day, open, s1, s2]}""")
+    check('A4 양도·미정 배타 (옛 기록 둘 다 켜짐 → 양도)', got == [[True, False], [True, False], [False, True, True], [True, False, False]], got)
+    # A5 내 일정 삭제는 확인 창 — 취소하면 그대로. 지우기 버튼은 바탕 없는 빨간 글자(기록 창 '기록 삭제'도)
+    got = await e3("""async()=>{const $=id=>document.getElementById(id);const oc=window.confirm;let asked='';
+      saveCustom([{id:7,kind:'etc',date:'2026-12-21',name:'출장',color:COLOR_PALETTE[0],photoIds:[]}]);await openCustomForm('2026-12-21',7);
+      window.confirm=m=>{asked=m;return false};$('cf-del').click();await new Promise(r=>setTimeout(r,100));const kept=getCustom().length;
+      const st=el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.color]};const cf=st($('cf-del'));
+      window.confirm=()=>true;$('cf-del').click();await new Promise(r=>setTimeout(r,100));const gone=getCustom().length;window.confirm=oc;
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const xr=st($('xr-del'));closeOverlays();
+      return [!!asked, kept, gone, cf, xr]}""")
+    red = ['rgba(0, 0, 0, 0)', 'rgb(217, 83, 79)']
+    check('A5 내 일정 삭제 확인 창(취소하면 안 지워짐), 삭제 버튼 빨간 글자', got == [True, 1, 0, red, red], got)
+    # A6 찾기 '작품 이름 + 날짜' — 그 작품 그날 회차 / 없는 날은 한 줄(추가 요청 없음), 별칭도
+    got = await e3("""async()=>{await ensureCatalog();todayStr=localYmd();const w=catalog('all').works.find(x=>((x.fullName||'')+x.name).includes('나르치스'));if(!w) return ['no work'];
+      const rows=rowsOf(w).filter(s=>s.date>=todayStr);const ds=rows[0].date, n=rows.filter(s=>s.date===ds).length;
+      const set=new Set(rowsOf(w).map(s=>s.date));const d=new Date(ds+'T00:00:00');do{d.setDate(d.getDate()+1)}while(set.has(ymd(d)));const no=ymd(d);
+      const md=x=>(+x.slice(5,7))+'/'+(+x.slice(8,10));const alias=String(w.alias||'').split(/[\\s,·]+/).filter(Boolean)[0]||'';
+      openSearch();await new Promise(r=>setTimeout(r,300));const q=document.getElementById('srch-q');
+      const run=v=>{q.value=v;renderSearch();const box=document.getElementById('srch-results');
+        return [box.querySelectorAll('.srch-row').length, [...box.querySelectorAll('.srch-row .srch-name')].every(e=>e.textContent.includes(w.icon||'')), box.innerText.includes('추가 요청'), box.innerText.includes('이날은 공연이 없어요')]};
+      const a=run('나르치스 '+md(ds)), b=run('나르치스 '+md(no)), c=alias?run(alias+' '+(+ds.slice(5,7))+'월 '+(+ds.slice(8,10))+'일'):'no alias';
+      closeSearch();return [n, a, b, c, alias]}""")
+    ok6 = isinstance(got, list) and len(got) == 5 and got[1] == [got[0], True, False, False] and got[2] == [0, True, False, True] and got[3] == got[1]
+    check("A6 찾기 '작품 날짜': 있는 날은 그날 회차, 없는 날은 '이날은 공연이 없어요' (별칭도)", ok6, got)
+    # A7 월 → 주: 보던 달에 오늘이 있으면 오늘이 든 주, 아니면 그 달 1일이 든 주 (시작 요일 따름)
+    got = await e3("""(()=>{const res=[];const run=(y,m)=>{localStorage.setItem(CAL_VIEW_KEY,'month');currentYear=y;currentMonth=m;setCalView('week');
+        const e=new Date(weekStart);e.setDate(e.getDate()+6);const r=[ymd(weekStart),ymd(e)];localStorage.setItem(CAL_VIEW_KEY,'month');renderCalendar();return r};
+      todayStr='2026-11-18';
+      for(const ws of ['mon','sun']){setWeekStart('week',ws);res.push(run(2026,10), run(2027,0));}
+      setWeekStart('week','mon');todayStr=localYmd();return res})()""")
+    check('A7 월→주: 오늘 있는 달은 오늘 주, 아니면 1일이 든 주 (월·일 시작)',
+          got == [['2026-11-16', '2026-11-22'], ['2026-12-28', '2027-01-03'], ['2026-11-15', '2026-11-21'], ['2026-12-27', '2027-01-02']], got)
+    # A7 왕복: 월→주→월은 보던 달로 (1월 → 12/28–1/3 주 → 1월). 겹치지 않는 주로 옮겼으면 목요일이 든 달
+    got = await e3("""(()=>{const back=(y,m,move)=>{localStorage.setItem(CAL_VIEW_KEY,'month');currentYear=y;currentMonth=m;setCalView('week');
+        if(move){const w=new Date(weekStart);w.setDate(w.getDate()+7*move);weekStart=w;}
+        setCalView('month');return currentYear+'-'+(currentMonth+1)};
+      todayStr='2026-11-18';const r=[back(2027,0,0), back(2027,0,1), back(2027,0,5), back(2026,10,0), back(2026,11,0)];todayStr=localYmd();return r})()""")
+    check('A7 주→월: 보던 달이 그 주와 겹치면 그 달, 아니면 목요일 달', got == ['2027-1', '2027-1', '2027-2', '2026-11', '2026-12'], got)
+    await e3("localStorage.clear()")
+    check('페이지 오류 없음 (리뷰 11/29)', not errs3, '; '.join(errs3)[:200])
+    await pg3.close()
+
+
+if __name__ == '__main__':
+    asyncio.run(main())

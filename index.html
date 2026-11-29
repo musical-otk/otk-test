@@ -604,9 +604,11 @@
     .toast {
       position: fixed; left: 50%; transform: translateX(-50%) translateY(12px);
       bottom: calc(24px + env(safe-area-inset-bottom));
-      background: var(--bg3); color: var(--text1); border: 1px solid var(--border);
-      padding: 9px 16px; border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 600;
-      max-width: 88vw; text-align: center; z-index: 40;
+      background: var(--text1); color: var(--bg1); border: none;
+      padding: 10px 16px; border-radius: var(--r); font-size: var(--fs-b); font-weight: 600; line-height: 1.45;
+      width: max-content; max-width: min(88vw, 420px); text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+      z-index: 9500;   /* 창(.overlay 200)·사진 뷰어(400)·확인 상자(.hm-dim 9000) 위 */
       opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -830,6 +832,9 @@
     .form-actions { display: flex; gap: 8px; padding: 16px; }
     .btn-primary { flex: 1; background: var(--custom); color: #fff; border: none; border-radius: var(--r); padding: 12px; font-size: var(--fs-b); font-weight: 700; cursor: pointer; }
     .btn-cancel  { padding: 12px 18px; background: var(--bg3); border: none; border-radius: var(--r); color: var(--text2); font-size: var(--fs-b); cursor: pointer; }
+    /* 지우기는 '취소'와 다르게 — 바탕 없는 빨간 글자(설정 '모두 지우기'와 같은 색), 저장과 떨어뜨린다 */
+    .btn-del { padding: 12px 6px; margin-right: 16px; background: none; border: none; border-radius: var(--r); color: #d9534f; font-size: var(--fs-b); font-weight: 600; cursor: pointer; }
+    .btn-del:active { background: color-mix(in srgb, #d9534f 10%, transparent); }
     .color-picker { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0; }
     .preset-item {
       display: flex; align-items: center; gap: 10px;
@@ -1100,7 +1105,7 @@
     </div>
     <div class="form-actions">
       <button class="btn-cancel" id="cf-cancel" onclick="closeCustomForm()">취소</button>
-      <button class="btn-cancel" id="cf-del" onclick="deleteCustomEvent(_customEditId)" hidden>삭제</button>
+      <button class="btn-del" id="cf-del" onclick="deleteCustomEvent(_customEditId)" hidden>삭제</button>
       <button class="btn-primary" onclick="saveCustomEvent()">저장</button>
     </div>
   </div>
@@ -1137,15 +1142,15 @@
     </div>
     <div class="form-row">
       <label style="display:flex;align-items:center;gap:8px;font-size:var(--fs-b)">
-        <input type="checkbox" id="xr-trans" onchange="document.getElementById('xr-trans-to').hidden=!this.checked"> 양도
+        <input type="checkbox" id="xr-trans" onchange="xrTransTent(this)"> 양도
       </label>
       <label style="display:flex;align-items:center;gap:8px;font-size:var(--fs-b);margin-top:8px">
-        <input type="checkbox" id="xr-tent"> 미정
+        <input type="checkbox" id="xr-tent" onchange="xrTransTent(this)"> 미정
       </label>
       <input class="form-input" type="text" id="xr-trans-to" placeholder="양도 받은 사람 (선택)" hidden style="margin-top:6px">
     </div>
     <div class="form-actions">
-      <button class="btn-cancel" id="xr-del" onclick="deleteExtraRec()">기록 삭제</button>
+      <button class="btn-del" id="xr-del" onclick="deleteExtraRec()">기록 삭제</button>
       <button class="btn-primary" onclick="saveExtraRec()">저장</button>
     </div>
   </div>
@@ -2427,7 +2432,8 @@
     document.getElementById('xr-trans').checked   = tr;
     document.getElementById('xr-trans-to').hidden = !tr;
     document.getElementById('xr-trans-to').value  = rec?.transferTo || '';
-    document.getElementById('xr-tent').checked    = !!rec?.tentative || (appShape && rec?.isBooked === false);
+    // 양도·미정은 하나만 — 둘 다 켜진 채 저장된 옛 기록은 양도로 (화면 표시도 양도가 먼저)
+    document.getElementById('xr-tent').checked    = !tr && (!!rec?.tentative || (appShape && rec?.isBooked === false));
     document.getElementById('xr-del').style.visibility = rec ? '' : 'hidden';
     // 메모·사진은 날짜 상세의 '📝 메모'와 같은 자리(notes)에 둔다 — 어느 쪽에서 써도 같이 보인다
     _xr.noteKey = noteKeyFor(appId, ds, { time, _showId: showId });
@@ -2516,6 +2522,12 @@
     ta.remove();
     ok ? done() : toast('복사하지 못했어요');
   }
+  // 양도·미정은 서로 배타 — 하나를 켜면 다른 하나를 끈다. 받은 사람 칸은 숨기기만 하고 글은 둔다
+  function xrTransTent(el) {
+    const tr = document.getElementById('xr-trans'), tent = document.getElementById('xr-tent');
+    if (el.checked) (el === tr ? tent : tr).checked = false;
+    document.getElementById('xr-trans-to').hidden = !tr.checked;
+  }
   function closeExtraRec() { document.getElementById('ov-extra-rec').classList.remove('open'); }
   function afterExtraRec() {
     closeExtraRec(); renderCalendar(); if (!_xr.appShape) renderExtraPage(_xr.appId);   // 전용 페이지 작품은 그 틀(iframe)을 덮으면 안 된다
@@ -2540,7 +2552,8 @@
       seatNumber: num === '' ? null : Number(num),
       price: Number(document.getElementById('xr-price').value) || null,
       status: tr ? '양도' : '',
-      transferTo: tr ? document.getElementById('xr-trans-to').value.trim() : '',
+      // 양도를 꺼도 받은 사람은 남긴다 — 다시 켜면 그대로 나온다. 표시는 모두 status '양도'일 때만 읽는다
+      transferTo: document.getElementById('xr-trans-to').value.trim(),
       ...(document.getElementById('xr-tent').checked ? { tentative: true } : {}),
     };
     const i = list.findIndex(r => r.id === rec.id);
@@ -3343,6 +3356,7 @@
   // 월간 칸은 좁아 시각과 색뿐이다. 주간은 하루씩 펼쳐 캐스팅·좌석까지 한눈에 본다.
   const CAL_VIEW_KEY = HUB_NS + 'cal_view';
   let weekStart = null;   // 보고 있는 주의 일요일 (Date, 0시)
+  let _lastMonthView = null;   // 월 → 주로 바꿀 때 보던 달 { y, m }
 
   function getCalView() {
     return localStorage.getItem(CAL_VIEW_KEY) === 'week' ? 'week' : 'month';
@@ -3381,14 +3395,21 @@
     if (v === getCalView()) return;
     localStorage.setItem(CAL_VIEW_KEY, v === 'week' ? 'week' : 'month');
     if (v === 'week') {
-      // 보던 달에 오늘이 있으면 이번 주, 아니면 그 달 첫 주
-      const t = new Date();
+      _lastMonthView = { y: currentYear, m: currentMonth };   // 주 → 월로 돌아올 때 이 달이 그 주와 겹치면 여기로
+      // 보던 달에 오늘이 있으면 오늘이 든 주, 아니면 그 달 1일이 든 주 (시작 요일은 설정대로 — sundayOf)
+      // 예전엔 4일이 든 주라 1월에서 1/1 이 아니라 1/4 주가 떴다 (리뷰 11/29 A7)
+      const t = new Date(todayStr + 'T00:00:00');
       const inMonth = t.getFullYear() === currentYear && t.getMonth() === currentMonth;
-      weekStart = sundayOf(inMonth ? t : new Date(currentYear, currentMonth, 4));
+      weekStart = sundayOf(inMonth ? t : new Date(currentYear, currentMonth, 1));
     } else if (weekStart) {
-      // 주가 두 달에 걸치면 목요일이 속한 달로 간다
+      // 월 보기에서 보던 달이 지금 주와 겹치면 그 달로 돌아간다 (1월 → 12/28–1/3 주 → 1월, 리뷰 11/29 A7)
+      // 아니면 주가 두 달에 걸칠 때 목요일이 속한 달로 간다
+      const end = new Date(weekStart); end.setDate(end.getDate() + 6);
+      const lm = _lastMonthView, key = (y, m) => y * 12 + m;
       const th = new Date(weekStart); th.setDate(th.getDate() + 3);
-      currentYear = th.getFullYear(); currentMonth = th.getMonth();
+      if (lm && key(lm.y, lm.m) >= key(weekStart.getFullYear(), weekStart.getMonth()) && key(lm.y, lm.m) <= key(end.getFullYear(), end.getMonth())) {
+        currentYear = lm.y; currentMonth = lm.m;
+      } else { currentYear = th.getFullYear(); currentMonth = th.getMonth(); }
     }
     renderCalendar();
   }
@@ -3727,7 +3748,7 @@
         ${memoSnip}
         <span class="note-acts">
           <button class="note-add-btn" onclick="openNoteForm('${noteKey}','${s._app.name.replace(/'/g,'\\\'')}')">${(photos.length||note.memo) ? '📝 메모 수정' : '📝 메모'}</button>
-          ${attRecs.some(r => !r.transferred) && ds >= todayStr
+          ${attRecs.length && ds >= todayStr
             ? `<button class="note-add-btn" onclick="copyEvTransfer('${s._app.id}','${ds}','${s.time || ''}','${s._showId || ''}')">📋 양도 정보 복사</button>` : ''}
           ${jumpBtn}
         </span>
@@ -4785,8 +4806,11 @@
   // 성공하면 true — 프리셋이 없거나(목록이 바뀜) 같은 주소 앱이 이미 있으면 false
   async function addPresetById(id, viaActor) {
     if (getApps().some(a => a.id === id)) return true;
-    if (!fillPresetForm(id, viaActor)) return false;
-    for (let i = 0; i < 40 && !getApps().some(a => a.id === id); i++) await new Promise(r => setTimeout(r, 50));
+    // 목록에 들어간 순간이 아니라 스케줄을 받은 뒤까지 기다린다 — 안 그러면 바로 그린 날짜 창이
+    // 그 회차를 못 찾아 '아직 못 받았어요'로 보였다(리뷰 11/29 A2)
+    const p = fillPresetForm(id, viaActor);
+    if (!p) return false;
+    await p;
     return getApps().some(a => a.id === id);
   }
   async function pickFilterActor(name) { return heartActor(name); }
@@ -5278,16 +5302,12 @@
     }
     let html = '';
 
-    // 날짜
-    const ds = parseQueryDate(raw.replace(/\s+/g, ''));
-    if (ds) {
-      const hits = cat.works.flatMap(w => rowsOf(w).filter(s => s.date === ds).map(s => ({ w, s })))
-        .sort((a, b) => (a.s.time || '').localeCompare(b.s.time || ''));
-      const att = (getAttended()[ds] || []);
-      const d = new Date(ds + 'T00:00:00');
-      html += `<div class="flt-sec">${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]}) 공연 ${hits.length}</div>` +
-        // 누르면 그 작품 그 회차 — 예전엔 내 날짜 상세(openDay)가 열려 어느 줄을 눌러도 내가 예매한 작품만 보였다 (11/25)
-        (hits.map(({ w, s }) => `<div class="srch-row" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
+    // 날짜 — 그날 회차 한 줄 (날짜만 / 작품 이름 + 날짜 같이 쓴다)
+    // 누르면 그 작품 그 회차 — 예전엔 내 날짜 상세(openDay)가 열려 어느 줄을 눌러도 내가 예매한 작품만 보였다 (11/25)
+    const dayHits = (ws, ds) => ws.flatMap(w => rowsOf(w).filter(s => s.date === ds).map(s => ({ w, s })))
+      .sort((a, b) => (a.s.time || '').localeCompare(b.s.time || ''));
+    const dayHd = ds => { const d = new Date(ds + 'T00:00:00'); return `${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})`; };
+    const dayRows = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => `<div class="srch-row" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
             <span class="filter-group-dot" style="background:${w.color}"></span>
             <span class="srch-time">${s.time || ''}</span>
             <span class="srch-name">${w.icon || ''} ${sessName(w, s)}</span>
@@ -5295,7 +5315,30 @@
               eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => evShort(e.name)))}</span>
             ${(r => r ? `<span class="srch-tag mine">${r.transferred ? '↪ 양도' : r.tentative ? '미정' : ds < todayStr ? '✓ 관람' : '🎫 예매'}</span>` : '')(
               att.find(r => recHit(r, w.id, s)))}
-          </div>`).join('') || '<div class="hint" style="padding:6px 2px">그날 공연이 없어요</div>');
+          </div>`).join(''); };
+    const ds = parseQueryDate(raw.replace(/\s+/g, ''));
+    if (ds) {
+      const hits = dayHits(cat.works, ds);
+      html += `<div class="flt-sec">${dayHd(ds)} 공연 ${hits.length}</div>` +
+        (dayRows(hits, ds) || '<div class="hint" style="padding:6px 2px">그날 공연이 없어요</div>');
+    }
+    // 작품 이름 + 날짜 ('나르치스 12/26', '날골 12월 26일') — 앞은 작품(별칭 포함), 뒤는 날짜 검색이 받는 모양 (리뷰 11/29 A6)
+    // 이 작품 그날 회차만 보이고, 없으면 한 줄. 작품 추가 요청은 띄우지 않는다
+    const wd = !ds && !_srchSel && (() => {
+      const t = raw.split(/\s+/);
+      for (let i = 1; i < t.length; i++) {
+        const d2 = parseQueryDate(t.slice(i).join('')), nq = norm(t.slice(0, i).join(' '));
+        if (!d2 || !nq) continue;
+        const ws = works.filter(w => norm(w.name).includes(nq) || norm(w.fullName).includes(nq) || norm(w.alias).includes(nq));
+        if (ws.length) return { ds: d2, ws };
+      }
+      return null;
+    })();
+    if (wd) {
+      const hits = dayHits(wd.ws, wd.ds);
+      box.innerHTML = hits.length ? `<div class="flt-sec">${dayHd(wd.ds)} 공연 ${hits.length}</div>` + dayRows(hits, wd.ds)
+        : `<div class="flt-sec">${dayHd(wd.ds)}</div><div class="hint" style="padding:6px 2px">${_catalogLoading ? '찾는 중…' : '이날은 공연이 없어요'}</div>`;
+      return;
     }
 
     // 자세히 — 고른 공연 하나 / 배우 한 명
@@ -5606,8 +5649,7 @@
     document.getElementById('af-app-url').value = preset.appUrl;
     document.getElementById('af-records-key').value = preset.recordsKey || '';
     renderColorPicker('af-colors', preset.color);
-    saveAppForm(true, viaActor);
-    return true;
+    return saveAppForm(true, viaActor).then(() => true);   // 스케줄까지 받은 뒤 끝난다 (addPresetById 가 기다림)
   }
 
   function closeAppForm() {
@@ -5637,9 +5679,18 @@
     const apps = getApps();
     apps.push(app);
     saveApps(apps);
-    try {
-      schedules[id] = await loadSchedule(app);
-    } catch {}
+    // 스케줄은 3초까지만 기다린다 — 망이 멈추면 저장(addPresetById 를 기다림)이 끝없이 멈춘 것처럼 보였다.
+    // 늦으면 찾기에서 받아 둔 회차로 먼저 그리고, 다 받으면 달력·열린 날짜 창·찾기를 다시 그린다
+    const load = loadSchedule(app).then(rows => { schedules[id] = rows; return true; }, () => false);
+    const quick = await Promise.race([load, new Promise(r => setTimeout(() => r('slow'), 3000))]);
+    if (quick === 'slow') load.then(ok => {
+      if (!ok || !getApps().some(a => a.id === id)) return;
+      renderCalendar();
+      if (document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs);
+      if (!document.getElementById('home-search').hidden) renderSearch();
+    });
+    // 못 받았거나 아직이면 찾기에서 이미 받아 둔 회차를 쓴다
+    if (!(schedules[id] || []).length && (_catalogRows[id] || []).length) schedules[id] = _catalogRows[id];
     loadEvents([app]);
     _presetFormId = null;
     renderTabs();
