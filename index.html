@@ -539,6 +539,8 @@
     /* 양도 예정 (11/29) — 아직 내 표라 작은 꼬리표만, 바탕은 칠하지 않는다 */
     .mark-sell { font-size: var(--fs-c); font-weight: 700; color: var(--text2); border: 1px solid var(--border); border-radius: var(--r-s); padding: 0 5px; white-space: nowrap; }
     .sess-card.transferred .sess-card-time { text-decoration: line-through; }
+    /* 캐스팅의 첫공·막공 — 굵게 대신 이름 뒤 작은 회색 글자 (굵게는 켜 둔 관심 배우, 11/29) */
+    .fl-tag { font-size: var(--fs-c); font-weight: 400; color: var(--text3); white-space: nowrap; }
 
     /* 안 가는 회차 — 회차가 적으면 시각을 그대로 적는다. */
     .sess-dim { display: flex; align-items: center; gap: 3px; padding: 0 2px; min-width: 0;
@@ -639,19 +641,68 @@
     .overlay.open .sheet { transform: translateY(0); }
     .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; }
 
+    /* ── 날짜 상세 (시안 B, 11/29) — 시간 위·이름 아래, 막대는 내 기록 있는 회차만, 표는 상태 점 줄 + 표 메모 줄, 버튼은 이모지 없는 글자 ── */
     #sheet-detail { max-height: 70vh; }
-    .sheet-date-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
-    .sheet-date { font-size: var(--fs-t); font-weight: 700; color: var(--text2); }
+    body:not(.light) #sheet-detail { box-shadow: 0 -1px 0 var(--border); }
+    .sheet-date-row { display: flex; align-items: center; gap: 6px; padding: 18px 8px 8px 16px; }
+    .sheet-date { font-size: var(--fs-t); font-weight: 700; color: var(--text1); flex: 1; min-width: 0; }
     .sheet-add-btn {
-      background: var(--custom-bg); color: var(--custom); border: 1px solid var(--custom-bd);
-      border-radius: var(--r-pill); font-size: var(--fs-c); font-weight: 700; padding: 4px 10px; cursor: pointer;
+      background: var(--custom-bg); color: var(--custom); border: 1px solid var(--custom-bd); font-family: inherit;
+      border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 700; height: 32px; padding: 0 12px; cursor: pointer; flex-shrink: 0;
     }
-    .session-row {
-      display: flex; align-items: flex-start; gap: 12px;
-      padding: 12px 16px; border-top: 1px solid var(--border);
-    }
-    .session-time { font-size: var(--fs-b); font-weight: 700; min-width: 46px; padding-top: 2px; }
-    .session-body { flex: 1; min-width: 0; }   /* 표 줄의 긴 표 메모가 창을 넓히지 않고 말줄임 되게 */
+    .sheet-x { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; background: none; border: none;
+               color: var(--text2); font-size: 18px; line-height: 1; cursor: pointer; border-radius: var(--r-s); padding: 0; font-family: inherit; }
+    .sheet-x:active { background: var(--bg3); }
+    .session-row { position: relative; padding: 12px 16px 8px; border-top: 1px solid var(--border); }
+    .session-row.ds-has::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+    body:not(.light) .session-row.ds-has::before { background: color-mix(in srgb, var(--c) 72%, #fff); }
+    .ds-top { display: flex; align-items: center; gap: 8px; height: 24px; }
+    .session-time { font-size: var(--fs-b); font-weight: 700; color: var(--text1); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .ds-venue { flex: 1; min-width: 0; font-size: var(--fs-c); color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ds-go { height: 36px; margin: -6px -10px -6px 0; padding: 0 10px; flex-shrink: 0; background: none; border: none; font-family: inherit;
+             font-size: var(--fs-s); font-weight: 700; color: var(--text3); white-space: nowrap; cursor: pointer; border-radius: var(--r-s); }
+    .ds-go:active, .ds-act:active { background: var(--bg3); }
+    .session-row .session-name { font-size: var(--fs-b); font-weight: 700; color: var(--text1); line-height: 1.45; margin: 0; }
+    .session-name .ds-ic { margin-right: 4px; }
+    .session-name small { font-size: var(--fs-c); font-weight: 400; color: var(--text3); margin-left: 6px; }
+    .session-row .session-cast { font-size: var(--fs-b); font-weight: 400; color: var(--text2); line-height: 1.5; }
+    .session-row .session-cast b { color: var(--text1); }
+    .session-row.ds-none .session-name, .session-row.ds-none .session-cast, .session-row.ds-none .session-cast b { color: var(--text3); }
+    .session-row.ds-none .ds-ic { opacity: .55; }
+    .ds-info { font-size: var(--fs-c); color: var(--text3); margin-top: 2px; }
+    /* 표 줄 — 상태 | 좌석 | 양도가 | 정보 복사. 표마다 subgrid 로 칸을 맞추고 줄 전체를 누르면 그 표 수정 */
+    .tk-list { margin-top: 4px; display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 10px; align-items: center; }
+    .tk-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+    .tk-row > span, .tk-row > button { min-height: 38px; display: flex; align-items: center; }
+    .tk-row.tap { cursor: pointer; }
+    .tk-row.tap:active { background: var(--bg3); border-radius: var(--r-s); }
+    .tk-st { gap: 6px; font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
+    .tk-st i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; }
+    .tk-st.st-book { color: var(--custom); } .tk-st.st-book i { background: var(--custom); }
+    .tk-st.st-tent { color: var(--text2); } .tk-st.st-tent i { border: 1.5px dashed var(--text2); }
+    .tk-st.st-sell { color: var(--custom); } .tk-st.st-sell i { border: 2px solid var(--custom); }
+    .tk-st.st-sold { color: var(--text3); } .tk-st.st-sold i { background: var(--text3); }
+    .tk-st.st-seen { color: var(--attended); } .tk-st.st-seen i { background: var(--attended); }
+    .tk-seat { font-size: var(--fs-b); font-weight: 600; color: var(--text1); white-space: nowrap; }
+    .tk-row.sold .tk-seat { color: var(--text3); text-decoration: line-through; font-weight: 400; }
+    .tk-price { font-size: var(--fs-s); color: var(--text2); white-space: nowrap; }
+    .tk-copy { height: 36px; padding: 0 0 0 8px; background: none; border: none; font-family: inherit; cursor: pointer;
+               font-size: var(--fs-s); font-weight: 500; color: var(--text3); white-space: nowrap; justify-content: flex-end; }
+    .tk-memo { grid-column: 1 / -1; font-size: var(--fs-s); color: var(--text3); line-height: 1.45; margin: -5px 0 6px 14px;
+               overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
+    /* 회차 메모 줄 — 있을 때만, 누르면 메모 창 */
+    .ds-memo { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 36px; cursor: pointer; }
+    .ds-memo:active { background: var(--bg3); border-radius: var(--r-s); }
+    .ds-memo img { width: 32px; height: 32px; object-fit: cover; border-radius: var(--r-s); border: 1px solid var(--border); flex-shrink: 0; display: block; }
+    .ds-memo p { font-size: var(--fs-s); color: var(--text2); line-height: 1.45; min-width: 0; margin: 0;
+                 overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
+    /* 동작 줄 — 오른쪽 정렬 글자 버튼(높이 36). 기록이 없으면 '+ 예매 기록'만 보라 테두리 알약 */
+    .ds-acts { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 2px; margin-right: -10px; }
+    .ds-none .ds-acts { margin-top: 2px; }
+    .ds-act { height: 36px; padding: 0 10px; background: none; border: none; font-family: inherit; cursor: pointer;
+              font-size: var(--fs-s); font-weight: 700; color: var(--text2); white-space: nowrap; border-radius: var(--r-s); }
+    .ds-act.pill { height: 32px; margin: 0 10px 0 6px; padding: 0 12px; color: var(--custom); border: 1px solid var(--custom-bd); border-radius: var(--r-pill); }
+    .ds-move-row { display: flex; justify-content: flex-end; margin: 2px -10px 0 0; }
     .session-tag {
       display: inline-block; font-size: var(--fs-c); font-weight: 700;
       padding: 2px 7px; border-radius: var(--r-s); margin-bottom: 4px; line-height: 1.5;
@@ -662,14 +713,6 @@
     .session-transferred { font-size: var(--fs-c); color: var(--text3); }
     .session-booked { font-size: var(--fs-c); font-weight: 700; color: var(--custom); }
     .session-meta.cu-info { color: var(--text3); }
-    /* 표 한 장 한 줄 (11/29) — 상태·좌석·표 메모(길면 말줄임)·양도 정보 복사. 누르면 그 표 수정 */
-    .tk-row { display: flex; align-items: center; gap: 6px; min-height: 26px; }
-    .tk-row.tap { cursor: pointer; }
-    .tk-row.tap:active { background: var(--bg3); border-radius: var(--r-s); }
-    .tk-mark, .tk-seat { white-space: nowrap; flex-shrink: 0; }
-    .tk-seat { color: var(--text2); }
-    .tk-memo { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text3); }
-    .tk-copy { flex-shrink: 0; }
     .session-acts { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex-shrink: 0; padding-top: 2px; }
     .session-act-btn {
       background: none; border: none; color: var(--text3); font-size: 15px;
@@ -1047,6 +1090,7 @@
     <div class="sheet-date-row">
       <div class="sheet-date" id="sheet-date"></div>
       <button class="sheet-add-btn" onclick="openCustomFormForDay()">+ 내 일정</button>
+      <button class="sheet-x" id="sheet-close" onclick="document.getElementById('ov-detail').classList.remove('open')" title="닫기" aria-label="닫기">✕</button>
     </div>
     <div id="sheet-content"></div>
   </div>
@@ -3338,13 +3382,6 @@
       .map(x => ({ st: x.st, n: x.n, text: x.lbl + (multi ? ' ' + x.n : '') }));
   }
   const sessMarkText = (recs, past) => sessParts(recs, past).map(x => x.text).join(' · ');
-  // 표 한 장의 꼬리표 (날짜 창 표 줄) — 양도 예정은 예매 표시 옆에 작은 꼬리표만 (색 넓게 칠하지 않는다)
-  function tkMarkHtml(r, past) {
-    if (r.transferred) return `<span class="session-transferred">↪ 양도${r.transferTo ? ' · ' + escHtml(r.transferTo) : ''}</span>`;
-    if (r.tentative) return '<span class="mark-tent">미정</span>';
-    return (past ? '<span class="session-attended">✓ 관람</span>' : '<span class="session-booked">🎫 예매</span>') +
-      (r.selling ? ' <span class="mark-sell">양도 예정</span>' : '');
-  }
 
   // ── 배우 목록 ──
   function extractActors(schedule) {
@@ -3761,24 +3798,42 @@
   const hubRecOk = app => !!(app && app.kind !== 'data' && app.kind !== 'extra' && app.appUrl && impAppOk(app));
   const hubEditable = app => !!app && (app.kind === 'extra' || app.kind === 'data' || (canJump(app) && hubRecOk(app)));
   // 날짜 창 표 줄 — 표마다 한 줄(상태·좌석·표 메모), 누르면 그 표 수정. 양도 정보 복사도 표마다 그 표 좌석으로 (리뷰 11/29 B8·B9)
+  // 시안 B (11/29): 상태 | 좌석 | 양도가 | 정보 복사, 표 메모는 그 아래 두 줄까지. 복사는 앞으로의 예매·미정·양도 예정만
+  const tkStOf = (r, past) => r.transferred ? ['sold', '양도 완료'] : r.tentative ? ['tent', '미정'] : past ? ['seen', '관람']
+    : r.selling ? ['sell', '양도 예정'] : ['book', '예매'];
+  const tkLine = (st, lbl, seat, price, copy, memo, open) =>
+    `<div class="tk-row${st === 'sold' ? ' sold' : ''}${open ? ' tap' : ''}"${open ? ` onclick="${open}"` : ''}>` +
+    `<span class="tk-st st-${st}"><i></i>${lbl}</span><span class="tk-seat">${seat}</span><span class="tk-price">${price}</span>${copy || '<span></span>'}` +
+    `${memo ? `<div class="tk-memo">${escHtml(memo)}</div>` : ''}</div>`;
   function tkRowsHtml(app, ds, time, showId, recs, noCopy) {
     const past = ds < todayStr, ed = hubEditable(app), jump = !ed && canJump(app);
     const sid = app.kind === 'extra' ? showId : '';
-    return recs.map(r => {
-      const seat = fmtSeat(r);
+    if (!recs.length) return '';
+    return `<div class="tk-list">${recs.map(r => {
+      const [st, lbl] = tkStOf(r, past);
       const open = ed ? `openExtraRec('${ds}','${time}','${app.id}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
         : jump ? `jumpToApp('${app.id}','${ds}','${time}',true)` : '';
-      const copy = !noCopy && !past
-        ? `<button class="note-add-btn tk-copy" onclick="event.stopPropagation();copyEvTransfer('${app.id}','${ds}','${time}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')">📋 양도 정보 복사</button>` : '';
-      return `<div class="session-meta tk-row${open ? ' tap' : ''}"${open ? ` onclick="${open}"` : ''}>
-        <span class="tk-mark">${tkMarkHtml(r, past)}</span>${seat ? `<span class="tk-seat">${seat}</span>` : ''}
-        ${r.memo ? `<span class="tk-memo">${escHtml(r.memo.split('\n')[0])}</span>` : '<span class="tk-memo"></span>'}${copy}
-      </div>`;
-    }).join('');
+      const price = (st === 'sell' || st === 'sold') && Number(r.salePrice) > 0 ? Number(r.salePrice).toLocaleString() + '원' : '';
+      const copy = !noCopy && !past && st !== 'sold'
+        ? `<button class="tk-copy" onclick="event.stopPropagation();copyEvTransfer('${app.id}','${ds}','${time}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')">정보 복사</button>` : '';
+      return tkLine(st, lbl, fmtSeat(r), price, copy, r.memo, open);
+    }).join('')}</div>`;
   }
-  // 회차에 하나 — 기록이 없으면 '🎫 예매 기록', 있으면 한 장 더. 지난 회차는 '관람 기록' (리뷰 11/29 B11)
+  // 회차에 하나 — 기록이 없으면 보라 테두리 알약, 있으면 조용한 글자 버튼(한 장 더). 지난 회차는 '관람 기록' (리뷰 11/29 B11)
   const xrAddBtn = (app, ds, time, showId, n) =>
-    `<button class="jump-btn" onclick="openExtraRec('${ds}','${time}','${app.id}','${jsq(showId)}'${n ? ",'new'" : ''})">${n ? '+ ' : '🎫 '}${ds < todayStr ? '관람 기록' : '예매 기록'}</button>`;
+    `<button class="ds-act ds-add${n ? '' : ' pill'}" onclick="openExtraRec('${ds}','${time}','${app.id}','${jsq(showId)}'${n ? ",'new'" : ''})">+ ${ds < todayStr ? '관람 기록' : '예매 기록'}</button>`;
+  // 첫 줄 공연장 — 회차에 걸린 '공연장: …' 이벤트(지방 투어)가 먼저, 없으면 작품 정보의 venue (기타 공연은 그 공연 것)
+  const VENUE_EV = /^공연장\s*[:：]\s*(.+)$/;
+  function dsVenue(app, showId, evs) {
+    const m = (evs || []).map(e => VENUE_EV.exec(e.name || '')).find(Boolean);
+    if (m) return m[1].trim();
+    if (app.kind === 'extra') return ((extraShows.find(x => x.id === showId) || {}).venue || '').trim();
+    return (((app.kind === 'data' ? infoOf(app) : appInfoOf(app)) || {}).venue || '').trim();
+  }
+  const dsTop = (time, venue, go) =>
+    `<div class="ds-top"><span class="session-time">${escHtml(time)}</span><span class="ds-venue">${escHtml(venue || '')}</span>${go || ''}</div>`;
+  const dsName = (icon, name, mine) =>
+    `<div class="session-name">${icon ? `<span class="ds-ic">${icon}</span>` : ''}${name}${mine ? '<small>내 일정</small>' : ''}</div>`;
   async function openDay(ds) {
     _customFormDs = ds;
     await loadSeatPlans();
@@ -3823,42 +3878,27 @@
       const photoIds = note.photoIds || [];
       const photos = photoIds.map(id => photoMap[id]).filter(Boolean);
       _dayNotePhotos[noteKey] = photos;
-      const thumbsHtml = photos.map((src, i) =>
-        `<div class="note-thumb-wrap"><img class="note-thumb" src="${src}" data-key="${noteKey}" data-idx="${i}"></div>`
-      ).join('');
-      const memoSnip = note.memo ? `<span class="note-memo-snip">${escHtml(note.memo.slice(0,40))}</span>` : '';
-      // 좌석도처럼 앱에만 있는 것들은 허브로 끌고 오지 않고 앱으로 보낸다.
-      // 기타 공연은 앱이 없으니 허브에서 예매를 기록한다
-      // 내 기록이 있으면 표 줄을 누르면 그 표 수정 — 회차 줄 버튼은 회차에 하나(📝 회차 메모 · 예매 기록 추가 · 전용 페이지) (리뷰 11/29 B8)
-      const jumpBtn = canJump(s._app) && hubRecOk(s._app)
-        ? xrAddBtn(s._app, ds, s.time || '', '', attRecs.length) +
-          `<button class="jump-btn" onclick="jumpToApp('${s._app.id}','${ds}','${s.time || ''}'${attRecs.length ? ',true' : ''})">전용 페이지 ›</button>`
-        : canJump(s._app)
-        ? (attRecs.length
-          ? `<button class="jump-btn" onclick="jumpToApp('${s._app.id}','${ds}','${s.time || ''}',true)">✏️ 수정</button>`
-          : `<button class="jump-btn" onclick="jumpToApp('${s._app.id}','${ds}','${s.time || ''}')">전용 페이지에서 보기 ›</button>`)
-        : (s._app.kind === 'extra' || s._app.kind === 'data')
-          ? xrAddBtn(s._app, ds, s.time || '', s._showId || '', attRecs.length)
-          : '';
-      const noteRow = `<div class="note-row">
-        ${thumbsHtml}
-        ${memoSnip}
-        <span class="note-acts">
-          <button class="note-add-btn" onclick="openNoteForm('${noteKey}','${s._app.name.replace(/'/g,'\\\'')}')">${(photos.length||note.memo) ? '📝 회차 메모 수정' : '📝 회차 메모'}</button>
-          ${jumpBtn}
-        </span>
-      </div>`;
-      // 칩을 줄인다 — 작품은 색 글씨 + 왼쪽 색 막대, 이벤트는 작은 글씨 한 줄, 버튼은 글자 링크
-      const evs = eventsOn(s._app.id, ds, s.time);
-      return `<div class="session-row" style="box-shadow: inset 3px 0 0 ${s._app.color}">
-        <div class="session-time">${s.time}</div>
-        <div class="session-body">
-          <div class="session-name" style="color:${s._app.color}">${s._app.icon ? s._app.icon + ' ' : ''}${sessName(s._app, s)}</div>
-          <div class="session-cast">${cast}</div>
-          ${attHtml}
-          ${evs.length ? `<div class="session-evs">${evs.map(e => `<span class="ev-tap" onclick="openEvSess('${s._app.id}','${ds}','${s.time || ''}','${s._showId || ''}','${e.name.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')"><i style="background:${e.color || s._app.color}"></i>${e.name}</span>`).join('')}</div>` : ''}
-          ${noteRow}
-        </div>
+      const n = attRecs.length, tm = s.time || '';
+      const hasNote = photos.length > 0 || !!note.memo;
+      const nameQ = jsq(s._app.name);
+      // 좌석도처럼 앱에만 있는 것들은 허브로 끌고 오지 않고 앱으로 보낸다. 기타·정보만 작품은 허브에서 예매를 기록한다.
+      // 시안 B (11/29): 전용 앱은 첫 줄 오른쪽 '전용 ›', 동작 줄은 [메모(회차 메모 없을 때)][+ 예매 기록], 표 줄을 누르면 그 표 수정
+      const go = canJump(s._app) ? `<button class="ds-go" onclick="jumpToApp('${s._app.id}','${ds}','${tm}'${n ? ',true' : ''})">전용 ›</button>` : '';
+      const addBtn = canJump(s._app) && hubRecOk(s._app) ? xrAddBtn(s._app, ds, tm, '', n)
+        : (s._app.kind === 'extra' || s._app.kind === 'data') ? xrAddBtn(s._app, ds, tm, s._showId || '', n) : '';
+      const memoOpen = `openNoteForm('${noteKey}','${nameQ}')`;
+      const memoRow = hasNote ? `<div class="ds-memo" onclick="${memoOpen}">${photos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}${note.memo ? `<p>${escHtml(note.memo)}</p>` : ''}</div>` : '';
+      const acts = (hasNote ? '' : `<button class="ds-act" onclick="${memoOpen}">메모</button>`) + addBtn;
+      const evAll = eventsOn(s._app.id, ds, s.time);
+      const evs = evAll.filter(e => !VENUE_EV.test(e.name || ''));   // '공연장: …' 은 첫 줄 공연장으로
+      return `<div class="session-row ${n ? 'ds-has' : 'ds-none'}" style="--c:${s._app.color}">
+        ${dsTop(tm, dsVenue(s._app, s._showId || '', evAll), go)}
+        ${dsName(s._app.icon, sessName(s._app, s))}
+        <div class="session-cast">${cast}</div>
+        ${attHtml}
+        ${evs.length ? `<div class="session-evs">${evs.map(e => `<span class="ev-tap" onclick="openEvSess('${s._app.id}','${ds}','${tm}','${s._showId || ''}','${jsq(e.name)}')"><i style="background:${e.color || s._app.color}"></i>${e.name}</span>`).join('')}</div>` : ''}
+        ${memoRow}
+        ${acts ? `<div class="ds-acts">${acts}</div>` : ''}
       </div>`;
     });
 
@@ -3867,61 +3907,51 @@
     const orphans = dayAtt.filter(r => !(schedules[r.appId] || []).some(s => s.date === ds && recHit(r, r.appId, s)));
     const orphanHtml = orphans.map(r => {
       const app = apps.find(a => a.id === r.appId); if (!app) return '';
-      const btn = canJump(app) && hubRecOk(app) ? `<button class="jump-btn" onclick="jumpToApp('${app.id}','${ds}','${r.time || ''}',true)">전용 페이지 ›</button>`
-        : canJump(app) ? `<button class="jump-btn" onclick="jumpToApp('${app.id}','${ds}','${r.time || ''}',true)">✏️ 수정</button>` : '';
-      return `<div class="session-row" style="box-shadow: inset 3px 0 0 ${app.color}">
-        <div class="session-time">${r.time || '—'}</div>
-        <div class="session-body">
-          <div class="session-name" style="color:${app.color}">${app.icon ? app.icon + ' ' : ''}${escHtml(app.name)}</div>
-          ${tkRowsHtml(app, ds, r.time || '', r.showId || '', [r], true)}
-          <div class="session-meta cu-info">이 회차 정보를 아직 못 받았어요 · 새로고침하면 캐스팅이 나와요</div>
-          ${btn ? `<div class="note-row"><span class="note-acts">${btn}</span></div>` : ''}
-        </div>
+      const go = canJump(app) ? `<button class="ds-go" onclick="jumpToApp('${app.id}','${ds}','${r.time || ''}',true)">전용 ›</button>` : '';
+      return `<div class="session-row ds-has" style="--c:${app.color}">
+        ${dsTop(r.time || '—', dsVenue(app, r.showId || '', []), go)}
+        ${dsName(app.icon, escHtml(app.name))}
+        ${tkRowsHtml(app, ds, r.time || '', r.showId || '', [r], true)}
+        <div class="ds-info cu-info">이 회차 정보를 아직 못 받았어요 · 새로고침하면 캐스팅이 나와요</div>
       </div>`;
     });
 
+    // 내 일정 — 막대는 항상, 첫 줄 오른쪽 '수정', 동작 줄 없음
     const customHtml = customs.map(e => {
       const col = e.color || COLOR_PALETTE[0];
       const cPhotoIds = e.photoIds || [];
       const cPhotos = cPhotoIds.map(id => photoMap[id]).filter(Boolean);
       _dayNotePhotos['custom_' + e.id] = cPhotos;
-      const cThumbs = cPhotos.map((src, i) =>
-        `<div class="note-thumb-wrap"><img class="note-thumb" src="${src}" data-key="custom_${e.id}" data-idx="${i}"></div>`
-      ).join('');
-      const editBtn = `<span class="note-acts"><button class="jump-btn" onclick="openCustomForm('${ds}',${e.id})">✏️ 수정</button></span>`;
+      const edit = `openCustomForm('${ds}',${e.id})`;
+      const go = `<button class="ds-go" onclick="${edit}">수정</button>`;
+      const photosRow = cPhotos.length ? `<div class="ds-memo" onclick="${edit}">${cPhotos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}</div>` : '';
+      const comment = e.comment ? `<div class="ds-info cu-info">${escHtml(e.comment)}</div>` : '';
       if (customKind(e) === 'show') {
-        const mark = e.tentative ? '<span class="mark-tent">미정</span>' : ds < todayStr ? '<span class="session-attended">✓ 관람</span>' : '<span class="session-booked">🎫 예매</span>';
-        const info = [e.place, e.price ? Number(e.price).toLocaleString() + '원' : '', e.vendor].filter(Boolean).join(' · ');
-        return `<div class="session-row" style="box-shadow: inset 3px 0 0 ${col}">
-        <div class="session-time">${e.time || '—'}</div>
-        <div class="session-body">
-          <div class="session-name" style="color:${col}">${customIcon(e)} ${escHtml(e.name)}</div>
-          ${e.cast ? `<div class="session-cast">${escHtml(e.cast.split(/\s*[,·]\s*/).join(' · '))}</div>` : ''}
-          <div class="session-meta">${mark}${fmtSeat(e) ? `&nbsp;&nbsp;${fmtSeat(e)}` : ''}</div>
-          ${info ? `<div class="session-meta cu-info">${escHtml(info)}</div>` : ''}
-          ${e.comment ? `<div class="session-meta cu-info">${escHtml(e.comment)}</div>` : ''}
-          ${(m => m ? `<button class="jump-btn cu-move" onclick="moveCustomToWork('${jsq(e.id)}','${jsq(m.w.id)}','${jsq(m.s.time || '')}','${jsq(m.s._showId || '')}')">🔗 등록된 공연 정보 가져오기</button>` : '')(customWorkMatch(e))}
-          <div class="note-row">${cThumbs}${editBtn}</div>
-        </div>
+        const [st, lbl] = e.tentative ? ['tent', '미정'] : ds < todayStr ? ['seen', '관람'] : ['book', '예매'];
+        const info = [e.price ? Number(e.price).toLocaleString() + '원' : '', e.vendor].filter(Boolean).join(' · ');
+        const move = (m => m ? `<div class="ds-move-row"><button class="ds-act cu-move" onclick="moveCustomToWork('${jsq(e.id)}','${jsq(m.w.id)}','${jsq(m.s.time || '')}','${jsq(m.s._showId || '')}')">등록된 공연 정보 가져오기</button></div>` : '')(customWorkMatch(e));
+        return `<div class="session-row ds-has" style="--c:${col}">
+        ${dsTop(e.time || '—', e.place, go)}
+        ${dsName(customIcon(e), escHtml(e.name), true)}
+        ${e.cast ? `<div class="session-cast">${escHtml(e.cast.split(/\s*[,·]\s*/).join(' · '))}</div>` : ''}
+        ${info ? `<div class="ds-info cu-info">${escHtml(info)}</div>` : ''}
+        ${comment}
+        <div class="tk-list">${tkLine(st, lbl, fmtSeat(e), '', '', '', edit)}</div>
+        ${photosRow}
+        ${move}
       </div>`;
       }
-      return `<div class="session-row" style="box-shadow: inset 3px 0 0 ${col}">
-        <div class="session-time">${e.time || '—'}</div>
-        <div class="session-body">
-          <div class="session-name" style="color:${col}">${customIcon(e)} ${escHtml(e.name)}</div>
-          ${e.endDate ? `<div class="session-meta">${evMd(e.date)} ~ ${evMd(e.endDate)}</div>` : ''}
-          ${e.comment ? `<div class="session-meta cu-info">${escHtml(e.comment)}</div>` : ''}
-          <div class="note-row">${cThumbs}${editBtn}</div>
-        </div>
+      return `<div class="session-row ds-has" style="--c:${col}">
+        ${dsTop(e.time || '—', e.place, go)}
+        ${dsName(customIcon(e), escHtml(e.name), true)}
+        ${e.endDate ? `<div class="ds-info">${evMd(e.date)} ~ ${evMd(e.endDate)}</div>` : ''}
+        ${comment}
+        ${photosRow}
       </div>`;
     });
 
     document.getElementById('sheet-content').innerHTML =
       mergeByTime([...sessions.map(s => s.time), ...orphans.map(r => r.time || '')], [...regularHtml, ...orphanHtml], customs.map(e => e.time), customHtml) || '<div style="padding:16px;color:var(--text3);font-size:var(--fs-b);">일정 없음</div>';
-
-    document.getElementById('sheet-content').querySelectorAll('.note-thumb[data-key]').forEach(img => {
-      img.addEventListener('click', () => openPhotoViewerByKey(img.dataset.key, parseInt(img.dataset.idx)));
-    });
 
     document.getElementById('ov-detail').classList.add('open');
   }
@@ -5179,7 +5209,7 @@
   };
   // 회차 캐스팅 — 배역 이름(정보만 info.roles, 앱 show-info roles)을 붙이고, 이름이 같은 배역 칸은 한 줄로
   const evCast = (w, s) => {
-    const fl = firstLastBold(w, s);
+    const fl = firstLastOf(w, s), f = getFilter();
     const roles = (infoOf(w) || {}).roles || appInfoOf(w).roles || [];
     const lines = new Map();
     getActorFields(s).forEach(k => {
@@ -5189,7 +5219,7 @@
       lines.get(lbl || k).names.push(s[k]);
     });
     return lines.size ? `<div class="ev-cast">${[...lines.values()].map(g =>
-      `<div class="ev-cast-row">${g.lbl ? `<span class="ev-cast-lbl">${g.lbl}</span>` : ''}<span>${g.names.map(n => fl && fl.has(n) ? `<b>${bareName(n)}</b>` : bareName(n)).join(' · ')}</span></div>`).join('')}</div>` : '';
+      `<div class="ev-cast-row">${g.lbl ? `<span class="ev-cast-lbl">${g.lbl}</span>` : ''}<span>${g.names.map(n => castName(w, n, f, fl)).join(' · ')}</span></div>`).join('')}</div>` : '';
   };
   function showEvSheet(title, html) {
     document.getElementById('ev-sheet-title').textContent = title;
@@ -5309,15 +5339,17 @@
     return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   }
   // 방금 넣은 작품은 스케줄을 다시 받는 중일 수 있다 — 받아 둔 것으로 메운다
-  // 그 회차가 배우의 첫 회차(첫공)·마지막 회차(막공)면 이름을 굵게 — 이벤트 설명에 이름을 적는 대신(사용자 결정 11/15).
-  // 출연진 전원이 해당하면(개막·전체 막공) 전원 굵게(사용자 결정). 막공은 공연 끝날까지 회차가 다 열렸을 때만
+  // 그 회차가 배우의 첫 회차(첫공)·마지막 회차(막공)면 이름에 표시 — 이벤트 설명에 이름을 적는 대신(사용자 결정 11/15).
+  // 출연진 전원이 해당하면(개막·전체 막공) 전원 표시(사용자 결정). 막공은 공연 끝날까지 회차가 다 열렸을 때만
   const _flCache = new WeakMap();
   const flKey = r => r.date + ' ' + (r.time || '') + ' ' + (r._showId || '');
-  function firstLastBold(w, s) {
+  // 11/29: 굵게는 '켜 둔 관심 배우'(주 보기와 같은 actorOn)로 바꾸고, 첫공·막공은 이름 뒤 작은 회색 '첫공'/'막공'으로 (사용자 결정, 모든 화면 통일)
+  // 돌려주는 것: 이름 → '첫공' | '막공' | '첫공·막공'
+  function firstLastOf(w, s) {
     if (!w || !w.id || w.kind === 'extra' || w.id === EXTRA_ID) return null;
     const rows = rowsOf(w); if (!rows.length) return null;
     const info = (w.kind === 'data' ? infoOf(w) : appInfoOf(w)) || {}, end = info.endDate || '';
-    if (info.noFirstLast) return null;   // 지방 투어 — 도시마다 첫·막이라 굵게 하지 않는다 (사용자 11/15)
+    if (info.noFirstLast) return null;   // 지방 투어 — 도시마다 첫·막이라 표시하지 않는다 (사용자 11/15)
     const ck = end + '|' + JSON.stringify(info.lastShows || {});   // 앱 정보가 늦게 오면 그때 다시 센다
     const c = _flCache.get(rows);
     let m = c && c.k === ck ? c.m : null;
@@ -5326,19 +5358,26 @@
       const first = new Map(), last = new Map();
       sorted.forEach(r => getActorFields(r).forEach(k => { const n = r[k]; if (!n) return; if (!first.has(n)) first.set(n, r); last.set(n, r); }));
       m = new Map();
-      const add = (r, n) => { const k = flKey(r); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(n); };
-      first.forEach((r, n) => add(r, n));
+      const add = (r, n, f) => { const k = flKey(r); if (!m.has(k)) m.set(k, new Map()); const g = m.get(k); g.set(n, (g.get(n) || 0) | f); };
+      first.forEach((r, n) => add(r, n, 1));
       // 막공 — 끝날까지 다 열렸으면 스케줄로, 공지로 먼저 알려진 배우는 공지(lastShows)가 우선
       const lastOf = new Map(end && sorted[sorted.length - 1].date >= end ? last : []);
       Object.entries(info.lastShows || {}).forEach(([n, when]) => lastOf.set(n, { date: String(when).slice(0, 10), time: String(when).slice(11, 16) }));
-      lastOf.forEach((r, n) => add(r, n));
+      lastOf.forEach((r, n) => add(r, n, 2));
       _flCache.set(rows, { k: ck, m });
     }
-    return m.get(flKey(s)) || null;
+    const g = m.get(flKey(s));
+    return g ? new Map([...g].map(([n, f]) => [n, f === 3 ? '첫공·막공' : f === 1 ? '첫공' : '막공'])) : null;
+  }
+  // 이름 한 명 — 켜 둔 관심 배우면 굵게, 첫공·막공이면 뒤에 작은 글자 (f = getFilter(), fl = firstLastOf)
+  function castName(w, n, f, fl) {
+    const nm = actorOn(f, (w && w.id) || '', n) ? `<b>${bareName(n)}</b>` : bareName(n);
+    const t = fl && fl.get(n);
+    return t ? `${nm}&nbsp;<span class="fl-tag">${t}</span>` : nm;
   }
   function castHtml(w, s, sep = ' · ') {
-    const b = firstLastBold(w, s);
-    return getActorFields(s).map(k => s[k]).filter(Boolean).map(n => b && b.has(n) ? `<b>${bareName(n)}</b>` : bareName(n)).join(sep);
+    const fl = firstLastOf(w, s), f = getFilter();
+    return getActorFields(s).map(k => s[k]).filter(Boolean).map(n => castName(w, n, f, fl)).join(sep);
   }
   function rowsOf(w) { return (w.added && (schedules[w.id] || []).length ? schedules[w.id] : _catalogRows[w.id] || schedules[w.id]) || []; }
   function infoOf(w) { return dataInfo[w.id] || _catalogInfo[w.id] || null; }
@@ -5357,7 +5396,9 @@
       _appInfo[w.id] = {};
       const url = ((getApps().find(a => a.id === w.id) || allPresets().find(p => p.id === w.id)) || {}).appUrl;
       if (url) fetch(url + 'show-info.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {})
-        .then(j => { _appInfo[w.id] = j || {}; if (_srchSel) renderSearch(); }).catch(() => {});
+        .then(j => { _appInfo[w.id] = j || {}; if (_srchSel) renderSearch();
+          // 날짜 상세 첫 줄 공연장도 show-info 에서 — 처음 열 때 아직 못 받았으면 받은 뒤 다시 그린다
+          if (j && j.venue && document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs); }).catch(() => {});
     }
     return _appInfo[w.id];
   }
