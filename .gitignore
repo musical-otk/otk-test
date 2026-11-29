@@ -2,3 +2,5 @@ Thumbs.db
 desktop.ini
 .DS_Store
 *.bak
+_tests/__pycache__/
+_tests/*.png
