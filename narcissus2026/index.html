@@ -143,6 +143,9 @@
   .cal-session-badge.done{background:var(--accent-light);color:var(--accent);}
   /* 양도 — 관람과 헷갈리지 않게 색을 빼고 흐리게 둔다 */
   .cal-session-badge.transferred{background:var(--bg3);color:var(--text3);}
+  .cal-session-badge.tent{background:var(--bg3);color:var(--text2);}
+  /* 한 회차 여러 장 — 표마다 '좌석 · 상태' 버튼을 회차 줄 아래에 (11/29 기록 구조 B) */
+  .cal-tickets{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:44px;}
   .cal-session-chip.transferred{opacity:0.55;}
   .cal-session-chip.transferred .cs-time{color:var(--text3);text-decoration:line-through;}
   .upcoming-item.transferred{opacity:0.6;}
@@ -264,6 +267,13 @@
   .split-badge{display:inline-block;font-size:10px;padding:1px 6px;border:1px solid var(--border);border-radius:999px;color:var(--text3);white-space:nowrap;flex-shrink:0;vertical-align:middle;}
   .next-show-seat .split-badge{font-size:11px;border-color:rgba(255,255,255,0.5);color:#fff;margin-left:8px;}
   .next-show-seat .split-badge:first-child{margin-left:0;}
+  /* 양도 예정 — 아직 내 표. 색을 넓게 칠하지 않고 작은 꼬리표만 (허브 mark-sell 과 같은 뜻) */
+  .mark-sell{display:inline-block;font-size:10px;padding:1px 6px;border:1px solid var(--border);border-radius:999px;color:var(--text2);font-weight:600;white-space:nowrap;vertical-align:middle;}
+  .next-show-card .mark-sell{border-color:rgba(255,255,255,0.5);color:#fff;font-size:11px;}
+  /* 기록 창 상태 고르기 — 예매 | 미정 | 양도 예정 | 양도 완료 (통계 하위 탭과 같은 모양) */
+  .rec-st{display:flex;gap:0;background:var(--bg3);border-radius:10px;padding:3px;}
+  .rec-st button{flex:1;padding:8px 2px;border-radius:8px;border:none;background:none;color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .rec-st button.on{background:var(--bg2);color:var(--text1);font-weight:700;box-shadow:var(--shadow);}
   .upcoming-item{flex-wrap:wrap;row-gap:4px;}   /* 좁으면 캐스팅이 다음 줄로 */
   .upcoming-cast{font-size:11px;color:var(--text3);white-space:nowrap;margin-left:auto;}
   .home-stamp-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
@@ -560,7 +570,7 @@
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">날짜 *</label>
-        <input type="date" class="form-control" id="rec-date" onchange="autoFillCasting()">
+        <input type="date" class="form-control" id="rec-date" onchange="autoFillCasting();renderRecState()">
       </div>
       <div class="form-group">
         <label class="form-label">시간 *</label>
@@ -591,25 +601,24 @@
         </select>
       </div>
     </div>
-    <!-- 미정 -->
-    <div class="form-group" style="display:flex;align-items:center;gap:10px;padding:2px 0;">
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;color:var(--text2);">
-        <input type="checkbox" id="rec-unconfirmed" style="width:16px;height:16px;accent-color:var(--accent);" onchange="onRecUnconfirmedChange()">
-        미정 (예매 미확정)
-      </label>
+    <!-- 상태 — 예매 / 미정 / 양도 예정(양도가) / 양도 완료(받은 사람). 허브 mu:di 기록 창과 같은 뜻·같은 칸 (11/29 기록 구조 B)
+         아래 숨은 체크 셋이 실제 값이다: 미정 = isBooked:false, 양도 예정 = selling, 양도 완료 = status '양도' -->
+    <div class="form-group">
+      <label class="form-label">상태</label>
+      <div class="rec-st" id="rec-st"></div>
+      <input type="checkbox" id="rec-unconfirmed" hidden onchange="onRecUnconfirmedChange()">
+      <input type="checkbox" id="rec-selling" hidden onchange="onRecTransferredChange()">
+      <input type="checkbox" id="rec-transferred" hidden onchange="onRecTransferredChange()">
     </div>
-    <!-- 양도 — 표는 있었지만 안 본 회차. 도장·통계·할인권에서 빠진다 -->
-    <div class="form-group" style="display:flex;align-items:center;gap:10px;padding:2px 0;">
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;color:var(--text2);">
-        <input type="checkbox" id="rec-transferred" onchange="onRecTransferredChange()"
-               style="width:16px;height:16px;accent-color:var(--accent);">
-        양도 (관람 안 함)
-      </label>
+    <div class="form-group" id="rec-sale-group" style="display:none;">
+      <label class="form-label" for="rec-sale-price">양도가 (원)</label>
+      <input type="number" id="rec-sale-price" class="form-control" placeholder="예: 70000">
     </div>
+    <!-- 양도 완료 — 표는 있었지만 안 본 회차. 도장·통계·할인권에서 빠진다 -->
     <div class="form-group" id="rec-transfer-to-group" style="display:none;">
-      <label class="form-label" for="rec-transfer-to">양도 대상</label>
-      <input type="text" id="rec-transfer-to" class="form-input" maxlength="40"
-             placeholder="누구에게 넘겼는지">
+      <label class="form-label" for="rec-transfer-to">받은 사람</label>
+      <input type="text" id="rec-transfer-to" class="form-control" maxlength="40"
+             placeholder="이름·아이디">
       <div class="form-hint" style="font-size:11px;color:var(--text3);margin-top:4px;">
         도장·통계·할인권 집계에서 빠집니다. 이미 받은 도장은 회수됩니다.
       </div>
@@ -715,7 +724,7 @@
       </div>
     </div>
     <div class="form-group">
-      <label class="form-label">감상 메모</label>
+      <label class="form-label">메모</label>
       <textarea class="form-control" id="rec-memo" placeholder="자유롭게 기록해보세요..."></textarea>
     </div>
     <!-- 저장·취소는 수정 창 아래에 늘 떠 있게 — 매번 두 번 스크롤해야 했다 (사용자 에이전트 리뷰 11/20) -->
@@ -1261,6 +1270,43 @@ function isWatched(r)     { return !isTransferred(r); }
 function watchedOnly(list) { return (list || []).filter(isWatched); }
 function saveStampBoards(s) { DB.set('stamp_boards', s); }
 
+// ── 표 상태 — 허브 mu:di 와 같은 뜻·같은 칸 (11/29 기록 구조 B) ──
+// 'sold' 양도 완료(status '양도' + transferTo) / 'tent' 미정(isBooked:false) /
+// 'selling' 양도 예정(status 그대로 + selling:true, salePrice — 아직 내 표) / 'book' 예매(지난 회차면 관람)
+// 양도·미정이 둘 다 켜진 옛 기록은 양도로. 허브가 쓰는 tentative 도 미정으로 읽는다
+function tkState(r) {
+  if (!r) return 'book';
+  if (isTransferred(r)) return 'sold';
+  if (r.isBooked === false || r.tentative) return 'tent';
+  return r.selling ? 'selling' : 'book';
+}
+const TK_LABEL = { book: '예매', tent: '미정', selling: '양도 예정', sold: '양도' };
+const tkLabel = (st, past) => st === 'book' && past ? '관람' : TK_LABEL[st];
+// 같은 회차 표 순서 — 예매·양도 예정 → 미정 → 양도 완료, 그 안에서는 만든 순. 날짜 패널 버튼·상세 점·홈이 모두 이 순서
+const TK_RANK = { book: 0, selling: 0, tent: 1, sold: 2 };
+function sortTickets(list) {
+  return [...list].sort((a, b) => TK_RANK[tkState(a)] - TK_RANK[tkState(b)]
+    || String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)));
+}
+// 회차 기준 세기 (허브 statsItems 와 같은 규칙) — 같은 회차 여러 장 = 1.
+// 예매(양도 예정 포함)가 한 장이라도 있으면 지난 회차는 'seen'(관람), 오늘부터는 'next'(예정) ·
+// 없고 미정이 있으면 'tent' · 다 넘겼으면 'sold'(세지 않음). rep = 그 회차를 대표하는 표(캐스팅·좌석을 읽는다)
+function sessionStats(records, today) {
+  today = today || localDate();
+  const by = new Map();
+  (records || []).forEach(r => {
+    if (!r || !r.date) return;
+    const k = r.date + '|' + (r.time || '');
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(r);
+  });
+  return [...by.values()].map(recs => {
+    const list = sortTickets(recs), st = tkState(list[0]);
+    const kind = st === 'book' || st === 'selling' ? (list[0].date < today ? 'seen' : 'next') : st;
+    return { date: list[0].date, time: list[0].time || '', kind, rep: list[0], recs: list };
+  });
+}
+
 // ============================================================
 // SEAT PLAN
 // ============================================================
@@ -1316,6 +1362,24 @@ function seatShiftStyle(floor, rowKey, i, unit) {
   if (i === c) return `margin-left:${unit / 2}px;`;
   if (seg && i === c + seg[2] - seg[1] + 1) return `margin-left:${-unit / 2}px;`;
   return '';
+}
+// ── 좌석 표기 — '1층 C열 7번' 하나로 (허브 fmtSeatRaw 와 같은 규칙, 11/29 기록 구조 B) ──
+// 층은 seatFloor, 없으면 열 칸에 통째로 들어온 '1층 C' 에서 읽는다 (허브가 층 없이 저장한 옛 기록). 저장값은 안 바꾼다
+// 층 하나뿐인 극장은 층을 빼고 'C열 7번'
+const ONE_FLOOR = Object.keys(SEAT_PLAN).length < 2;
+function seatParts(r) {
+  const zone = String((r && r.seatZone) ?? '').trim();
+  const m = zone.match(/^(\d+)\s*층\s*(.*)$/);
+  let floor = r && r.seatFloor ? String(r.seatFloor) : m ? m[1] : '';
+  if (/^\d+$/.test(floor)) floor += '층';
+  const row = (m ? m[2] : zone).replace(/\s*열$/, '').trim();
+  const num = r && r.seatNumber != null && r.seatNumber !== '' ? r.seatNumber : null;
+  return { floor, row, num };
+}
+function fmtSeat(r) {
+  const p = seatParts(r);
+  return [ONE_FLOOR ? '' : p.floor, p.row ? (/[A-Za-z0-9]$/.test(p.row) ? p.row + '열' : p.row) : '', p.num != null ? p.num + '번' : '']
+    .filter(Boolean).join(' ');
 }
 // 열 → 등급 (히트맵 라벨용)
 const SEAT_GRADE = { A:'R',B:'R',C:'R',D:'R',E:'R',F:'R',G:'R',H:'R',I:'R',J:'R',K:'R',L:'R',M:'S',N:'S',O:'S',P:'S',Q:'S',R:'A',S:'A',T:'A' };
@@ -1803,7 +1867,6 @@ function resetTimeOptions() {
 function openAddRecord(date) {
   _stampFormInitializing = true;
   _recQtyTouched = false;
-  document.getElementById('record-panel-title').textContent = '관람 기록 추가';
   document.getElementById('edit-record-id').value = '';
   document.getElementById('rec-date').value = date || '';
   resetTimeOptions();
@@ -1819,10 +1882,9 @@ function openAddRecord(date) {
   document.getElementById('rec-paid-diff').checked = false;
   document.getElementById('rec-comment').value = '';
   document.getElementById('rec-memo').value = '';
-  document.getElementById('rec-unconfirmed').checked = false;
-  document.getElementById('rec-transferred').checked = false;
   document.getElementById('rec-transfer-to').value = '';
-  onRecTransferredChange();
+  document.getElementById('rec-sale-price').value = '';
+  setRecState('book');
   populateStampSelect();
   document.getElementById('rec-stamp-board').value = '';
   onRecStampBoardChange();
@@ -1837,7 +1899,6 @@ function editRecord(id) {
   const r = getRecords().find(x => x.id === id);
   if (!r) return;
   closePanel('overlay-detail');
-  document.getElementById('record-panel-title').textContent = '관람 기록 수정';
   document.getElementById('edit-record-id').value = id;
   document.getElementById('rec-date').value = r.date;
   resetTimeOptions(); autoFillCasting();
@@ -1848,11 +1909,12 @@ function editRecord(id) {
     const el = document.getElementById('rec-' + role.key);
     if (el) el.value = r[role.key] || '';
   });
-  // 좌석
-  document.getElementById('rec-floor').value = r.seatFloor || '';
+  // 좌석 — 허브가 열 칸에 '1층 C' 를 통째로 넣은 기록도 층·열로 나눠 연다
+  const sp = seatParts(r);
+  document.getElementById('rec-floor').value = FLOOR_ROWS[sp.floor] ? sp.floor : '';
   onFloorChange();
-  document.getElementById('rec-zone').value  = r.seatZone  || '';
-  document.getElementById('rec-num').value   = r.seatNumber != null ? r.seatNumber : '';
+  document.getElementById('rec-zone').value  = sp.row ? sp.row.toUpperCase() : '';
+  document.getElementById('rec-num').value   = sp.num != null ? sp.num : '';
   // 할인권
   document.getElementById('rec-discount-type').value = r.discountType || '';
   onDiscountTypeChange();
@@ -1860,10 +1922,9 @@ function editRecord(id) {
   document.getElementById('rec-price').value   = r.price != null ? r.price : '';
   document.getElementById('rec-comment').value = r.comment || '';
   document.getElementById('rec-memo').value    = r.memo    || '';
-  document.getElementById('rec-unconfirmed').checked = r.isBooked === false;
-  document.getElementById('rec-transferred').checked = isTransferred(r);
   document.getElementById('rec-transfer-to').value   = r.transferTo || '';
-  onRecTransferredChange();
+  document.getElementById('rec-sale-price').value   = Number(r.salePrice) > 0 ? r.salePrice : '';
+  setRecState(tkState(r));
   _stampFormInitializing = true;
   document.getElementById('rec-stamp-board').value = ''; // 이전 폼 잔류값 초기화
   populateStampSelect(r.stampBoardId || null);
@@ -1910,7 +1971,8 @@ function saveRecord() {
   }
   // 쿠폰 잔여 체크 (차액지불·양도 시 스킵 — 할인권을 내지 않으므로)
   // 이 기록이 지금 쿠폰을 쓰고 있는 상태(prevCounted)가 아니었다면 — 할인을 바꿨든, 양도·차액지불을 풀었든 — 새로 쓰는 것이므로 검사한다
-  const transferringNow = !!document.getElementById('rec-transferred')?.checked;
+  const recSt = getRecState();
+  const transferringNow = recSt === 'sold';
   const prevCounted = !!prevRecord && !isTransferred(prevRecord) && !prevRecord.paidDiff && !prevRecord.eungBingPassUsed &&
                       (DISCOUNT_COUPON_MAP[prevDiscount] || null) === newCouponKey;
   if (newCouponKey && !paidDiff && !transferringNow && (couponChanged || !prevCounted)) {
@@ -1941,18 +2003,21 @@ function saveRecord() {
 
   // 양도한 회차는 관람이 아니므로 도장을 달지 않는다.
   // 폼에서 도장판을 골라둔 채 양도로 바꾸는 경우가 있어 여기서 끊는다.
-  const transferred = document.getElementById('rec-transferred').checked;
+  const transferred = recSt === 'sold';
   if (transferred) { stampBoardId = null; stampQty = 1; }
 
-  const record = {
+  // 기존 기록 위에 덮어 쓴다 — 허브가 넣은 칸(selling·salePrice·updatedAt·importedFrom 등 이 폼이 모르는 칸)을 지우지 않는다 (11/29 기록 구조 B)
+  const record = Object.assign({}, prevRecord || {}, {
     id:           editId || uuid(),
     date, time,
     narziss,
     goldmund,
-    isBooked:     !document.getElementById('rec-unconfirmed').checked,
+    isBooked:     recSt !== 'tent',
     castManual,
-    status:       transferred ? ST_TRANSFERRED : '관람',
-    transferTo:   transferred ? document.getElementById('rec-transfer-to').value.trim() : '',
+    // 앱이 모르는 상태 값은 그대로 둔다 (허브와 같은 규칙)
+    status:       transferred ? ST_TRANSFERRED : (prevRecord?.status && prevRecord.status !== ST_TRANSFERRED ? prevRecord.status : '관람'),
+    // 받은 사람은 상태를 바꿔도 남긴다 — 다시 양도 완료를 고르면 그대로 나온다. 화면은 양도 완료일 때만 읽는다
+    transferTo:   document.getElementById('rec-transfer-to').value.trim(),
     seatFloor:    document.getElementById('rec-floor').value   || null,
     seatZone:     document.getElementById('rec-zone').value    || null,
     seatNumber:   numVal !== '' ? parseInt(numVal) : null,
@@ -1967,7 +2032,13 @@ function saveRecord() {
     memo:         document.getElementById('rec-memo').value.trim(),
     createdAt:    editId ? (prevRecord?.createdAt || new Date().toISOString()) : new Date().toISOString(),
     updatedAt:    new Date().toISOString()
-  };
+  });
+  // 미정은 isBooked 로만 — 허브가 쓰는 tentative 가 남아 있으면 허브가 계속 미정으로 본다
+  delete record.tentative;
+  // 양도 예정 = 상태는 예매 그대로 + selling. 양도가는 상태를 바꿔도 남긴다 (허브와 같음)
+  if (recSt === 'selling') record.selling = true; else delete record.selling;
+  { const sale = Number(document.getElementById('rec-sale-price').value) || 0;
+    if (sale > 0) record.salePrice = sale; else delete record.salePrice; }
 
   if (editId) {
     records[records.findIndex(x => x.id === editId)] = record;
@@ -2113,10 +2184,14 @@ function stepDetail(dir) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepDetail(dx < 0 ? 1 : -1);
   }, { passive: true });
 })();
-// 같은 회차의 기록들 — 보는 표 먼저, 양도한 표는 뒤. 상세에서 좌우로 넘긴다
+// 같은 회차의 기록들 — 예매 → 미정 → 양도 완료 순(sortTickets). 상세에서 좌우로 넘기는 점, 날짜 패널 표 버튼이 같은 순서
 function sameSessionRecords(r) {
-  return getRecords().filter(x => x.date === r.date && x.time === r.time)
-    .sort((a, b) => isTransferred(a) - isTransferred(b) || String(a.id).localeCompare(String(b.id)));
+  return sortTickets(getRecords().filter(x => x.date === r.date && x.time === r.time));
+}
+// 한 회차 여러 장을 가르는 이름 — '1층 F열 10번 · 예매' (좌석이 없으면 '표 2 · 미정')
+function ticketLabel(r, i) {
+  const past = r.date < localDate();
+  return `${fmtSeat(r) || '표 ' + (i + 1)} · ${tkLabel(tkState(r), past)}`;
 }
 function openDetail(id, slideFrom) {
   currentDetailId = id;
@@ -2124,11 +2199,12 @@ function openDetail(id, slideFrom) {
   if (!r) return;
   const dow = ['일','월','화','수','목','금','토'];
   const d   = new Date(r.date + 'T00:00:00');
-  const bookedBadge = isTransferred(r)
+  const st = tkState(r);
+  const bookedBadge = st === 'sold'
     ? `<span style="font-size:11px;color:var(--text3);margin-left:6px;">↪ 양도${r.transferTo ? ' · ' + esc(r.transferTo) : ''}</span>`
-    : r.isBooked === false
+    : st === 'tent'
     ? '<span style="font-size:11px;color:var(--text3);margin-left:6px;">미정</span>'
-    : '<span style="font-size:11px;color:var(--success);margin-left:6px;">✅ 확정</span>';
+    : '<span style="font-size:11px;color:var(--success);margin-left:6px;">✅ 확정</span>' + (st === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '');
   document.getElementById('detail-title').innerHTML = `${r.date} (${dow[d.getDay()]}) ${r.time}${bookedBadge}`;
 
   let html = '<div class="casting-display">';
@@ -2153,10 +2229,12 @@ function openDetail(id, slideFrom) {
   if (r.comment) html += `<div class="detail-field"><div class="detail-field-label">한줄 코멘트</div><div class="detail-field-value">${esc(r.comment)}</div></div>`;
 
   if (r.seatZone) {
-    const seatLabel = (r.seatFloor ? r.seatFloor + ' ' : '') + r.seatZone + '열' + (r.seatNumber != null ? ' ' + r.seatNumber + '번' : '');
-    html += `<div class="detail-field"><div class="detail-field-label">좌석</div><div class="detail-field-value">${seatLabel}</div></div>`;
-    html += buildMiniSeat(r.seatFloor, r.seatZone, r.seatNumber);
+    const sp = seatParts(r);
+    html += `<div class="detail-field"><div class="detail-field-label">좌석</div><div class="detail-field-value">${esc(fmtSeat(r))}</div></div>`;
+    html += buildMiniSeat(sp.floor, sp.row.toUpperCase(), sp.num);
   }
+  if (st === 'selling' && Number(r.salePrice) > 0)
+    html += `<div class="detail-field"><div class="detail-field-label">양도가</div><div class="detail-field-value">₩${Number(r.salePrice).toLocaleString()}</div></div>`;
 
   if (r.price != null) {
     const dLabel = r.discountType ? ` <span style="font-size:11px;color:var(--accent);background:var(--accent-light);padding:2px 6px;border-radius:4px;margin-left:4px;">${DISCOUNT_LABEL[r.discountType] || r.discountType}${r.paidDiff ? ' (차액지불)' : ''}</span>` : '';
@@ -2191,13 +2269,13 @@ function openDetail(id, slideFrom) {
     }
   }
 
-  if (r.memo) html += `<div class="detail-field"><div class="detail-field-label">감상 메모</div><div class="detail-field-value" style="font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(r.memo)}</div></div>`;
+  if (r.memo) html += `<div class="detail-field"><div class="detail-field-label">메모</div><div class="detail-field-value" style="font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(r.memo)}</div></div>`;
   // 사진 자리 placeholder
   html += `<div id="detail-photo-area"></div>`;
   const sibs = sameSessionRecords(r), at = sibs.findIndex(x => x.id === r.id);
   // 표 수만큼 점, 지금 보는 표만 색 — 좌우로 밀거나 점을 눌러 넘긴다
   if (sibs.length > 1) html = `<div class="detail-pager">${sibs.map((x, i) =>
-      `<i class="${i === at ? 'on' : ''}" onclick="stepDetail(${i - at})" aria-label="${i + 1}번째 표"></i>`).join('')}</div>` + html;
+      `<i class="${i === at ? 'on' : ''}" onclick="stepDetail(${i - at})" aria-label="${esc(ticketLabel(x, i))}"></i>`).join('')}</div>` + html;
   const dc = document.getElementById('detail-content');
   dc.innerHTML = html;
   if (slideFrom) {   // 넘긴 쪽에서 미끄러져 들어온다
@@ -2273,15 +2351,47 @@ function removeStampsForRecord(target) {
   return stampChanged;
 }
 
+// 상태는 하나만 — 예매 / 미정 / 양도 예정 / 양도 완료 (11/29 기록 구조 B, 허브 기록 창과 같은 네 가지)
+// 값은 숨은 체크 셋(rec-unconfirmed · rec-selling · rec-transferred)에 두고, 위 버튼 줄이 그것을 고른다
+const REC_ST = [['book', '예매'], ['tent', '미정'], ['selling', '양도 예정'], ['sold', '양도 완료']];
+function getRecState() {
+  const c = id => document.getElementById(id).checked;
+  return c('rec-transferred') ? 'sold' : c('rec-unconfirmed') ? 'tent' : c('rec-selling') ? 'selling' : 'book';
+}
+function setRecState(v) {
+  document.getElementById('rec-unconfirmed').checked = v === 'tent';
+  document.getElementById('rec-selling').checked     = v === 'selling';
+  document.getElementById('rec-transferred').checked = v === 'sold';
+  onRecTransferredChange();
+}
+// 지난 회차는 '관람 기록' — 앞으로의 회차는 예매 기록 (허브 기록 창 제목과 같다)
+function updateRecTitle() {
+  const ds = document.getElementById('rec-date').value;
+  document.getElementById('record-panel-title').textContent =
+    ds && ds < localDate() ? '관람 기록' : isEditingRecord() ? '예매 수정' : '예매 기록';
+}
+function renderRecState() {
+  const st = getRecState(), ds = document.getElementById('rec-date').value, past = !!ds && ds < localDate();
+  document.getElementById('rec-st').innerHTML = REC_ST.map(([v, t]) =>
+    `<button type="button" class="${v === st ? 'on' : ''}" onclick="setRecState('${v}')">${v === 'book' && past ? '관람' : t}</button>`).join('');
+  // 양도가·받은 사람 칸은 숨기기만 하고 글은 둔다 — 상태를 바꿨다 돌아와도 그대로
+  document.getElementById('rec-sale-group').style.display = st === 'selling' ? '' : 'none';
+  updateRecTitle();
+}
 // 미정과 양도는 같이 켤 수 없다 — 둘 다 켜져 뜻이 애매했다 (사용자 에이전트 리뷰 11/20)
 function onRecUnconfirmedChange() {
-  const t = document.getElementById('rec-transferred');
-  if (document.getElementById('rec-unconfirmed').checked && t.checked) { t.checked = false; onRecTransferredChange(); }
+  if (document.getElementById('rec-unconfirmed').checked) {
+    document.getElementById('rec-transferred').checked = false;
+    document.getElementById('rec-selling').checked = false;
+  }
+  onRecTransferredChange();
 }
 function onRecTransferredChange() {
   const on = document.getElementById('rec-transferred').checked;
-  if (on) document.getElementById('rec-unconfirmed').checked = false;
+  if (on) { document.getElementById('rec-unconfirmed').checked = false; document.getElementById('rec-selling').checked = false; }
+  else if (document.getElementById('rec-selling').checked) document.getElementById('rec-unconfirmed').checked = false;
   document.getElementById('rec-transfer-to-group').style.display = on ? '' : 'none';
+  renderRecState();
   // 양도면 도장을 달 수 없다. 고를 수 있게 두면 저장 때 조용히 버려져 혼란스럽다.
   const sel = document.getElementById('rec-stamp-board');
   if (sel) {
@@ -2546,17 +2656,21 @@ function renderHome() {
 
   // 양도한 표는 내가 보러 가는 공연이 아니다. D-day 카드에서는 건너뛴다.
   // 목록에는 남긴다 — 누구에게 넘겼는지가 기억해야 할 내용이다.
-  // 한 장 보고 한 장 양도한 회차는 한 번만 — 양도는 관람 기록 옆 꼬리표로 붙인다
-  const sameSess = (a, b) => a.date === b.date && a.time === b.time;
+  // 한 회차는 한 줄 — 대표 표(예매 → 미정 → 양도 순) 하나를 보이고, 같은 회차 다른 표는 상태별로 '+1 예매 · +1 양도' 꼬리표 (11/29 기록 구조 B)
+  const upSess = sessionStats(upcoming, today).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  const sessOf = r => upSess.find(x => x.rep === r);
   const splitBadge = r => {
-    if (isTransferred(r)) return '';
-    const ts = upcoming.filter(t => isTransferred(t) && sameSess(t, r));
-    const to = ts.map(t => esc(t.transferTo)).filter(Boolean).join(', ');
-    return ts.length ? `<span class="split-badge" title="양도${to ? ' · ' + to : ''}">+${ts.length}</span>` : '';
+    const ss = sessOf(r); if (!ss) return '';
+    const others = ss.recs.filter(t => t !== r), by = {};
+    others.forEach(t => { const k = tkState(t); (by[k] = by[k] || []).push(t); });
+    return ['book', 'selling', 'tent', 'sold'].filter(k => by[k]).map(k => {
+      const to = k === 'sold' ? by[k].map(t => esc(t.transferTo)).filter(Boolean).join(', ') : '';
+      return `<span class="split-badge"${to ? ` title="양도 · ${to}"` : ''}>+${by[k].length} ${TK_LABEL[k]}</span>`;
+    }).join('');
   };
-  const nextShow = upcoming.find(isWatched);
-  const rest     = upcoming.filter(r => r !== nextShow
-    && !(isTransferred(r) && upcoming.some(w => isWatched(w) && sameSess(w, r))));
+  const nextSess = upSess.find(x => x.kind !== 'sold');
+  const nextShow = nextSess ? nextSess.rep : null;
+  const rest     = upSess.filter(x => x !== nextSess).map(x => x.rep);
 
   // ① D-day 카드
   const nextEl = document.getElementById('home-next-show');
@@ -2564,11 +2678,12 @@ function renderHome() {
     const d    = new Date(nextShow.date + 'T00:00:00');
     const diff = Math.round((d - new Date(today + 'T00:00:00')) / 86400000);
     const dday = diff === 0 ? 'D-DAY' : `D-${diff}`;
-    const seat = nextShow.seatZone ? (nextShow.seatFloor ? nextShow.seatFloor + ' ' : '') + nextShow.seatZone + '열' + (nextShow.seatNumber != null ? ' ' + nextShow.seatNumber + '번' : '') : '';
+    const seat = esc(fmtSeat(nextShow));
+    const sellTag = tkState(nextShow) === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '';
     const castPills = ROLES.map(r => nextShow[r.key] ? `<span class="next-show-pill">${nextShow[r.key]}</span>` : '').filter(Boolean).join('');
     nextEl.innerHTML = `
       <div class="next-show-card" onclick="openDetail('${nextShow.id}')">
-        <div class="next-show-dday${diff===0?' today-dday':''}">${dday}${nextShow.isBooked===false?` <span style="font-size:14px;opacity:0.7;font-weight:400;">미정</span>`:''}</div>
+        <div class="next-show-dday${diff===0?' today-dday':''}">${dday}${tkState(nextShow)==='tent'?` <span style="font-size:14px;opacity:0.7;font-weight:400;">미정</span>`:''}${sellTag}</div>
         <div class="next-show-date">${nextShow.date} (${dow[d.getDay()]}) ${nextShow.time}</div>
         <div class="next-show-casting">${castPills}</div>
         ${(seat || splitBadge(nextShow)) ? `<div class="next-show-seat">${seat ? `<span>${seat}</span>` : ''}${splitBadge(nextShow)}</div>` : ''}
@@ -2585,17 +2700,18 @@ function renderHome() {
       const d2   = new Date(r.date + 'T00:00:00');
       const diff2 = Math.round((d2 - new Date(today + 'T00:00:00')) / 86400000);
       const dday2 = diff2 === 0 ? 'D-DAY' : `D-${diff2}`;
-      const seat2 = r.seatZone ? (r.seatFloor ? r.seatFloor + ' ' : '') + r.seatZone + '열' + (r.seatNumber != null ? ' ' + r.seatNumber + '번' : '') : '';
+      const seat2 = esc(fmtSeat(r));
       const castStr = homeCastStr(r);
       const upMsBadge = (msRecordMap[r.id]||[]).map(l =>
         `<span style="font-size:11px;font-weight:700;color:var(--accent);flex-shrink:0;">${l}</span>`
       ).join('');
-      const tr = isTransferred(r);
+      const st2 = tkState(r), tr = st2 === 'sold';
       const trTail = tr
         ? ` <span style="font-size:10px;color:var(--text3);">↪ 양도${r.transferTo ? ' · ' + esc(r.transferTo) : ''}</span>`
-        : (r.isBooked===false ? ' <span style="font-size:10px;color:var(--text3);">미정</span>' : '');
+        : st2 === 'tent' ? ' <span style="font-size:10px;color:var(--text3);">미정</span>'
+        : st2 === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '';
       return `<div class="upcoming-item${tr ? ' transferred' : ''}" onclick="openDetail('${r.id}')">
-        <div class="upcoming-dday" style="${(tr || r.isBooked===false)?'color:var(--text3);':''}">${dday2}</div>
+        <div class="upcoming-dday" style="${(tr || st2 === 'tent')?'color:var(--text3);':''}">${dday2}</div>
         <div class="upcoming-date">${r.date.slice(5)} (${dow[d2.getDay()]}) ${r.time}</div>
         ${seat2 ? `<div class="upcoming-seat">${seat2}</div>` : ''}
         ${splitBadge(r)}
@@ -2643,7 +2759,9 @@ function renderHome() {
     }).join('')}</div>${homeDsRow}`;
 
   // ⑤ 최근 관람
-  const pastAll   = watchedOnly(records).filter(r => r.date < today).sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  // 지난 회차 중 본 회차만 — 미정으로 남은 회차·양도한 표는 빼고, 한 회차 여러 장은 한 줄 (회차 기준, 11/29)
+  const pastAll   = sessionStats(watchedOnly(records).filter(r => r.date < today), today).filter(x => x.kind === 'seen').map(x => x.rep)
+    .sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
   const showCount = DB.get('homeRecentCount', 3);
   const past      = pastAll.slice(0, showCount);
   document.getElementById('home-recent').innerHTML = pastAll.length === 0
@@ -2927,17 +3045,20 @@ function renderCalDayPanel(ds, daySch, doneSet, bookedSet, records) {
       const key = `${ds}-${s.time}`;
       const isDone   = doneSet.has(key);
       const isBooked = bookedSet.has(key);
-      const recs = dayRecords.filter(r => r.time === s.time);
+      const recs = sortTickets(dayRecords.filter(r => r.time === s.time));
       const trans = recs.find(isTransferred);
       const transBadge = trans ? `<span class="cal-session-badge transferred">↪ 양도${trans.transferTo ? ' · ' + esc(trans.transferTo) : ''}</span>` : '';
       const badge = (isBooked ? '<span class="cal-session-badge booked">✓ 확정</span>'
-        : isDone ? '<span class="cal-session-badge done">✅</span>' : '') + transBadge;
+        : isDone ? '<span class="cal-session-badge tent">미정</span>' : '') + transBadge
+        + (recs.some(r => tkState(r) === 'selling') ? '<span class="mark-sell">양도 예정</span>' : '');
       const castStr = ROLES.map(r => s[r.key]).filter(Boolean).join(' · ');
       const evDots = getEvents().filter(ev => ev.times && ev.times.length && eventHitsSession(ev, ds, s.time))
         .map(ev => `<span class="cal-event-dot" title="${esc(ev.name)}" style="background:${esc(ev.color||'var(--accent)')};display:inline-block;vertical-align:middle;margin:0 4px 1px 0;"></span>`).join('');
       const btn = recs.length === 0
         ? `<button class="cal-session-add" onclick="openAddRecordFromSchedule('${ds}','${s.time}','${JSON.stringify(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">+ 기록</button>`
-        : recs.map((r,i) => `<button class="cal-session-add" onclick="openDetail('${r.id}')">${recs.length>1?`상세${i+1}`:'상세'}</button>`).join('');
+        : recs.length === 1 ? `<button class="cal-session-add" onclick="openDetail('${recs[0].id}')">상세</button>`
+        // 여러 장 — 번호 대신 좌석·상태로 가른다. 순서는 상세의 점 순서와 같다 (sameSessionRecords)
+        : `<div class="cal-tickets">${recs.map((r,i) => `<button class="cal-session-add" onclick="openDetail('${r.id}')">${esc(ticketLabel(r, i))}</button>`).join('')}</div>`;
       html += `<div class="cal-session-row"><div class="cal-session-time">${s.time}</div><div class="cal-session-casting">${evDots}${castStr}</div>${badge}${btn}</div>`;
     });
     // 회차 시간이 바뀌어 스케줄에 없는 시간으로 남은 기록도 보이게 한다 (안 그러면 캘린더에서 열 수 없다)
@@ -2988,15 +3109,18 @@ function toggleMoneyBlur() {
 function renderStats() {
   const records  = watchedOnly(getRecords());   // 양도 제외
   const schedule = getSchedule();
+  // 회차 기준 (11/29 기록 구조 B) — 같은 회차 여러 장 = 1, 지난 회차 = 관람, 오늘부터 예매(양도 예정 포함) = 예정, 미정은 세지 않음
+  const sess = sessionStats(records).filter(x => x.kind === 'seen' || x.kind === 'next');
 
   // 배우별 관람 횟수
   let ah = '';
   ROLES.forEach(role => {
-    ah += `<tr><th colspan="3" class="role-section-title">${role.label}</th></tr><tr><th>배우</th><th style="text-align:center;">총 회차</th><th>관람</th></tr>`;
+    ah += `<tr><th colspan="4" class="role-section-title">${role.label}</th></tr><tr><th>배우</th><th style="text-align:center;">총 회차</th><th>관람</th><th>예정</th></tr>`;
     role.actors.forEach(actor => {
       const tot  = schedule.filter(s => s[role.key] === actor).length;
-      const seen = records.filter(r => r[role.key] === actor).length;
-      ah += `<tr><td>${actor}</td><td style="color:var(--text3)">${tot}</td><td>${seen}</td></tr>`;
+      const mine = sess.filter(x => x.rep[role.key] === actor);
+      const seen = mine.filter(x => x.kind === 'seen').length, next = mine.length - seen;
+      ah += `<tr><td>${actor}</td><td style="color:var(--text3)">${tot}</td><td style="text-align:center;font-weight:700;color:var(--accent);">${seen}</td><td style="text-align:center;font-weight:400;color:var(--text3);">${next || ''}</td></tr>`;
     });
   });
   document.getElementById('stats-actors').innerHTML = ah;
@@ -3004,7 +3128,8 @@ function renderStats() {
   renderPairStats();
   renderHeatmap();
 
-  const paid  = records.filter(r => r.price != null && r.price !== '');
+  // 지출은 표 장수 기준(한 장마다 값을 냈다) — 아직 안 산 미정 표만 뺀다
+  const paid  = records.filter(r => tkState(r) !== 'tent' && r.price != null && r.price !== '');
   const total = paid.reduce((s,r) => s+(r.price||0), 0);
   const avg   = paid.length ? Math.round(total/paid.length) : 0;
   document.getElementById('stats-money').innerHTML = `
@@ -3025,20 +3150,24 @@ function queryPairStats() {
   if (!el) return;
   const schedule = getSchedule();
   const records  = watchedOnly(getRecords());   // 양도 제외
+  // 회차 기준 (11/29 기록 구조 B, 허브 통계와 같은 규칙) — 같은 회차 여러 장 = 1,
+  // 지난 회차 = 관람, 오늘부터 예매(양도 예정 포함) = 예정, 미정은 따로 (표 장수·미정·미래를 '관람'에 세던 것을 고침)
+  const sess = sessionStats(records);
+  const live = sess.filter(x => x.kind === 'seen' || x.kind === 'next');
 
   // 2배역 각 3명 = 9조합뿐이라 거르지 않고 전부 집계한다
   const combos = {};
   // 스케줄 기준 집계
   schedule.forEach(s => {
     const key = ROLES.map(r => s[r.key] || '').join('|');
-    if (!combos[key]) combos[key] = { casting: s, scheduleCount: 0, seenCount: 0 };
+    if (!combos[key]) combos[key] = { casting: s, scheduleCount: 0, seenCount: 0, nextCount: 0 };
     combos[key].scheduleCount++;
   });
-  // 관람 기록 매칭 (스케줄에 없는 기록도 포함)
-  records.forEach(r => {
-    const key = ROLES.map(role => r[role.key] || '').join('|');
-    if (!combos[key]) combos[key] = { casting: r, scheduleCount: 0, seenCount: 0 };
-    combos[key].seenCount++;
+  // 관람 기록 매칭 (스케줄에 없는 기록도 포함) — 회차마다 대표 표의 캐스팅
+  live.forEach(x => {
+    const key = ROLES.map(role => x.rep[role.key] || '').join('|');
+    if (!combos[key]) combos[key] = { casting: x.rep, scheduleCount: 0, seenCount: 0, nextCount: 0 };
+    if (x.kind === 'seen') combos[key].seenCount++; else combos[key].nextCount++;
   });
 
   const list = Object.values(combos);
@@ -3054,18 +3183,20 @@ function queryPairStats() {
   list.sort((a, b) => {
     if (sortRole && actorPos(a) !== actorPos(b)) return actorPos(a) - actorPos(b);
     if ((a.scheduleCount === 0) !== (b.scheduleCount === 0)) return a.scheduleCount === 0 ? 1 : -1;
-    if (b.seenCount !== a.seenCount) return b.seenCount - a.seenCount;
+    if (b.seenCount + b.nextCount !== a.seenCount + a.nextCount) return (b.seenCount + b.nextCount) - (a.seenCount + a.nextCount);
     return b.scheduleCount - a.scheduleCount;
   });
 
   const totalSched = list.reduce((s, c) => s + c.scheduleCount, 0);
   const totalSeen  = list.reduce((s, c) => s + c.seenCount, 0);
+  const totalNext  = list.reduce((s, c) => s + c.nextCount, 0);
+  const totalTent  = sess.filter(x => x.kind === 'tent').length;
 
   // 머리글을 누르면 그 배역으로 줄 세운다 — 배역 이름은 줄이지 않는다(11/18)
   const SHORT = { narziss:'나르치스', goldmund:'골드문트' };   // 줄임말 안 쓴다 — 검사기(check_html)가 키 정합성을 보니 자리는 둔다
   const on = k => pairSortRole === k;
   const headers = ROLES.map(r => `<th class="pair-sort${on(r.key) ? ' on' : ''}" onclick="setPairSort('${r.key}')">${SHORT[r.key]||r.label}${on(r.key) ? ' ▾' : ''}</th>`).join('')
-    + `<th class="pair-sort${on('') ? ' on' : ''}" style="text-align:right;" onclick="setPairSort('')">회차</th><th class="pair-sort${on('') ? ' on' : ''}" style="text-align:center;" onclick="setPairSort('')">관람${on('') ? ' ▾' : ''}</th>`;
+    + `<th class="pair-sort${on('') ? ' on' : ''}" style="text-align:right;" onclick="setPairSort('')">회차</th><th class="pair-sort${on('') ? ' on' : ''}" style="text-align:center;" onclick="setPairSort('')">관람${on('') ? ' ▾' : ''}</th><th class="pair-sort${on('') ? ' on' : ''}" style="text-align:center;" onclick="setPairSort('')">예정</th>`;
   const comboKey = c => ROLES.map(r => c.casting[r.key]||'').join('|');
   const rows = list.map((c, idx) => {
     const isGrey = c.scheduleCount === 0;
@@ -3078,27 +3209,28 @@ function queryPairStats() {
     // 이 조합의 스케줄 전체 회차 목록
     const comboSchedules = schedule.filter(s => ROLES.every(r => (c.casting[r.key]||'') === (s[r.key]||'')))
       .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-    // 관람한 날짜+시간 Set
-    const seenKeys = new Set(records
-      .filter(r => ROLES.every(role => (c.casting[role.key]||'') === (r[role.key]||'')))
-      .map(r => r.date + '-' + r.time));
+    // 관람한 회차 / 예정 회차
+    const mineOf = kind => new Set(live.filter(x => x.kind === kind && ROLES.every(role => (c.casting[role.key]||'') === (x.rep[role.key]||'')))
+      .map(x => x.date + '-' + x.time));
+    const seenKeys = mineOf('seen'), nextKeys = mineOf('next');
     const dateRows = comboSchedules.map(s => {
       const dow=['일','월','화','수','목','금','토'];
       const d = new Date(s.date+'T00:00:00');
       const [,m,dd] = s.date.split('-');
       const dateStr = `${parseInt(m)}/${parseInt(dd)}(${dow[d.getDay()]}) ${s.time}`;
-      const seen = seenKeys.has(s.date+'-'+s.time);
-      return seen
+      const k = s.date+'-'+s.time;
+      return seenKeys.has(k)
         ? `<span style="font-size:11px;font-weight:700;color:var(--text1);">${dateStr}</span>`
+        : nextKeys.has(k) ? `<span style="font-size:11px;font-weight:700;color:var(--accent);">${dateStr}</span>`
         : `<span style="font-size:11px;color:var(--text3);">${dateStr}</span>`;
     }).join('<span style="color:var(--border);margin:0 4px;">·</span>');
-    return `<tr${style} style="cursor:pointer;" onclick="togglePairDates('${rowKey}',this)">${actorCells}<td style="color:var(--border);text-align:right;font-size:10px;">${c.scheduleCount}</td><td style="text-align:center;">${c.seenCount}</td></tr>
-<tr id="${rowKey}" style="display:none;"><td colspan="${ROLES.length+2}" style="padding:8px 6px 10px;background:var(--bg);">
+    return `<tr${style} style="cursor:pointer;" onclick="togglePairDates('${rowKey}',this)">${actorCells}<td style="color:var(--border);text-align:right;font-size:10px;">${c.scheduleCount}</td><td style="text-align:center;font-weight:700;color:var(--accent);">${c.seenCount}</td><td style="text-align:center;font-weight:400;color:var(--text3);">${c.nextCount || ''}</td></tr>
+<tr id="${rowKey}" style="display:none;"><td colspan="${ROLES.length+3}" style="padding:8px 6px 10px;background:var(--bg);">
   <div style="display:flex;flex-wrap:wrap;gap:4px 0;line-height:1.8;">${dateRows || '<span style="font-size:11px;color:var(--text3);">스케줄 없음</span>'}</div>
 </td></tr>`;
   }).join('');
 
-  el.innerHTML = `<div style="font-size:12px;color:var(--text3);margin-bottom:8px;">${list.length}가지 조합 · 스케줄 ${totalSched}회 · 내 관람 ${totalSeen}회</div>
+  el.innerHTML = `<div style="font-size:12px;color:var(--text3);margin-bottom:8px;word-break:keep-all;">${list.length}가지 조합 · 스케줄 ${totalSched}회 · 내 관람 ${totalSeen}회${totalNext ? ` · 예정 ${totalNext}회` : ''}${totalTent ? ` · 미정 ${totalTent}회` : ''}</div>
     <div style="overflow-x:auto;"><table class="stats-table" style="font-size:11px;"><tr>${headers}</tr>${rows}</table></div>`;
 }
 
@@ -3142,10 +3274,12 @@ function renderHeatmap() {
   const legendUn = document.getElementById('hm-legend-unavail');
   if (legendUn) legendUn.style.display = Object.values(SEAT_UNAVAILABLE).some(o => Object.keys(o).length) ? '' : 'none';
 
+  // 좌석마다 센다(표 기준 — 한 회차 두 장이면 두 자리 다) · 아직 안 산 미정 표는 뺀다
   const seatMap = {};
-  records.forEach(r => {
-    if (r.seatFloor && r.seatZone && r.seatNumber) {
-      const k = `${r.seatFloor}-${r.seatZone}-${r.seatNumber}`;
+  records.filter(r => tkState(r) !== 'tent').forEach(r => {
+    const p = seatParts(r);
+    if (p.floor && p.row && p.num) {
+      const k = `${p.floor}-${p.row.toUpperCase()}-${p.num}`;
       seatMap[k] = (seatMap[k] || 0) + 1;
     }
   });
@@ -3167,7 +3301,7 @@ function renderHeatmap() {
       if (!n) return `<div style="${base}"></div>`;
       const k = `${floor}-${rowKey}-${n}`, cnt = seatMap[k] || 0;
       if (!cnt && (blocked[rowKey] || []).includes(n))
-        return `<div style="${base}background:transparent;border:1px solid var(--text3);opacity:0.45;" title="${rowKey}열 ${n}번 · 사석"></div>`;
+        return `<div style="${base}background:transparent;border:1px solid var(--text3);opacity:0.45;" title="${floor} ${rowKey}열 ${n}번 · 사석"></div>`;
       const wc = (wheel[rowKey] || []).includes(n) ? ' · 휠체어석' : '';
       return `<div class="hm-cell${cls(cnt)}" style="${base}" title="${floor} ${rowKey}열 ${n}번${wc} ${cnt}회"></div>`;
     }
@@ -3861,8 +3995,8 @@ function openFromHub() {
 
   const sameDay = getRecords().filter(r => r.date === date);
   // 시간이 주어졌는데 그 회차 기록이 없으면 다른 회차 기록을 열지 않는다 (캘린더에서 그 날짜를 펼친다)
-  const cands = time ? sameDay.filter(r => r.time === time) : sameDay;
-  const rec = cands.find(isWatched) || cands[0];
+  const cands = sortTickets(time ? sameDay.filter(r => r.time === time) : sameDay);
+  const rec = cands[0];
   // 허브의 '✏️ 수정'은 &edit=1 을 붙여 온다 — 그 회차 기록이 하나면 바로 수정 창을, 여러 장이면 그날을 펼친다 (11/20)
   if (q.get('edit') && cands.length === 1) { editRecord(cands[0].id); return; }
   if (rec && !(q.get('edit') && cands.length > 1)) { openDetail(rec.id); return; }
@@ -3881,7 +4015,12 @@ function openFromHub() {
 // 날골은 앱이 생기기 전 허브의 '정보만 작품'(shows/narcissus2026.json)이었다. 그때 허브에서 적은 예매는
 // 허브 저장소 `<HUB_NS>rec_narcissus2026` 에, 메모·사진은 `<HUB_NS>notes` 의 'show_narcissus2026__날짜__시간' 에 있다.
 // 같은 주소(musical-otk.github.io)라 앱에서 그대로 읽을 수 있다.
-// - 한 번만 한다 (허브 저장소별 표시 `hubImport_<NS>`). 같은 날짜·시간 기록이 이미 있으면 건너뛴다.
+// - 한 번만 한다 (허브 저장소별 표시 `hubImport_<NS>`). 같은 표(허브 id, 또는 같은 회차·같은 좌석)면 건너뛴다 —
+//   같은 회차라도 다른 표(둘째 장)는 가져온다 (11/29 기록 구조 B. 예전엔 같은 회차면 건너뛰어 둘째 장이 빠졌다)
+// - 예전 방식으로 이미 가져간 기기는 한 번 더(`hubImportFix_<NS>`) 빠진 둘째 장만 채운다 — 그 회차에 허브에서 가져온 표가 있을 때만
+//   (앱에서 따로 적은 표와 겹칠 수 있는 회차는 건드리지 않는다)
+// - 허브 표 메모(h.memo)는 그 표의 메모(memo)로. 회차 메모·사진(notes)은 허브가 날짜 창 📝 에 따로 보이므로 표 메모에 넣지 않는다
+// - 상태: tentative → isBooked:false, 양도 예정(selling·salePrice)·받은 사람(transferTo)은 그대로 옮긴다
 // - 허브 원본은 지우지 않는다.
 // - 허브는 앱으로 바뀐 작품의 메모를 'app_narcissus2026__…' 키로 찾는다 → 메모를 그 키로 복사해 허브에서도 계속 보이게 한다.
 const HUB_SHOW_ID = 'narcissus2026';
@@ -3910,13 +4049,18 @@ function parseHubSeat(zone, num) {
 }
 async function importHubRecords() {
   const ns = hubNs();
-  const doneKey = 'hubImport_' + ns;
-  if (DB.get(doneKey, null)) return null;
+  const doneKey = 'hubImport_' + ns, fixKey = 'hubImportFix_' + ns;
+  const repair = !!DB.get(doneKey, null);
+  if (repair && DB.get(fixKey, null)) return null;
   const hubRecs = lsJson(ns + 'rec_' + HUB_SHOW_ID, []);
   const notes   = lsJson(ns + 'notes', {});
   const oldPre  = `show_${HUB_SHOW_ID}__`, newPre = `app_${HUB_SHOW_ID}__`;
-  const noteKeys = Object.keys(notes).filter(k => k.startsWith(oldPre));
-  if (!Array.isArray(hubRecs) || (!hubRecs.length && !noteKeys.length)) { DB.set(doneKey, { at: new Date().toISOString(), imported: 0, skipped: 0 }); return null; }
+  const noteKeys = repair ? [] : Object.keys(notes).filter(k => k.startsWith(oldPre));
+  if (!Array.isArray(hubRecs) || (!hubRecs.length && !noteKeys.length)) {
+    if (!repair) DB.set(doneKey, { at: new Date().toISOString(), imported: 0, skipped: 0 });
+    DB.set(fixKey, { at: new Date().toISOString(), imported: 0 });
+    return null;
+  }
 
   let hubDB = null;
   try { hubDB = await openHubPhotoDB(); } catch {}
@@ -3931,30 +4075,43 @@ async function importHubRecords() {
   const records = DB.get('records', []);
   const schedule = getSchedule();
   let imported = 0, skipped = 0;
-  for (const h of hubRecs) {
+  const photoDone = new Set();   // 회차 사진은 그 회차 첫 표에만
+  for (const [i, h] of hubRecs.entries()) {
     if (!h || !h.date) { skipped++; continue; }
     const time = h.time || '';
-    if (records.some(r => r.date === h.date && (r.time || '') === time)) { skipped++; continue; }
-    const s = schedule.find(x => x.date === h.date && x.time === time) || {};
+    const from = 'hub:' + (h.id || '#' + i);
     const seat = parseHubSeat(h.seatZone, h.seatNumber);
-    const note = notes[`${oldPre}${h.date}__${time}`] || {};
-    const memo = [note.memo || '', seat.leftover ? `허브 좌석: ${seat.leftover}` : ''].filter(Boolean).join('\n');
-    const tr = h.status === ST_TRANSFERRED;
+    const same = records.filter(r => r.date === h.date && (r.time || '') === time);
+    // 같은 표인가 — 허브 id 로(이미 가져왔거나 같은 id). 좌석까지 같으면 같은 표로 본다
+    const dup = records.some(r => r.importedFrom === from || (h.id && r.id === h.id))
+      || (seat.seatZone && seat.seatNumber != null && same.some(r => { const p = seatParts(r);
+           return p.row.toUpperCase() === seat.seatZone && +p.num === seat.seatNumber && (!p.floor || p.floor === seat.seatFloor); }));
+    // 다시 채우기는 그 회차에 허브에서 가져온 표가 있을 때만, id 없는 허브 기록은 건너뛴다
+    if (dup || (repair && (!h.id || !same.some(r => String(r.importedFrom || '').startsWith('hub:'))))) { skipped++; continue; }
+    const s = schedule.find(x => x.date === h.date && x.time === time) || {};
+    const memo = [typeof h.memo === 'string' ? h.memo.trim() : '', seat.leftover ? `허브 좌석: ${seat.leftover}` : ''].filter(Boolean).join('\n');
+    const tr = h.status === ST_TRANSFERRED, tent = !tr && !!h.tentative, now = new Date().toISOString();
     const rec = {
       id: uuid(), date: h.date, time,
-      isBooked: true, castManual: false,
-      status: tr ? ST_TRANSFERRED : '관람', transferTo: tr ? (h.transferTo || '') : '',
+      isBooked: !tent, castManual: false,
+      status: tr ? ST_TRANSFERRED : '관람', transferTo: h.transferTo || '',
       seatFloor: seat.seatFloor, seatZone: seat.seatZone, seatNumber: seat.seatNumber,
       price: Number(h.price) || null,
       discountType: null, paidDiff: false, doubleStampUsed: false,
       stampBoardId: null, stampQty: null, rating: 0,
       comment: '', memo,
-      importedFrom: 'hub:' + (h.id || ''),
-      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      importedFrom: from,
+      createdAt: now, updatedAt: h.updatedAt || now
     };
+    if (!tr && !tent && h.selling) rec.selling = true;
+    if (Number(h.salePrice) > 0) rec.salePrice = Number(h.salePrice);
     ROLES.forEach(role => { rec[role.key] = s[role.key] || ''; });
-    const photos = await hubPhotos(note.photoIds);
-    for (const dataUrl of photos) { try { await dbSavePhoto(rec.id, uuid(), dataUrl); } catch {} }
+    const nk = `${h.date}__${time}`;
+    if (!repair && !photoDone.has(nk)) {
+      photoDone.add(nk);
+      const photos = await hubPhotos((notes[oldPre + nk] || {}).photoIds);
+      for (const dataUrl of photos) { try { await dbSavePhoto(rec.id, uuid(), dataUrl); } catch {} }
+    }
     records.push(rec);
     imported++;
   }
@@ -3982,7 +4139,8 @@ async function importHubRecords() {
   }
 
   const result = { at: new Date().toISOString(), imported, skipped, notesCopied };
-  DB.set(doneKey, result);
+  if (!repair) DB.set(doneKey, result);
+  DB.set(fixKey, result);
   if (imported) {
     showToast(`허브에 적어 둔 예매 ${imported}건을 가져왔어요`);
     renderHome(); renderCalendar();

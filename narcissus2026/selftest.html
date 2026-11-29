@@ -638,14 +638,14 @@ t('V. 이벤트', '달력 막대는 이어진 날짜끼리 합친다 (무대인�
 
 // ── H. 허브 기록 가져오기 ─────────────────────────────
 function idb(req) { return new Promise((res, rej) => { req.onsuccess = e => res(e.target.result); req.onerror = e => rej(e.target.error); }); }
-t('H. 허브 가져오기', '허브 예매·메모·사진을 앱 기록으로 옮기고 같은 회차는 건너뛴다', async () => {
+t('H. 허브 가져오기', '허브 예매·표 메모·사진을 앱 기록으로 옮기고 같은 표(같은 회차·같은 좌석)는 건너뛴다', async () => {
   reset();
   const ls = W.localStorage, ns = W.hubNs();
   const recKey = ns + 'rec_narcissus2026', notesKey = ns + 'notes';
   const db = await W.openHubPhotoDB();
   const pid = await idb(db.transaction('photos', 'readwrite').objectStore('photos').add('data:image/png;base64,AAAA'));
   const hub = [
-    { id: 'x1', date: '2026-12-22', time: '20:00', show: '나르치스와 골드문트', seatZone: '1층 B', seatNumber: 7, price: 42000, status: '', transferTo: '' },
+    { id: 'x1', date: '2026-12-22', time: '20:00', show: '나르치스와 골드문트', seatZone: '1층 B', seatNumber: 7, price: 42000, status: '', transferTo: '', memo: '예매내역 캡처함' },
     { id: 'x2', date: '2027-01-05', time: '20:00', seatZone: 'O열', seatNumber: 3, price: null, status: '양도', transferTo: '친구' },
     { id: 'x3', date: '2026-12-23', time: '20:00', seatZone: '가운데', seatNumber: 5, price: null, status: '' },
     { id: 'x4', date: '2026-12-24', time: '20:00', seatZone: 'C', seatNumber: 9, price: null, status: '' }
@@ -656,8 +656,8 @@ t('H. 허브 가져오기', '허브 예매·메모·사진을 앱 기록으로 �
     'show_narcissus2026__2026-12-27__14:00': { memo: '메모만', photoIds: [] },
     'app_ripley2026__2026-12-23__20:00': { memo: '다른 작품', photoIds: [] }
   }));
-  // 이미 앱에 있는 회차 (12/24 20:00) — 건너뛰어야 함
-  W.saveRecords([{ id: 'mine', date: '2026-12-24', time: '20:00', status: '관람', isBooked: true, narziss: '박유덕', goldmund: '박경호' }]);
+  // 이미 앱에 있는 같은 표 (12/24 20:00 C열 9번) — 건너뛰어야 함
+  W.saveRecords([{ id: 'mine', date: '2026-12-24', time: '20:00', status: '관람', isBooked: true, narziss: '박유덕', goldmund: '박경호', seatFloor: '1층', seatZone: 'C', seatNumber: 9 }]);
   const added = [];
   try {
     const res = await W.importHubRecords();
@@ -667,13 +667,13 @@ t('H. 허브 가져오기', '허브 예매·메모·사진을 앱 기록으로 �
     const r1 = recs.find(r => r.date === '2026-12-22');
     eq([r1.seatFloor, r1.seatZone, r1.seatNumber, r1.price], ['1층', 'B', 7, 42000]);
     eq([r1.narziss, r1.goldmund], ['문성일', '김현진'], '캐스팅은 스케줄에서');
-    eq([r1.status, r1.memo, r1.importedFrom], ['관람', '첫공!', 'hub:x1']);
+    eq([r1.status, r1.memo, r1.importedFrom], ['관람', '예매내역 캡처함', 'hub:x1'], '표 메모는 허브 표 메모(h.memo) — 회차 메모(notes)는 넣지 않는다');
     const r2 = recs.find(r => r.date === '2027-01-05');
     eq([r2.seatFloor, r2.seatZone, r2.seatNumber, r2.status, r2.transferTo], ['2층', 'O', 3, '양도', '친구']);
     const r3 = recs.find(r => r.date === '2026-12-23');
     eq([r3.seatFloor, r3.seatZone], [null, null], '알 수 없는 좌석 칸은 비운다');
     ok(/허브 좌석: 가운데/.test(r3.memo), '원래 좌석 글은 메모로');
-    eq(recs.filter(r => r.date === '2026-12-24').map(r => r.id), ['mine'], '같은 회차는 그대로');
+    eq(recs.filter(r => r.date === '2026-12-24').map(r => r.id), ['mine'], '같은 표는 그대로');
     const photos = await W.dbGetPhotos(r1.id);
     eq(photos.map(p => p.dataUrl), ['data:image/png;base64,AAAA'], '사진도 앱으로');
     const notes = JSON.parse(ls.getItem(notesKey));
@@ -826,6 +826,158 @@ t('B. 회귀', 'B9 — 그 사이 가득 찬 판에 저장해도 다른 기록�
   const hist = boards().find(b => b.id === id).history;
   ok(hist.every(h => !h.recordId), '기존 이력에 recordId 가 붙으면 안 됨');
   eq(rec.stampBoardId, null, '도장이 안 들어갔으니 연동은 풀려야 함');
+});
+
+// ── G. 기록 구조 B (11/29 — 허브 mu:di 와 같은 데이터·같은 뜻) ─────────────
+t('G. 기록 구조', '모르는 칸 지키기 — 허브가 넣은 칸(selling·salePrice·seatFloor·그 밖)은 앱에서 열고 저장해도 남고 updatedAt 이 찍힌다', () => {
+  reset();
+  const old = '2026-01-01T00:00:00.000Z';
+  W.saveRecords([{ id: 'k1', date: D1, time: T1, status: '관람', isBooked: true, narziss: '문성일', goldmund: '김현진',
+    selling: true, salePrice: 50000, seatFloor: '1층', seatZone: 'C', seatNumber: 7, hubOnly: 'keep', updatedAt: old, createdAt: old }]);
+  W.editRecord('k1');
+  W.saveRecord();
+  const r = W.getRecords()[0];
+  eq([r.hubOnly, r.selling, r.salePrice, r.seatFloor, r.seatZone, r.seatNumber], ['keep', true, 50000, '1층', 'C', 7]);
+  ok(r.updatedAt && r.updatedAt !== old, 'updatedAt 이 새로 찍혀야 함');
+  eq(r.createdAt, old, 'createdAt 은 그대로');
+});
+t('G. 기록 구조', '상태 네 가지 저장 형식 — 양도 예정 = 관람+selling+salePrice, 양도 완료 = 양도+transferTo, 받은 사람·양도가는 상태를 바꿔도 남음', () => {
+  reset();
+  const d = W.document;
+  addRecordViaForm({ date: D1, time: T1 });
+  const id = W.getRecords()[0].id;
+  const step = (st, f) => { W.editRecord(id); W.setRecState(st); if (f) f(); W.saveRecord(); return W.getRecords()[0]; };
+  let r = step('selling', () => { d.getElementById('rec-sale-price').value = '60000'; });
+  eq([r.status, r.isBooked, r.selling, r.salePrice], ['관람', true, true, 60000], '양도 예정');
+  eq(W.tkState(r), 'selling');
+  r = step('sold', () => { d.getElementById('rec-transfer-to').value = '친구'; });
+  eq([r.status, r.transferTo, r.selling, r.salePrice], ['양도', '친구', undefined, 60000], '양도 완료');
+  r = step('book');
+  eq([r.status, r.isBooked, r.transferTo, r.selling], ['관람', true, '친구', undefined], '예매로 돌려도 받은 사람은 남음');
+  r = step('tent');
+  eq([r.status, r.isBooked, W.tkState(r)], ['관람', false, 'tent'], '미정 = isBooked:false');
+  // 양도·미정이 둘 다 켜진 옛 기록은 양도로 열린다
+  W.saveRecords([{ id: 'o1', date: D1, time: T1, status: '양도', isBooked: false, transferTo: 'A' }]);
+  W.editRecord('o1');
+  eq(W.getRecState(), 'sold');
+  W.saveRecord();
+  eq([W.getRecords()[0].status, W.getRecords()[0].isBooked], ['양도', true]);
+  // 허브의 tentative 는 미정으로 읽고, 앱에서 저장하면 isBooked 로만 남긴다
+  W.saveRecords([{ id: 'h1', date: D1, time: T1, status: '관람', isBooked: true, tentative: true }]);
+  W.editRecord('h1');
+  eq(W.getRecState(), 'tent');
+  W.saveRecord();
+  eq([W.getRecords()[0].isBooked, 'tentative' in W.getRecords()[0]], [false, false]);
+});
+t('G. 기록 구조', '기록 창 — 양도 예정은 양도가 칸, 양도 완료는 받은 사람 칸 · 지난 회차 제목은 관람 기록 · 메모 칸 이름은 메모', () => {
+  reset();
+  const d = W.document, shown = id => d.getElementById(id).style.display !== 'none';
+  W.openAddRecord(D1);
+  eq([...d.querySelectorAll('#rec-st button')].map(b => b.textContent), ['예매', '미정', '양도 예정', '양도 완료']);
+  W.setRecState('selling');
+  eq([shown('rec-sale-group'), shown('rec-transfer-to-group')], [true, false]);
+  W.setRecState('sold');
+  eq([shown('rec-sale-group'), shown('rec-transfer-to-group')], [false, true]);
+  eq(d.getElementById('record-panel-title').textContent, '예매 기록');
+  d.getElementById('rec-date').value = '2026-01-03';
+  W.renderRecState();
+  eq(d.getElementById('record-panel-title').textContent, '관람 기록');
+  eq(d.querySelector('#rec-st button').textContent, '관람');
+  ok([...d.querySelectorAll('#overlay-record .form-label')].some(l => l.textContent.trim() === '메모'), '메모 칸 이름');
+  W.closePanel('overlay-record');
+});
+t('G. 기록 구조', "좌석 표기 '1층 C열 7번' — seatFloor 또는 열 칸의 '1층 C' 에서 층을 읽는다", () => {
+  eq(W.fmtSeat({ seatFloor: '1층', seatZone: 'C', seatNumber: 7 }), '1층 C열 7번');
+  eq(W.fmtSeat({ seatZone: '1층 C', seatNumber: 7 }), '1층 C열 7번');
+  eq(W.fmtSeat({ seatFloor: '2', seatZone: 'O열', seatNumber: 3 }), '2층 O열 3번');
+  eq(W.fmtSeat({ seatFloor: '1층', seatZone: 'C', seatNumber: null }), '1층 C열');
+  eq(W.fmtSeat({}), '');
+  reset();
+  W.saveRecords([{ id: 's1', date: D1, time: T1, status: '관람', isBooked: true, seatZone: '1층 C', seatNumber: 7 }]);
+  W.openDetail('s1');
+  ok(/1층 C열 7번/.test(W.document.getElementById('detail-content').innerHTML), '상세 좌석');
+  W.closePanel('overlay-detail');
+  W.renderHome();
+  ok(/1층 C열 7번/.test(W.document.getElementById('home-next-show').innerHTML), '홈 카드 좌석');
+  W.editRecord('s1');
+  eq([W.document.getElementById('rec-floor').value, W.document.getElementById('rec-zone').value], ['1층', 'C'], '수정 창도 층·열로');
+  W.closePanel('overlay-record');
+});
+t('G. 기록 구조', '한 회차 여러 장 — 날짜 패널 표 버튼이 좌석·상태로 갈리고 상세 점 순서와 같다 · 홈 카드는 상태별 +1', () => {
+  reset();
+  const base = { date: D1, time: T1, isBooked: true, narziss: '문성일', goldmund: '김현진' };
+  W.saveRecords([
+    { ...base, id: 'a', status: '양도', transferTo: '친구', createdAt: '2026-11-01T00:00:00Z', seatFloor: '1층', seatZone: 'B', seatNumber: 3 },
+    { ...base, id: 'b', status: '관람', createdAt: '2026-11-02T00:00:00Z', seatFloor: '1층', seatZone: 'F', seatNumber: 10 },
+    { ...base, id: 'c', status: '관람', isBooked: false, createdAt: '2026-11-03T00:00:00Z' },
+  ]);
+  W.renderCalDayPanel(D1, W.getSchedule().filter(s => s.date === D1), new Set(), new Set(), W.getRecords());
+  const btns = [...W.document.querySelectorAll('#cal-day-records .cal-tickets button')];
+  eq(btns.map(b => b.textContent), ['1층 F열 10번 · 예매', '표 2 · 미정', '1층 B열 3번 · 양도']);
+  ok(!/상세\d/.test(W.document.getElementById('cal-day-records').innerHTML), "'상세1' 같은 번호 이름이 없어야 함");
+  eq(W.sameSessionRecords(W.getRecords()[0]).map(r => r.id), ['b', 'c', 'a'], '상세 점 순서 = 버튼 순서');
+  W.openDetail('b');
+  const dots = [...W.document.querySelectorAll('#detail-content .detail-pager i')];
+  eq(dots.findIndex(i => i.classList.contains('on')), 0, '첫 버튼의 표 = 첫 점');
+  W.closePanel('overlay-detail');
+  W.renderHome();
+  const card = W.document.getElementById('home-next-show').textContent;
+  ok(/\+1 미정/.test(card) && /\+1 양도/.test(card), '홈 카드는 상태별: ' + card);
+  ok(/1층 F열 10번/.test(card), '대표 표는 예매 표');
+});
+t('G. 기록 구조', '허브 가져오기 — 같은 회차 둘째 표도 가져오고, 미정·양도 예정·받은 사람을 같은 뜻으로 옮긴다', async () => {
+  reset();
+  const ls = W.localStorage, ns = W.hubNs();
+  const recKey = ns + 'rec_narcissus2026', notesKey = ns + 'notes';
+  ls.setItem(recKey, JSON.stringify([
+    { id: 'y1', date: D1, time: T1, seatZone: '1층 B', seatNumber: 7, status: '', memo: '내 표' },
+    { id: 'y2', date: D1, time: T1, seatZone: 'C', seatNumber: 9, status: '', tentative: true, memo: '친구 몫' },
+    { id: 'y3', date: '2026-12-23', time: '20:00', seatZone: 'D', seatNumber: 5, status: '', selling: true, salePrice: 55000, transferTo: '예비' },
+  ]));
+  ls.setItem(notesKey, JSON.stringify({ ['show_narcissus2026__' + D1 + '__' + T1]: { memo: '회차 메모', photoIds: [] } }));
+  const res = await W.importHubRecords();
+  eq(res.imported, 3, '둘째 표도 가져옴');
+  const recs = W.getRecords();
+  const by = id => recs.find(r => r.importedFrom === 'hub:' + id);
+  eq([by('y1').memo, by('y2').memo], ['내 표', '친구 몫'], '표 메모 = 허브 표 메모');
+  eq([W.tkState(by('y1')), W.tkState(by('y2')), W.tkState(by('y3'))], ['book', 'tent', 'selling']);
+  eq([by('y2').isBooked, by('y3').selling, by('y3').salePrice, by('y3').transferTo], [false, true, 55000, '예비']);
+  // 예전 방식으로 이미 가져간 기기 — 빠진 둘째 장만 한 번 채운다
+  reset();
+  W.saveRecords([{ id: 'p1', date: D1, time: T1, status: '관람', isBooked: true, seatFloor: '1층', seatZone: 'B', seatNumber: 7, importedFrom: 'hub:y1' },
+                 { id: 'own', date: '2026-12-23', time: '20:00', status: '관람', isBooked: true }]);
+  g('DB').set('hubImport_' + ns, { at: 'x', imported: 1, skipped: 2 });
+  const fix = await W.importHubRecords();
+  eq(fix.imported, 1, '허브에서 가져온 표가 있는 회차의 둘째 장만');
+  eq(W.getRecords().filter(r => r.date === D1).map(r => r.importedFrom), ['hub:y1', 'hub:y2']);
+  eq(W.getRecords().filter(r => r.date === '2026-12-23').map(r => r.id), ['own'], '앱에서 따로 적은 회차는 건드리지 않음');
+  eq(await W.importHubRecords(), null, '한 번만');
+  ls.removeItem(recKey); ls.removeItem(notesKey);
+});
+t('G. 기록 구조', '조합별·배우별 통계는 회차 기준 — 같은 회차 여러 장 = 1, 지난 회차 = 관람, 앞으로 = 예정, 미정·양도 제외', () => {
+  reset();
+  const realDate = W.localDate;
+  W.localDate = () => '2027-01-01';
+  try {
+    const c = { narziss: '문성일', goldmund: '김현진', isBooked: true, status: '관람' };
+    W.saveRecords([
+      { ...c, id: 'a1', date: '2026-12-22', time: '20:00' },
+      { ...c, id: 'a2', date: '2026-12-22', time: '20:00' },
+      { ...c, id: 'a3', date: '2026-12-22', time: '20:00', isBooked: false },
+      { ...c, id: 'b1', date: '2026-12-23', time: '20:00', isBooked: false },
+      { ...c, id: 'c1', date: '2026-12-24', time: '20:00', status: '양도' },
+      { ...c, id: 'd1', date: '2027-01-05', time: '20:00', selling: true },
+    ]);
+    W.setPairSort('');
+    const row = [...W.document.querySelectorAll('#stats-pairs-result tr[onclick]')].map(tr => [...tr.children].map(td => td.textContent))
+      .find(x => x[0] === '문성일' && x[1] === '김현진');
+    ok(row, '문성일·김현진 조합 줄');
+    eq([row[3], row[4]], ['1', '1'], '관람 1 · 예정 1 (표 장수·미정·양도·미래를 관람으로 세지 않음)');
+    ok(/내 관람 1회 · 예정 1회 · 미정 1회/.test(W.document.getElementById('stats-pairs-result').textContent), '요약 줄');
+    W.renderStats();
+    const arow = [...W.document.querySelectorAll('#stats-actors tr')].map(tr => [...tr.children].map(td => td.textContent)).find(x => x[0] === '문성일');
+    eq([arow[2], arow[3]], ['1', '1'], '배우별 관람 1 · 예정 1');
+  } finally { W.localDate = realDate; }
 });
 
 // ── 실행 ──────────────────────────────────────────────
