@@ -648,6 +648,7 @@ async def main():
         await review1129(b)
         await records1129(b)
         await daysheet1129(b)
+        await dsrecv1129(b)
         await form1129(b)
         await mcal1129(b)
 
@@ -927,7 +928,7 @@ async def daysheet1129(b):
       return [a,c,p]}""")
     check("시안B 표 줄 '정보 복사'는 앞으로의 예매·미정·양도 예정에만 (양도 완료·지난 회차·내 일정 없음)",
           got == [[['예매', 'B열 3번', '', '정보 복사'], ['미정', 'C열 15번', '', '정보 복사'], ['예매', '1열 5번', '', '']],
-                  [['양도 예정', 'G열 7번', '85,000원', '정보 복사'], ['양도 완료', 'A열 8번', '66,000원', '']],
+                  [['양도 예정', 'G열 7번', '85,000원', '정보 복사'], ['양도 완료', 'A열 8번', '→ 친구', '']],
                   [['관람', 'B열 3번', '', ''], ['미정', 'C열 15번', '', ''], ['관람', '1열 5번', '', '']]], got)
     # 표 메모 — 좌석 줄 아래 전체 폭, 두 줄까지, 없으면 줄 없음 / 표 줄 누르면 그 표 수정
     got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
@@ -978,6 +979,35 @@ async def daysheet1129(b):
     await e5("localStorage.clear()")
     check('페이지 오류 없음 (날짜 상세 11/29)', not errs5, '; '.join(errs5)[:200])
     await pg5.close()
+
+
+# 날짜 상세 양도 완료 줄 (11/29 결정) — 받은 사람(transferTo)이 있으면 양도가 자리에 '→ 이름'(escape), 없으면 양도가 그대로, 양도 예정은 그대로
+async def dsrecv1129(b):
+    pg, errs = await page(b)
+    ev = pg.evaluate
+    async def evs(js):
+        try: return await ev(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(2500)
+    await ev("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#d08a2e',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
+    await pg.reload(); await pg.wait_for_timeout(5000)
+    got = await evs("""async()=>{todayStr='2026-12-01';
+      localStorage.setItem(HUB_NS+'rec_hatshepsut2026',JSON.stringify([
+        {id:'s1',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'G',seatNumber:7,status:'',transferTo:'',selling:true,salePrice:85000},
+        {id:'s2',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:8,status:'양도',transferTo:'<b>친구</b>',salePrice:66000},
+        {id:'s3',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:9,status:'양도',transferTo:'',salePrice:70000}]));
+      await openDay('2026-12-27');
+      const rows=[...document.querySelectorAll('#sheet-content .tk-row')].map(r=>{const p=r.querySelector('.tk-price');
+        return [r.querySelector('.tk-st')?.textContent.trim(), r.querySelector('.tk-seat')?.textContent.trim(), p?p.textContent.trim():null, p?p.children.length:-1]});
+      todayStr='2026-12-30';await openDay('2026-12-27');
+      const past=[...document.querySelectorAll('#sheet-content .tk-row .tk-price')].map(p=>p.textContent.trim());
+      todayStr='2026-12-01';closeOverlays();return [rows,past]}""")
+    check("양도 완료 줄: 받은 사람 있으면 '→ 이름'(가격 없음·escape), 없으면 양도가, 양도 예정 그대로 (지난 날도)",
+          got == [[['양도 예정', 'G열 7번', '85,000원', 0], ['양도 완료', 'A열 8번', '→ <b>친구</b>', 0], ['양도 완료', 'A열 9번', '70,000원', 0]],
+                  ['', '→ <b>친구</b>', '70,000원']], got)
+    await ev("localStorage.clear()")
+    check('페이지 오류 없음 (양도 완료 받은 사람)', not errs, '; '.join(errs)[:200])
+    await pg.close()
 
 
 # 11/29 합의 세 가지 — 정보 복사 글 형식 / 달력 월 칩 공연 내 일정 이모지 없음 / 내 일정 폼에서 회차 고르면 기록 칸
