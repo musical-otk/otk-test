@@ -617,8 +617,8 @@
       "times": [
         "20:00"
       ],
-      "description": "M10. 슬픈 거짓말 (플래시 없이 사진·동영상 촬영 가능)",
-      "url": "https://x.com/welcomefunny_/status/2125036199266189431"
+      "description": "M2. 나는 떠나네 (플래시 없이 사진·동영상 촬영 가능)",
+      "url": "https://x.com/welcomefunny_/status/2127002130192232510"
     },
     {
       "name": "스페셜 커튼콜 데이",
@@ -648,7 +648,17 @@
       "endDate": "2026-12-06",
       "color": "#4A6FB5",
       "times": [
-        "14:00",
+        "14:00"
+      ],
+      "description": "M2. 나는 떠나네 (플래시 없이 사진·동영상 촬영 가능)",
+      "url": "https://x.com/welcomefunny_/status/2127002130192232510"
+    },
+    {
+      "name": "스페셜 커튼콜 데이",
+      "startDate": "2026-12-06",
+      "endDate": "2026-12-06",
+      "color": "#4A6FB5",
+      "times": [
         "18:00"
       ],
       "description": "M10. 슬픈 거짓말 (플래시 없이 사진·동영상 촬영 가능)",
