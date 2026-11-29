@@ -336,12 +336,19 @@ async def main():
         await e2("localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:1,price:77000,status:''}]))")
         await pg2.reload(); await pg2.wait_for_timeout(8000)
         import re
-        # 회차 자세히 창(내 기록 보기 옆)에도 버튼 — 사용자가 여기서 찾음(11/17). 지난 회차·양도한 표엔 없음
-        got = await e2("""(()=>{const has=()=>document.getElementById('ev-sheet-body').innerHTML.includes('양도 정보 복사');
+        # 회차 자세히 창(내 기록 보기 옆)에도 버튼 — 사용자가 여기서 찾음(11/17). 11/29부터 이름 '정보 복사'(이모지 없음),
+        # 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정·양도 예정만 (지난 회차·기록 없음·양도 완료만 있으면 없음)
+        got = await e2("""(()=>{const has=()=>[...document.querySelectorAll('#ev-sheet-body .ev-btn')].map(b=>b.textContent.trim()).filter(t=>t.includes('복사'));
+          const K=HUB_NS+'rec_hatshepsut2026',keep=localStorage.getItem(K),put=rs=>localStorage.setItem(K,JSON.stringify(rs));
+          const base={date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:1,status:''};
           todayStr='2026-12-01';openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const a=has();
           todayStr='2027-01-01';openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const b=has();
-          todayStr='2026-12-01';openEvSess('show_hatshepsut2026','2026-12-27','14:00','',0);const c=has();return [a,b,c]})()""")
-        check('회차 자세히 창 양도 정보 복사 버튼', got == [True, False, False], got)
+          todayStr='2026-12-01';openEvSess('show_hatshepsut2026','2026-12-27','14:00','',0);const c=has();
+          put([{...base,id:'t1',tentative:true}]);openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const d=has();
+          put([{...base,id:'t2',selling:true,salePrice:70000}]);openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const e=has();
+          put([{...base,id:'t3',status:'양도',transferTo:'친구'}]);openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const f=has();
+          localStorage.setItem(K,keep);closeEvSheet();return [a,b,c,d,e,f]})()""")
+        check('회차 자세히 창 정보 복사 버튼 (예매·미정·양도 예정만, 지난·양도 완료 없음)', got == [['정보 복사'], [], [], ['정보 복사'], ['정보 복사'], []], got)
         # 월별 통계 (11/27): 앱 기록 + 내 일정 공연 출연 칸이 같은 배우로 합쳐 세짐, 양도·미정은 빼고, 동명이인 안 고르면 (?)
         got = await e2("""(()=>{const row=(schedules['show_hatshepsut2026']||[]).find(s=>s.date==='2026-12-26'&&s.time==='19:00');
           const actor=bareName(getActorFields(row).map(k=>row[k])[0]);

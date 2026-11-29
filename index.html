@@ -5303,11 +5303,11 @@
       `<div class="ev-foot">${evCopyBtn(w, s)}${evRecBtn(w, s)}${(app => app && app.appUrl && app.kind !== 'data' && app.kind !== 'extra'
         ? `<button class="ev-btn ev-plain" onclick="closeEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`);
   }
-  // 양도글 복사 — 내가 예매한(양도 안 한) 아직 안 지난 회차만. 전용 페이지 작품 기록도 허브가 읽으니 같이 된다
+  // 정보 복사 — 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정·양도 예정 표가 있을 때만(양도 완료·지난 회차 없음). 그 표 좌석으로
   const evCopyBtn = (w, s) => {
-    const live = (getAttended()[s.date] || []).some(x => recHit(x, w.id, s) && !x.transferred);
-    return live && s.date >= todayStr
-      ? `<button class="ev-btn ev-plain" onclick="copyEvTransfer('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}')">📋 양도 정보 복사</button>` : '';
+    const t = s.date >= todayStr && (getAttended()[s.date] || []).find(x => recHit(x, w.id, s) && tkState(x) !== 'sold');
+    return t
+      ? `<button class="ev-btn ev-plain" onclick="copyEvTransfer('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}','${jsq(t.rid)}')">정보 복사</button>` : '';
   };
   // rid: 그 표 — 여러 장이면 표마다 그 좌석으로 (없으면 양도 안 한 첫 장)
   function copyEvTransfer(id, ds, time, showId, rid) {
