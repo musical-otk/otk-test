@@ -4862,11 +4862,12 @@
     const chip = (n, w) => `<button class="fx-w${w.off ? '' : ' on'}${w.live ? '' : ' done'}" role="switch" aria-checked="${!w.off}" onclick="setFilterActorWork('${jsq(n)}','${w.a.id}')">${w.a.icon ? w.a.icon + ' ' : ''}${escHtml(w.a.name)}${w.live ? '' : ' ' + doneTag}</button>`;
     const aRow = ({ n, ws }) => {
       const nOn = !f.offActors.includes(n), esc = jsq(n), open = _fxOpenActors.has(n);
-      let vis = ws;
-      if (!open) { let c = 0; vis = ws.filter(w => w.off || ((w.inView || w.live) && c < FX_SHOW && ++c)); }   // 꺼 둔 칩만 제한 밖, 나머지는 정렬 순(보는 기간 → 진행 중) 3개
+      let c = 0; const foldVis = ws.filter(w => w.off || ((w.inView || w.live) && c < FX_SHOW && ++c));   // 꺼 둔 칩만 제한 밖, 나머지는 정렬 순(보는 기간 → 진행 중) 3개
+      const vis = open ? ws : foldVis;
       const rest = ws.length - vis.length;
+      // 접기는 접으면 숨는 칩이 있을 때만 — 작품 3개 이하(진행 중 2 + 종료 1)도 펼친 뒤 다시 접을 수 있게 (11/29)
       const more = rest ? `<button class="fx-more" onclick="_fxOpenActors.add('${esc}');renderActorFilters()">+${rest}</button>`
-        : open && ws.length > FX_SHOW ? `<button class="fx-more" onclick="_fxOpenActors.delete('${esc}');renderActorFilters()">접기</button>` : '';
+        : open && foldVis.length < ws.length ? `<button class="fx-more" onclick="_fxOpenActors.delete('${esc}');renderActorFilters()">접기</button>` : '';
       const sub = ws.length ? `<div class="fx-sub">${vis.map(w => chip(n, w)).join('')}${more}</div>` : '<div class="fx-none">등록된 공연에 나오지 않아요</div>';
       return `<div class="fx-li fx-actor${nOn ? '' : ' off'}">
         <div class="fx-t"><b>${escHtml(actorLabel(n))}</b>${sub}</div>

@@ -399,6 +399,26 @@ async def main():
           if(keepF) localStorage.setItem(FILTER_KEY,keepF); else localStorage.removeItem(FILTER_KEY); renderCalendar();
           return r})()""")
         check('보기 필터 접기: 꺼 둔 것 안 접힘·+N·공연 없는 배우·보는 달 우선', got == [[3,'+4',True,True],[7,'접기',2],[5,'+3',False,False],[True,True],[True,False]], got)
+        # 보기 필터 접기 (11/29 이준우): 작품 3개 이하(진행 중 2 + 종료 1)도 +1 펼친 뒤 접기가 나와야 함
+        got = await e2("""(()=>{window._fx3={H:localStorage.getItem(HEARTS_KEY),F:localStorage.getItem(FILTER_KEY),T:todayStr,Y:currentYear,M:currentMonth,V:localStorage.getItem(CAL_VIEW_KEY),I:actorIndex,AF:getActorFields};
+          const A=[0,1,2].map(i=>({id:'fx3fake'+i,name:'가짜'+i,icon:''})); _fx3.A=A; _fx3.S=A.map(a=>schedules[a.id]);
+          const row=d=>({date:d,time:'19:30',role1:'가상셋'});
+          schedules[A[0].id]=[row('2026-12-11')]; schedules[A[1].id]=[row('2026-12-12')]; schedules[A[2].id]=[row('2026-09-01')];
+          actorIndex=()=>new Map([['가상셋',A]]); getActorFields=s=>Object.keys(s).filter(k=>k.startsWith('role'));
+          todayStr='2026-12-10'; localStorage.setItem(CAL_VIEW_KEY,'month'); currentYear=2026; currentMonth=11;
+          saveHearts({...getHearts(),works:[],actors:['가상셋']}); saveFilter({v:3,offWorks:[],offActors:[],off:[]});
+          _fxIdleOpen=false; _fxDoneOpen=false; _fxOpenActors.clear(); openFilter();
+          const q=s=>document.querySelector(s), chips=()=>document.querySelectorAll('.fx-w').length, more=()=>q('.fx-more')?.textContent;
+          const r=[[chips(), more()]]; q('.fx-more')?.click(); r.push([chips(), more()]); return r})()""")
+        await pg2.screenshot(path=os.path.join(OUT, 'fx_fold3_open.png'), animations='disabled')
+        got += await e2("""(()=>{const q=s=>document.querySelector(s), r=[];
+          q('.fx-more')?.click(); r.push([document.querySelectorAll('.fx-w').length, q('.fx-more')?.textContent]);
+          const k=_fx3; closeFilter(); k.A.forEach((a,i)=>{ if(k.S[i]===undefined) delete schedules[a.id]; else schedules[a.id]=k.S[i]; }); actorIndex=k.I; getActorFields=k.AF; todayStr=k.T; currentYear=k.Y; currentMonth=k.M;
+          if(k.V) localStorage.setItem(CAL_VIEW_KEY,k.V); else localStorage.removeItem(CAL_VIEW_KEY);
+          if(k.H) localStorage.setItem(HEARTS_KEY,k.H); else localStorage.removeItem(HEARTS_KEY); _hearts=null;
+          if(k.F) localStorage.setItem(FILTER_KEY,k.F); else localStorage.removeItem(FILTER_KEY); _fxOpenActors.clear(); delete window._fx3; renderCalendar();
+          return r})()""")
+        check('보기 필터 접기: 작품 3개 이하 배우도 펼치면 접기 (진행 중 2 + 종료 1)', got == [[2,'+1'],[3,'접기'],[2,'+1']], got)
         # 작품 탭 줄 (11/28): 없으면 줄·칸막이 없음, 들어가면 한 줄, 넘치면 아이콘 아래 둘째 줄
         got = await e2("""(()=>{const keep=localStorage.getItem(APPS_KEY), kv=localStorage.getItem(HIDDEN_KEY);
           const mk=i=>({id:'show_fk'+i,name:'가짜'+i,icon:'',color:'#888',scheduleUrl:'xfk'+i,appUrl:'',kind:'data',recordsKey:'kfk'+i});
