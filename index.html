@@ -233,35 +233,53 @@
     .flt-hit-name { font-weight: 700; flex-shrink: 0; }
     .srch-past-btns { display: flex; gap: 12px; }
     .srch-list-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .mycal-btn { margin-left: auto; color: var(--custom); }
-    .mycal { border: 1px solid var(--border); border-radius: var(--r); padding: 6px 6px 8px; margin: 4px 0 8px; }
-    .mc-hd { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-s); font-weight: 700; padding: 0 2px 2px; }
-    .mc-hd button { background: none; border: none; color: var(--text2); font-size: 15px; padding: 0 10px; cursor: pointer; }
-    .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px 2px; }
-    .mc-grid em { font-style: normal; font-size: var(--fs-c); color: var(--text3); text-align: center; }
-    .mc-day { border: 1.5px solid transparent; border-radius: var(--r-s); background: none; padding: 2px 0; height: 24px;
-      display: flex; align-items: center; justify-content: center; gap: 1px; color: var(--text1); font-size: var(--fs-c); font-family: inherit; cursor: pointer; }
-    .mc-day.off { opacity: .28; }
-    .mc-day.past span { color: var(--text3); }
-    .mc-day.today span { text-decoration: underline; }
+    /* 찾기 카드 작은 달력 (11/29 사용자 안) — 버튼 둘 [달력으로 보기][내 일정과 비교]. 회차 있는 날은 숫자를 작품색 굵게,
+       같은 날 다른 작품은 숫자 어깨에 점, 비교 때만 숫자 아래 내 일정 이모지 줄(높이 고정 — 숫자를 밀지 않는다) */
+    .mc-two { display: flex; gap: 6px; padding: 4px 0 8px; }
+    .mc-tg { flex: 1; min-width: 0; height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg2); color: var(--text2);
+      font-family: inherit; font-size: var(--fs-b); white-space: nowrap; cursor: pointer; }
+    .mc-tg::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--text3); }
+    .mc-tg.on { border-color: var(--custom); color: var(--custom); font-weight: 700; background: var(--custom-bg); }
+    .mc-tg.on::before { background: var(--custom); border-color: var(--custom); }
+    .mycal { border: 1px solid var(--border); border-radius: var(--r); background: var(--bg2); padding: 6px 6px 8px; margin: 0 0 6px; }
+    .mc-hd { display: flex; justify-content: space-between; align-items: center; height: 32px; font-size: var(--fs-b); font-weight: 700; }
+    .mc-hd button { background: none; border: none; color: var(--text2); font-size: 16px; width: 36px; height: 32px; cursor: pointer; }
+    .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    .mc-grid em { font-style: normal; font-size: var(--fs-c); color: var(--text3); text-align: center; height: 18px; }
+    .mc-day { --c: var(--text1); min-width: 0; height: 38px; padding: 9px 0 0; display: flex; flex-direction: column; align-items: center;
+      border: 1.5px solid transparent; border-radius: var(--r-s); background: none; color: var(--text1); font-family: inherit; cursor: pointer; }
+    .mycal.cmp .mc-day { height: 52px; padding-top: 6px; }
+    .mc-n { position: relative; font-size: 14px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .mc-day.on .mc-n { font-weight: 800; color: var(--c); }
+    .mc-day.off .mc-n { color: var(--text3); opacity: .45; }
+    .mc-day.off.sun .mc-n { color: #e06070; } .mc-day.off.sat .mc-n { color: var(--sat); }
+    .mc-day.today .mc-n { text-decoration: underline; }
     .mc-day.sel { border-color: var(--custom); background: var(--custom-bg); }
-    .mc-day.sun span { color: #e06070; } .mc-day.sat span { color: var(--sat); }
-    .mc-day b { font-weight: 400; font-size: 8px; line-height: 1; white-space: nowrap; letter-spacing: -1px; }
-    .mc-day b small { font-size: 7px; color: var(--text3); letter-spacing: 0; }
-    .mc-hint { font-size: var(--fs-c); color: var(--text3); text-align: center; padding: 4px 0 0; }
-    .mc-day-box { border-top: 1px solid var(--border); margin-top: 8px; padding: 8px 2px 0; font-size: var(--fs-s); }
-    .mc-day-hd { font-weight: 700; margin-bottom: 4px; }
-    .mc-sub { color: var(--text3); font-size: var(--fs-c); }
-    .mc-sess.mine .mc-cast { color: var(--text2); }
-    .mc-lbl { color: var(--text3); font-size: var(--fs-c); margin-right: 8px; }
+    .mc-o { position: absolute; right: -7px; top: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--c2); }
+    .mc-o + .mc-o { right: -13px; }
+    .mc-my { display: flex; justify-content: center; align-items: center; height: 18px; margin-top: 2px; white-space: nowrap; }
+    .mc-my i { font-style: normal; font-size: 12px; line-height: 1; width: 15px; text-align: center; }
+    .mc-my.n3 i { font-size: 10.5px; width: 12.5px; }
+    .mc-my small { font-size: 9px; font-weight: 700; color: var(--text3); margin-left: 1px; }
+    .mc-lg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; padding: 6px 4px 0; font-size: var(--fs-c); font-weight: 800; }
+    .mc-lg span { color: var(--c); }
+    body:not(.light) .mc-day.on .mc-n, body:not(.light) .mc-lg span { color: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    body:not(.light) .mc-o { background: color-mix(in srgb, var(--c2) 62%, var(--text1)); }
+    @supports (color: oklch(from red l c h)) {
+      body:not(.light) .mc-day.on .mc-n, body:not(.light) .mc-lg span { color: oklch(from var(--c) max(l, .66) c h); }
+      body:not(.light) .mc-o { background: oklch(from var(--c2) max(l, .66) c h); }
+    }
+    .mc-flt { display: flex; padding: 6px 2px 4px; }
+    .mc-fchip { height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--custom); border-radius: var(--r-pill);
+      background: none; color: var(--custom); font-family: inherit; font-size: var(--fs-s); font-weight: 700; cursor: pointer; }
+    .mc-fchip i { font-style: normal; font-weight: 400; opacity: .7; }
+    .mc-wn { font-weight: 700; color: var(--text1); }
     .mc-none { color: var(--text3); font-size: var(--fs-c); }
-    .mc-sess.faded { opacity: .45; }
     .mc-sess { display: grid; grid-template-columns: 40px 1fr; gap: 1px 8px; padding: 5px 0; border-top: 1px dashed var(--border); cursor: pointer; }
     .mc-time { font-weight: 700; }
     .mc-cast { color: var(--text1); }
     .mc-ev { font-size: var(--fs-c); color: var(--custom); margin-left: 4px; }
-    .mc-go { display: block; margin: 6px 0 0 auto; background: none; border: none; color: var(--custom); font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
-    .srch-row.flash { background: var(--custom-bg); transition: background .3s; }
     .srch-past-n { font-variant-numeric: tabular-nums; opacity: .7; }
     .cf-kind { display: flex; gap: 6px; padding: 0 16px 10px; }
     .cf-kind button { flex: 1; padding: 9px; border-radius: var(--r); border: 1.5px solid var(--border); background: none; color: var(--text2); font-size: var(--fs-b); font-weight: 600; cursor: pointer; }
@@ -5089,13 +5107,20 @@
   let _srchPastOpen = 0;   // 펼친 지난 회차 수 — 누를 때마다 10개씩
   const _srchActors = new Set();   // 공연 자세히에서 좁혀 보는 배우
   function toggleSrchActor(n) { if (_srchActors.has(n)) _srchActors.delete(n); else _srchActors.add(n); renderSearch(); }
-  // ── 찾기 작품 상세의 '내 달력' — 회차를 고를 때 내가 비는 날을 본다 ──
-  // 칸 = 내 일정(예매·관람 기록은 작품 아이콘, + 내 일정은 📌). 이 작품 회차가 없는 날(배우 필터를 걸면 그 배우 회차가 없는 날)은 흐리게.
-  // 날짜를 누르면 달력 아래에 그날 정리 — 내 일정, 이 작품 회차(캐스팅·이벤트), 목록에서 보기
-  const MYCAL_KEY = HUB_NS + 'mycal_open';
+  // ── 찾기 카드(작품·배우)의 작은 달력 — 회차를 고를 때 내가 비는 날을 본다 (11/29 사용자 안) ──
+  // 버튼 둘: [달력으로 보기] 걸러진 회차가 있는 날 숫자를 작품색 굵게 / [내 일정과 비교] 숫자 아래 내 일정 이모지.
+  // 비교를 켜면 달력도 켜지고, 비교를 끄면 달력만 남고, 달력을 끄면 둘 다 꺼진다.
+  // 날짜를 누르면 목록 위에 날짜 알약이 생기고 아래 목록이 그날로 걸러진다(비교 중엔 그날 내 일정도 시각 순으로 섞어서)
+  const MYCAL_KEY = HUB_NS + 'mycal_open';   // '' | 'cal' | 'cmp' — 예전 '1'(비교 펼침)은 'cmp'
   let _myCalYM = null, _myCalSel = null;   // 보고 있는 달 'YYYY-MM', 고른 날 — 작품을 바꾸면 비운다
-  function toggleMyCal() {
-    try { localStorage.setItem(MYCAL_KEY, localStorage.getItem(MYCAL_KEY) ? '' : '1'); } catch (e) {}
+  function myCalMode() {
+    try { const v = localStorage.getItem(MYCAL_KEY) || ''; return v === '1' ? 'cmp' : v === 'cal' || v === 'cmp' ? v : ''; } catch (e) { return ''; }
+  }
+  function toggleMyCal(which) {
+    const m = myCalMode();
+    const next = which === 'cmp' ? (m === 'cmp' ? 'cal' : 'cmp') : (m ? '' : 'cal');
+    if (!next) _myCalSel = null;
+    try { localStorage.setItem(MYCAL_KEY, next); } catch (e) {}
     renderSearch();
   }
   function myCalMove(d) {
@@ -5103,7 +5128,7 @@
     _myCalYM = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; renderSearch();
   }
   function myCalPick(ds) { _myCalSel = _myCalSel === ds ? null : ds; renderSearch(); }
-  // 이벤트 줄임말 — 내 달력 그날 정리에서만 쓴다(다른 곳은 원래 이름). 사용자와 정한 규칙 2026-11-11
+  // 이벤트 줄임말 — 찾기 날짜 결과 줄에서만 쓴다(다른 곳은 원래 이름). 사용자와 정한 규칙 2026-11-11
   const EV_SHORT = [
     [/스페셜\s*커튼콜/g, '스콜'], [/커튼콜\s*(촬영\s*)?(위크|데이|WEEK)/g, '컷콜'],
     [/럭키\s*드로우/g, '럭드'], [/(재관람\s*카드\s*)?(스페셜\s*)?더블\s*적립/g, '덥적'], [/(재관람\s*카드\s*)?트리플\s*적립/g, '트적'],
@@ -5118,80 +5143,52 @@
     t = t.replace(/(^|\s)(증정|위크|WEEK|데이|DAY|이벤트|수령)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     return t || name;
   }
-  // 그날 내 일정 — { icon, name, time, cast, ev }
+  // 그날 내 일정 — { icon, name, time, appId, showId, rec, rs(그 회차 내 표들) } / 내 일정은 { icon, name, time, customId }
   // ctx: 달력 한 장을 그릴 때 작품·기록·내 일정을 한 번만 읽어 넘긴다
   function myDayItems(ds, ctx) {
     const c = ctx || myDayCtx(), works = c.works;
+    const live = (c.att[ds] || []).filter(r => !r.transferred);
+    const key = r => r.appId + '|' + (r.time || '') + '|' + (r.showId || '');
     const seen = new Set();   // 같은 회차 여러 장은 한 번만
-    return (c.att[ds] || []).filter(r => !r.transferred).filter(r => {
-      const k = r.appId + '|' + (r.time || '') + '|' + (r.showId || '');
-      return !seen.has(k) && seen.add(k);
-    }).map(r => {
+    return live.filter(r => !seen.has(key(r)) && seen.add(key(r))).map(r => {
       const w = works.find(x => x.id === r.appId) || {};
-      const s = w.id ? rowsOf(w).find(x => x.date === ds && (x.time || '') === (r.time || '') && (!r.showId || x._showId === r.showId)) : null;
-      return { icon: w.icon || '🎭', name: w.name || '', time: r.time || '', appId: r.appId, showId: r.showId || '',
-        cast: s ? getActorFields(s).map(k => s[k]).filter(Boolean).map(bareName).join(' · ') : '',
-        ev: w.id ? eventsOf(w).filter(e => e.name && evAt(e, ds, r.time)).map(e => evShort(e.name)) : [] };
-    }).concat(customOn(c.custom, ds).map(e => ({ icon: customIcon(e), name: e.name || '', time: e.time || '', cast: '', ev: [], customId: e.id })))
+      return { icon: w.icon || '🎭', name: w.name || '', time: r.time || '', appId: r.appId, showId: r.showId || '', rec: r, rs: live.filter(x => key(x) === key(r)) };
+    }).concat(customOn(c.custom, ds).map(e => ({ icon: customIcon(e), name: e.name || '', time: e.time || '', customId: e.id })))
       .sort((a, b) => a.time.localeCompare(b.time));
   }
   function myDayCtx() { return { works: catalog('all').works, att: getAttended(), custom: getCustom() }; }
-  // t = { title, pairs: [{w,s}] 전체 회차, shown: [{w,s}] 걸러 보이는 회차 } — 작품 하나, 또는 배우 한 명(여러 작품, 11/28)
-  let _myCalT = null;
-  function myCalBox(t) {
-    _myCalT = t;
-    const shown = t.shown.map(x => x.s);
-    const open = (() => { try { return !!localStorage.getItem(MYCAL_KEY); } catch (e) { return false; } })();
-    const btn = `<button class="srch-back mycal-btn" onclick="toggleMyCal()">📅 내 일정과 비교 ${open ? '▴' : '▾'}</button>`;
-    if (!open) return { btn, box: '' };
-    const _ctx = myDayCtx();
-    const days = new Set(shown.map(r => r.date));
-    if (!_myCalYM) { const nx = shown.map(r => r.date).filter(d => d >= todayStr).sort()[0]; _myCalYM = (nx || todayStr).slice(0, 7); }
+  // shown = 걸러 보이는 회차 [{w,s}] — 작품 하나(배우 칩 필터 기준), 또는 배우 한 명(여러 작품, 11/28)
+  // 돌려주는 것: btns(버튼 둘), box(달력), mode, sel(고른 날 — 아래 목록을 그날로 거른다)
+  let _myCalT = null;   // 마지막으로 그린 달력의 회차 — 검사에서 읽는다
+  function myCalBox(shown) {
+    _myCalT = { shown };
+    const mode = myCalMode(), cmp = mode === 'cmp';
+    const btns = `<div class="mc-two"><button class="mc-tg${mode ? ' on' : ''}" onclick="toggleMyCal('cal')">달력으로 보기</button><button class="mc-tg${cmp ? ' on' : ''}" onclick="toggleMyCal('cmp')">내 일정과 비교</button></div>`;
+    if (!mode) return { btns, box: '', mode, sel: null };
+    // 날 → 그날 회차 작품들(시각 순, 한 번씩). 숫자는 첫 작품색, 다른 작품은 숫자 어깨 점(2개까지)
+    const byDay = {}, byDate = [...shown].sort((a, b) => (a.s.date + (a.s.time || '')).localeCompare(b.s.date + (b.s.time || '')));
+    byDate.forEach(({ w, s }) => { const a = byDay[s.date] = byDay[s.date] || []; if (!a.some(x => x.id === w.id)) a.push(w); });
+    const col = w => w.color || '#888';
+    if (!_myCalYM) { const nx = byDate.map(x => x.s.date).find(d => d >= todayStr); _myCalYM = (nx || todayStr).slice(0, 7); }
     const [y, m] = _myCalYM.split('-').map(Number);
     const first = new Date(y, m - 1, 1), lead = leadOf(first), last = new Date(y, m, 0).getDate();
+    const ctx = cmp ? myDayCtx() : null;
     let cells = '<i></i>'.repeat(lead);
     for (let d = 1; d <= last; d++) {
-      const ds = `${_myCalYM}-${String(d).padStart(2, '0')}`, dow = new Date(y, m - 1, d).getDay();
-      const mine = myDayItems(ds, _ctx), icons = mine.slice(0, 2).map(x => x.icon).join('') + (mine.length > 2 ? `<small>+${mine.length - 2}</small>` : '');
-      cells += `<button class="mc-day${days.has(ds) ? '' : ' off'}${ds < todayStr ? ' past' : ''}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}"
-        onclick="myCalPick('${ds}')"><span>${d}</span><b>${icons}</b></button>`;
+      const ds = `${_myCalYM}-${String(d).padStart(2, '0')}`, dow = new Date(y, m - 1, d).getDay(), ws = byDay[ds] || [];
+      // 비교: 내 일정 이모지 — 1~2개 그대로, 3개는 작게, 4개부터 앞 2개 + '+N'
+      const mine = cmp ? myDayItems(ds, ctx) : [];
+      const my = mine.length ? `<span class="mc-my${mine.length >= 3 ? ' n3' : ''}">${(mine.length > 3 ? mine.slice(0, 2) : mine).map(x => `<i>${x.icon}</i>`).join('')}${mine.length > 3 ? `<small>+${mine.length - 2}</small>` : ''}</span>` : '';
+      cells += `<button class="mc-day${ws.length ? ' on' : ' off'}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}" data-ds="${ds}"${ws.length ? ` style="--c:${col(ws[0])}"` : ''}
+        onclick="myCalPick('${ds}')"><span class="mc-n">${d}${ws.slice(1, 3).map(w => `<i class="mc-o" style="--c2:${col(w)}"></i>`).join('')}</span>${my}</button>`;
     }
-    return { btn, box: `<div class="mycal">
+    // 범례 — 출연작이 둘 이상일 때만, 처음 나오는 순
+    const lw = []; byDate.forEach(({ w }) => { if (!lw.some(x => x.id === w.id)) lw.push(w); });
+    return { btns, mode, sel: _myCalSel, box: `<div class="mycal${cmp ? ' cmp' : ''}">
       <div class="mc-hd"><button onclick="myCalMove(-1)">‹</button><span>${y}년 ${m}월</span><button onclick="myCalMove(1)">›</button></div>
       <div class="mc-grid">${dowOrder().map(i => `<em>${DOW[i]}</em>`).join('')}${cells}</div>
-      ${_myCalSel && _myCalSel.startsWith(_myCalYM) ? myCalDay(t, _myCalSel) : `<div class="mc-hint">날짜를 누르면 그날 내 일정과 ${escHtml(t.title)} 회차가 보여요</div>`}
+      ${lw.length > 1 ? `<div class="mc-lg">${lw.map(w => `<span style="--c:${col(w)}">${escHtml(w.name || '')}</span>`).join('')}</div>` : ''}
     </div>` };
-  }
-  function myCalDay(t, ds) {
-    const d = new Date(ds + 'T00:00:00'), mine = myDayItems(ds), multi = new Set(t.pairs.map(x => x.w.id)).size > 1;
-    // 배우 필터에 안 맞는 회차도 연하게 같이 — '숨긴 회차 n개'만 쓰면 무슨 회차인지 몰랐다 (11/25)
-    const sess = t.pairs.filter(x => x.s.date === ds).sort((a, b) => (a.s.time || '').localeCompare(b.s.time || ''));
-    return `<div class="mc-day-box">
-      <div class="mc-day-hd">${evMd(ds)}(${DOW[d.getDay()]})</div>
-      <div class="mc-lbl">내 일정</div>
-      ${mine.length ? mine.map(x => `<div class="mc-sess mine" onclick="${x.customId !== undefined ? `openCustomForm('${ds}',${x.customId})` : `openEvSess('${x.appId}','${ds}','${x.time}','${x.showId}',-1)`}">
-          <span class="mc-time">${x.time}</span>
-          <span class="mc-cast">${x.icon} ${escHtml(x.name)}${x.cast ? ` <span class="mc-sub">${x.cast}</span>` : ''}${x.ev.length ? ` <span class="mc-ev">${x.ev.join(' · ')}</span>` : ''}</span>
-        </div>`).join('') : '<div class="mc-none">없음</div>'}
-      <div class="mc-lbl" style="margin-top:6px">${t.icon ? t.icon + ' ' : ''}${escHtml(t.title)}</div>
-      ${sess.map(({ w, s }) => {
-        const ev = eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => evShort(e.name));
-        return `<div class="mc-sess${t.shown.some(x => x.s === s) ? '' : ' faded'}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
-          <span class="mc-time">${s.time || ''}</span>
-          <span class="mc-cast">${multi ? `${w.icon || ''} <b>${escHtml(w.name)}</b> ` : ''}${castHtml(w, s)}${ev.length ? ` <span class="mc-ev">${ev.join(' · ')}</span>` : ''}</span>
-        </div>`;
-      }).join('') || '<div class="mc-none">회차 없음</div>'}
-      ${sess.some(x => t.shown.some(y => y.s === x.s)) ? `<button class="mc-go" onclick="myCalJump('${ds}')">목록에서 보기 ›</button>` : ''}
-    </div>`;
-  }
-  // 날짜를 누르면 아래 회차 목록에서 그날로 — 지난 날이면 접힌 지난 회차를 그만큼 펼친다
-  function myCalJump(ds) {
-    if (ds < todayStr) {
-      _srchPastOpen = Math.max(_srchPastOpen, ((_myCalT && _myCalT.shown) || []).filter(x => x.s.date >= ds && x.s.date < todayStr).length);
-      renderSearch();
-    }
-    const el = document.querySelector(`.srch-row[data-ds="${ds}"]`);
-    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }
   }
   function pickSearch(type, key) {
     _srchSel = { type, key }; _srchPastOpen = 0; _srchActors.clear(); _myCalYM = null; _myCalSel = null;
@@ -5581,7 +5578,7 @@
         ${links ? `<div class="srch-links">${links}</div>` : ''}
         ${castChips(rows, { roles: info.roles || ai.roles })}
         ${(() => { const shown = rows.filter(castPick(rows, { roles: info.roles || ai.roles }));
-          return sessList(shown.map(s => ({ w, s })), false, myCalBox({ title: w.fullName || w.name, icon: w.icon, pairs: rows.map(s => ({ w, s })), shown: shown.map(s => ({ w, s })) })); })()}
+          return sessList(shown.map(s => ({ w, s })), false, myCalBox(shown.map(s => ({ w, s })))); })()}
       </div>`;
     };
     // 고른 배우로 회차 거르기 — 같은 배역끼리는 '또는', 다른 배역끼리는 '그리고'.
@@ -5615,7 +5612,8 @@
         </div>`).join('')}</div>`;
     };
     // 회차 목록 — 달력에 넣지 않아도 본다. 지난 회차는 접어 둔다. withIcon: 여러 작품이 섞이면 작품 아이콘을 붙인다
-    // cal: 작품 상세의 '내 일정과 비교' — 목록 머리줄 오른쪽 버튼 + 펼친 달력
+    // cal: myCalBox — '지난 회차' 줄 아래 버튼 둘 + 작은 달력. 날짜를 골랐으면 목록 위 알약 + 그날 회차만(지난 날도),
+    //      비교 중엔 그날 내 일정(이 목록에 없는 기록·내 일정)을 시각 순으로 섞는다
     const sessList = (items, withIcon, cal) => {
       if (!items.length) return '';
       const att = getAttended();
@@ -5625,26 +5623,48 @@
       const nPast = Math.min(_srchPastOpen, past.length), more = past.length - nPast;
       const show = past.slice(past.length - nPast).concat(sorted.filter(x => x.s.date >= todayStr));
       const evOn = (w, ds, time) => eventsOf(w).filter(e => evAt(e, ds, time)).map(e => e.name);
-      return `<div class="srch-sess">
-        ${past.length || cal ? `<div class="srch-list-hd">${past.length ? `<div class="srch-past-btns">${more ? `<button class="srch-back" onclick="_srchPastOpen+=10;renderSearch()">${nPast ? `지난 회차 ${more}개 더 보기 <span class="srch-past-n">(${Math.min(10, more)}개)</span> ▾` : `지난 회차 ${past.length}개 ▾`}</button>` : ''}${nPast ? `<button class="srch-back" onclick="_srchPastOpen=0;renderSearch()">접기 ▴</button>` : ''}</div>` : ''}${cal ? cal.btn : ''}</div>${cal ? cal.box : ''}` : ''}
-        ${show.map(({ w, s }) => {
-          // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
-          const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s)), r = rs.find(x => !x.transferred) || rs[0];
-          const mark = !rs.length ? '' : rs.some(x => !x.transferred) ? escHtml(sessMarkText(rs, s.date < todayStr)) : '↪ 양도';
-          const ev = evOn(w, s.date, s.time);
-          const dow = new Date(s.date + 'T00:00:00').getDay();
-          return `<div class="srch-row" data-ds="${s.date}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
+      const sel = cal && cal.sel, mix = !!sel && cal.mode === 'cmp', icon = withIcon || mix;
+      const row = ({ w, s }, short) => {
+        // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
+        const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s)), r = rs.find(x => !x.transferred) || rs[0];
+        const mark = !rs.length ? '' : rs.some(x => !x.transferred) ? escHtml(sessMarkText(rs, s.date < todayStr)) : '↪ 양도';
+        const ev = evOn(w, s.date, s.time);
+        const dow = new Date(s.date + 'T00:00:00').getDay();
+        return `<div class="srch-row" data-ds="${s.date}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
             <div class="srch-when">
-              <span class="srch-time${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}">${when(s)}</span>
+              <span class="srch-time${short ? '' : dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}">${short ? s.time || '' : when(s)}</span>
               ${mark ? `<span class="srch-mark${r && r.transferred ? ' tr' : ''}">${mark}</span>` : ''}
             </div>
-            ${withIcon ? `<span class="srch-icon" title="${w.name}">${w.icon || '•'}</span>` : ''}
+            ${icon ? `<span class="srch-icon" title="${w.name}">${w.icon || '•'}</span>` : ''}
             <div class="srch-body">
               <div class="srch-sub">${castHtml(w, s)}</div>
               ${ev.length ? `<div class="srch-evs">${ev.map((x, i) => `<span class="srch-tag ev" onclick="event.stopPropagation();openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',${i})">${x}</span>`).join('')}</div>` : ''}
             </div>
           </div>`;
-        }).join('')}
+      };
+      // 내 일정 줄 — 기록은 그 회차 창, 내 일정은 고치기 창
+      const mineRow = (x, ds) => {
+        const mark = x.rs ? escHtml(sessMarkText(x.rs, ds < todayStr)) : '';
+        return `<div class="srch-row mine" data-ds="${ds}" onclick="${x.customId !== undefined ? `openCustomForm('${ds}',${x.customId})` : `openEvSess('${x.appId}','${ds}','${x.time}','${x.showId}',-1)`}">
+            <div class="srch-when"><span class="srch-time">${x.time}</span>${mark ? `<span class="srch-mark">${mark}</span>` : ''}</div>
+            <span class="srch-icon">${x.icon}</span>
+            <div class="srch-body"><div class="srch-sub"><span class="mc-wn">${escHtml(x.name)}</span></div></div>
+          </div>`;
+      };
+      let body;
+      if (sel) {
+        const day = sorted.filter(x => x.s.date === sel);
+        const mine = mix ? myDayItems(sel).filter(x => x.customId !== undefined || !day.some(({ w, s }) => recHit(x.rec, w.id, s))) : [];
+        const list = day.map(x => ({ t: x.s.time || '', h: row(x, true) })).concat(mine.map(x => ({ t: x.time, h: mineRow(x, sel) })))
+          .sort((a, b) => a.t.localeCompare(b.t));
+        const d = new Date(sel + 'T00:00:00');
+        body = `<div class="mc-flt"><button class="mc-fchip" onclick="myCalPick(null)">${sel.slice(5).replace('-', '/')}(${DOW[d.getDay()]}) <i>✕</i></button></div>` +
+          (list.map(x => x.h).join('') || `<div class="mc-none">${mix ? '이날은 회차도 내 일정도 없어요' : '이날은 회차가 없어요'}</div>`);
+      } else body = show.map(x => row(x, false)).join('');
+      return `<div class="srch-sess">
+        ${past.length ? `<div class="srch-list-hd"><div class="srch-past-btns">${more ? `<button class="srch-back" onclick="_srchPastOpen+=10;renderSearch()">${nPast ? `지난 회차 ${more}개 더 보기 <span class="srch-past-n">(${Math.min(10, more)}개)</span> ▾` : `지난 회차 ${past.length}개 ▾`}</button>` : ''}${nPast ? `<button class="srch-back" onclick="_srchPastOpen=0;renderSearch()">접기 ▴</button>` : ''}</div></div>` : ''}
+        ${cal ? cal.btns + cal.box : ''}
+        ${body}
       </div>`;
     };
     // 배우 한 명 — 나오는 작품(아이콘)과 회차를 공연과 같은 목록으로
@@ -5656,7 +5676,7 @@
           <span class="srch-sub">${inWorks.map(w => `${w.icon || ''}${w.name}`).join(' · ')}</span>
           <span class="srch-hd-right"><button class="srch-heart${on ? ' on' : ''}" title="${on ? '필터에서 빼기' : '필터에 넣기'}"
             onclick="toggleActorHeart('${n.replace(/'/g, "\\'")}')">${on ? '♥' : '♡'}</button></span></div>
-        ${sessList(items, true, myCalBox({ title: bareName(n), pairs: items, shown: items })) || '<div class="srch-sub">앞으로 회차 없음</div>'}
+        ${sessList(items, true, myCalBox(items)) || '<div class="srch-sub">앞으로 회차 없음</div>'}
       </div>`;
     };
     const esc = jsq;
