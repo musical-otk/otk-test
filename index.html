@@ -674,7 +674,7 @@
     .session-row.ds-none .ds-ic { opacity: .55; }
     .ds-info { font-size: var(--fs-c); color: var(--text3); margin-top: 2px; }
     /* 표 줄 — 상태 | 좌석 | 양도가 | 정보 복사. 표마다 subgrid 로 칸을 맞추고 줄 전체를 누르면 그 표 수정 */
-    .tk-list { margin-top: 4px; display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 10px; align-items: center; }
+    .tk-list { margin-top: 4px; display: grid; grid-template-columns: auto auto 1fr auto auto; column-gap: 10px; align-items: center; }
     .tk-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
     .tk-row > span, .tk-row > button { min-height: 38px; display: flex; align-items: center; }
     .tk-row.tap { cursor: pointer; }
@@ -691,6 +691,7 @@
     .tk-price { font-size: var(--fs-s); color: var(--text2); white-space: nowrap; }
     .tk-copy { height: 36px; padding: 0 0 0 8px; background: none; border: none; font-family: inherit; cursor: pointer;
                font-size: var(--fs-s); font-weight: 500; color: var(--text3); white-space: nowrap; justify-content: flex-end; }
+    .tk-edit { font-size: var(--fs-c); font-weight: 400; color: var(--text3); white-space: nowrap; justify-content: flex-end; }
     .tk-memo { grid-column: 1 / -1; font-size: var(--fs-s); color: var(--text3); line-height: 1.45; margin: -5px 0 6px 14px;
                overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
     /* 회차 메모 줄 — 있을 때만, 누르면 메모 창 */
@@ -3861,9 +3862,11 @@
   // 시안 B (11/29): 상태 | 좌석 | 양도가 | 정보 복사, 표 메모는 그 아래 두 줄까지. 복사는 앞으로의 예매·미정·양도 예정만
   const tkStOf = (r, past) => r.transferred ? ['sold', '양도 완료'] : r.tentative ? ['tent', '미정'] : past ? ['seen', '관람']
     : r.selling ? ['sell', '양도 예정'] : ['book', '예매'];
-  const tkLine = (st, lbl, seat, price, copy, memo, open) =>
+  // 누를 수 있는 표 줄은 끝에 회색 '수정 ›' (11/29 사용자 지적 — 누를 수 있는 줄인지 몰랐다). 내 일정은 첫 줄 '수정'이 있어 mark=false
+  const tkLine = (st, lbl, seat, price, copy, memo, open, mark = !!open) =>
     `<div class="tk-row${st === 'sold' ? ' sold' : ''}${open ? ' tap' : ''}"${open ? ` onclick="${open}"` : ''}>` +
     `<span class="tk-st st-${st}"><i></i>${lbl}</span><span class="tk-seat">${seat}</span><span class="tk-price">${price}</span>${copy || '<span></span>'}` +
+    `${mark ? '<span class="tk-edit">수정 ›</span>' : '<span></span>'}` +
     `${memo ? `<div class="tk-memo">${escHtml(memo)}</div>` : ''}</div>`;
   function tkRowsHtml(app, ds, time, showId, recs, noCopy) {
     const past = ds < todayStr, ed = hubEditable(app), jump = !ed && canJump(app);
@@ -3996,7 +3999,7 @@
         ${e.cast ? `<div class="session-cast">${escHtml(e.cast.split(/\s*[,·]\s*/).join(' · '))}</div>` : ''}
         ${info ? `<div class="ds-info cu-info">${escHtml(info)}</div>` : ''}
         ${comment}
-        <div class="tk-list">${tkLine(st, lbl, fmtSeat(e), '', '', '', edit)}</div>
+        <div class="tk-list">${tkLine(st, lbl, fmtSeat(e), '', '', '', edit, false)}</div>
         ${photosRow}
         ${move}
       </div>`;

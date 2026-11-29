@@ -941,6 +941,17 @@ async def daysheet1129(b):
       return [m.map(x=>x?x.textContent:null), h>lh*1.5&&h<=lh*2.2, memR.top>seatR.top+seatR.height/2, ed]}""")
     check('시안B 표 메모: 좌석 줄 아래 두 줄까지(전체 글), 없으면 줄 없음, 표 줄 누르면 그 표 수정',
           got == [[LONG, '교환용', None], True, True, 'h2'], got)
+    # 11/29 사용자 지적: 표 줄을 누를 수 있다는 표시 — 줄 오른쪽 끝 회색 '수정 ›'(정보 복사 뒤), 내 일정 표 줄엔 없음(첫 줄 '수정')
+    got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
+      const day=async ds=>{await openDay(ds);const rows=[...document.querySelectorAll('#sheet-content .session-row')];
+        const by=t=>rows.find(r=>r.querySelector('.session-time')?.textContent.trim()===t);
+        const ed=r=>r?[...r.querySelectorAll('.tk-row')].map(k=>{const e=k.querySelector('.tk-edit');if(!e)return null;
+          const c=getComputedStyle(e), cp=k.querySelector('.tk-copy');return [e.textContent.trim(), parseInt(c.fontWeight)<600, !cp||cp.getBoundingClientRect().right<=e.getBoundingClientRect().left+0.5]}):'no row';
+        return [ed(by('19:00')), ed(by('20:00'))]};
+      const a=await day('2026-12-26');todayStr='2026-12-30';const p=await day('2026-12-26');todayStr='2026-12-01';closeOverlays();return [a,p]}""")
+    check("표 줄 오른쪽 '수정 ›'(정보 복사 뒤·굵게 아님), 내 일정 표 줄엔 없음 (앞으로·지난 날)",
+          got == [[[['수정 ›', True, True], ['수정 ›', True, True]], [None]],
+                  [[['수정 ›', True, True], ['수정 ›', True, True]], [None]]], got)
     # 굵게 = 관심 배우 중 필터에서 켜 둔 배우, 첫공·막공은 이름 뒤 작은 글자 (castHtml 쓰는 모든 곳)
     got = await e5s("""async()=>{const mk=(d,t,a,b)=>({date:d,time:t,r1:a,r2:b});
       const rows=[mk('2026-12-01','20:00','가','나'),mk('2026-12-02','20:00','다','나'),mk('2026-12-03','20:00','가','다'),mk('2026-12-04','20:00','가','나')];
