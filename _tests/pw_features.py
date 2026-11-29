@@ -91,7 +91,7 @@ async def main():
         await ev("""(()=>{const g=getAttended;window._g=g;const s=rowsOf(catalog('all').works.find(w=>w.id==='show_socrates2026')).find(r=>r.date>=todayStr);
           window._ds=s.date;getAttended=()=>{const a={...g()};a[s.date]=[{appId:'show_turing2026',date:s.date,time:'20:00'}];return a;}})()""")
         await ev("pickSearch('work','show_socrates2026')"); await pg.wait_for_timeout(300)
-        check('내 달력: 처음엔 꺼짐, 지난 회차 줄 아래 버튼 둘', await ev("!document.querySelector('.mycal') && document.querySelectorAll('.mc-two .mc-tg').length===2 && !document.querySelector('.mc-tg.on')"))
+        check('내 달력: 처음엔 꺼짐, 지난 회차 줄 안 버튼 둘', await ev("!document.querySelector('.mycal') && document.querySelectorAll('.mc-two .mc-tg').length===2 && !document.querySelector('.mc-tg.on')"))
         await pg.click('.mc-tg >> nth=1'); await pg.wait_for_timeout(300)
         check('내 달력: 회차 없는 날은 흐리게, 회차 날은 굵게', await ev("document.querySelectorAll('.mycal .mc-day.off').length>0 && document.querySelectorAll('.mycal .mc-day.on').length>0"))
         check('내 달력: 내 일정 있는 날에 작품 아이콘', await ev("[...document.querySelectorAll('.mycal .mc-day .mc-my')].some(b=>b.textContent.trim())"))
@@ -1137,6 +1137,23 @@ async def mcal1129(b):
         [2, [False, False], False, False], [2, [True, False], True, False], [2, [True, True], True, True],
         [2, [True, False], True, False], [2, [False, False], False, False], [2, [True, True], True, True]], st)
     await click(1)   # → 달력만
+    # 11/29 디자이너 안 A + 크기 줄이기: 버튼은 '지난 회차' 줄 안 글자 버튼, 칸 30px(비교 42px), 달력 상자가 작아짐(390에서 ~219 / ~279)
+    sz = """(()=>{const hd=document.querySelector('.srch-sess .srch-list-hd'), two=document.querySelector('.mc-two'), box=document.querySelector('.mycal'), d=document.querySelector('.mycal .mc-day');
+      const rows=Math.ceil(document.querySelectorAll('.mycal .mc-grid > *:not(em)').length/7);
+      return [!!hd && !!two && hd.contains(two), two ? two.querySelectorAll('.mc-tg').length : 0, d ? Math.round(d.getBoundingClientRect().height) : null,
+        box ? Math.round(box.getBoundingClientRect().height) : null, rows]})()"""
+    a = await e7s(sz); await click(1); c = await e7s(sz); await click(1)   # 비교 켬 → 재고 → 달력만
+    ok = (isinstance(a, list) and isinstance(c, list) and a[:3] == [True, 2, 30] and c[:3] == [True, 2, 42]
+          and a[3] <= 70 + a[4] * 32 and c[3] <= 70 + c[4] * 44)
+    check('작은 달력: 버튼 둘이 지난 회차 줄 안, 칸 30px(비교 42px), 상자 작아짐(달력 ≤70+줄×32·비교 ≤70+줄×44)', ok, [a, c])
+    # 360px: 가로 넘침 없음(달력·비교 둘 다), 버튼 줄이 넘치면 다음 줄 오른쪽
+    await pg7.set_viewport_size({'width': 360, 'height': 800}); await pg7.wait_for_timeout(200)
+    ov = """(()=>{const r=document.getElementById('srch-results'), two=document.querySelector('.mc-two'), hd=two&&two.closest('.srch-list-hd');
+      const t=two&&two.getBoundingClientRect(), h=hd&&hd.getBoundingClientRect();
+      return [document.documentElement.scrollWidth<=360, document.body.scrollWidth<=360, r.scrollWidth<=r.clientWidth, !!t && t.right<=h.right+0.5 && t.left>=h.left-0.5 && t.right<=360]})()"""
+    o1 = await e7s(ov); await click(1); o2 = await e7s(ov); await click(1)
+    check('작은 달력: 360px 가로 넘침 없음(달력·비교), 버튼은 줄 안', o1 == [True, True, True, True] and o2 == [True, True, True, True], [o1, o2])
+    await pg7.set_viewport_size({'width': 390, 'height': 844}); await pg7.wait_for_timeout(200)
     # 라이트 = 작품색 그대로, 다크 = oklch(from c max(l,.66) c h)
     got = await e7s("""(()=>{const T=_myCalT; if(!T) return 'no _myCalT'; const out=[];
       for(const light of [true,false]){ document.body.classList.toggle('light', light);
@@ -1155,6 +1172,16 @@ async def mcal1129(b):
     await e7s(f"pickSearch('actor', {json.dumps(one)})")
     lg1 = await e7s("!!document.querySelector('.mycal') && !document.querySelector('.mycal .mc-lg')")
     check('작은 달력: 두 작품 배우는 범례, 한 작품 배우는 없음, 안내 문장 없음', isinstance(lg, list) and lg[0] >= 2 and lg[1] and lg1 is True, [lg, lg1])
+    # 작품 카드도 버튼이 '지난 회차' 줄 안 — 지난 회차가 없는 작품이어도 그 줄을 그린다
+    wk = await e7s("""(()=>{const ws=catalog('all').works.filter(w=>rowsOf(w).some(s=>s.date>=todayStr));
+      const np=ws.find(w=>!rowsOf(w).some(s=>s.date<todayStr)), wp=ws.find(w=>rowsOf(w).some(s=>s.date<todayStr)); return [np&&np.id, wp&&wp.id]})()""")
+    wres = []
+    for wid in (wk if isinstance(wk, list) else []):
+        if not wid: wres.append(None); continue
+        await e7s(f"pickSearch('work', {json.dumps(wid)})")
+        wres.append(await e7s("""(()=>{const hd=document.querySelector('.srch-sess .srch-list-hd'), two=document.querySelector('.mc-two');
+          return [!!hd && !!two && hd.contains(two), !!document.querySelector('.mycal'), Math.round(document.querySelector('.mycal .mc-day')?.getBoundingClientRect().height||0)]})()"""))
+    check('작은 달력: 작품 카드도 버튼이 지난 회차 줄 안(지난 회차 없는 작품 포함), 칸 30px', all(x is None or x == [True, True, 30] for x in wres) and any(x for x in wres), [wk, wres])
     # 비교 — 내 기록·내 일정 꾸며 넣기: 회차 있는 날 A(배우 회차 예매 1 + 다른 작품 1 + 내 일정 1), 날 B(기록 4개)
     await e7s(f"pickSearch('actor', {json.dumps(multi)})")
     got = await e7s("""(()=>{const T=_myCalT, ym=_myCalYM; const days=[...new Set(T.shown.map(x=>x.s.date).filter(d=>d.startsWith(ym)&&d>=todayStr))].sort();
@@ -1174,7 +1201,7 @@ async def mcal1129(b):
       const my=a&&a.querySelector('.mc-my'), myb=b&&b.querySelector('.mc-my');
       return [!!my && my.querySelectorAll('i').length, !!my && my.classList.contains('n3'), !!myb && myb.querySelectorAll('i').length, myb && (myb.querySelector('small')||{}).textContent,
         a && plain ? Math.abs(top(a)-top(plain))<0.5 : 'no cell', a && b ? Math.abs(top(a)-top(b))<0.5 : 'no cell', getComputedStyle(a.querySelector('.mc-my')).height]})()""")
-    check('작은 달력: 비교 = 내 일정 이모지 줄(3개 작게·4개+면 2개 +N), 숫자 위치 안 바뀜', got2 == [3, True, 2, '+2', True, True, '18px'], [got, got2, pre])
+    check('작은 달력: 비교 = 내 일정 이모지 줄(3개 작게·4개+면 2개 +N), 숫자 위치 안 바뀜', got2 == [3, True, 2, '+2', True, True, '16px'], [got, got2, pre])
     # 날짜 고르기 — 알약 + 그날 목록(비교 중엔 내 일정과 시각 순 한 목록)
     got3 = await e7s("""(()=>{const c=document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`); c.click();
       const chip=document.querySelector('.mc-fchip'), sel=document.querySelector('.mycal .mc-day.sel');
