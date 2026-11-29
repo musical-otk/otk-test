@@ -6,6 +6,7 @@ from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 CSV = os.path.join(HERE, 'import_sample.csv')
+BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 def check(n, ok, info=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (f'  [{info}]' if info else ''))
@@ -19,7 +20,7 @@ async def main():
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         ev = pg.evaluate
-        await pg.goto('http://127.0.0.1:8765/otk-test/'); await pg.wait_for_timeout(1000)
+        await pg.goto(BASE); await pg.wait_for_timeout(1000)
         await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(4000)
         await ev("openSettings()"); await pg.wait_for_timeout(300)
         await pg.set_input_files('#import-file', CSV); await pg.wait_for_timeout(6000)

@@ -1,6 +1,6 @@
 import sys, os, asyncio, json
 from playwright.async_api import async_playwright
-BASE = 'http://127.0.0.1:8765/otk-test/'
+BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 
 
