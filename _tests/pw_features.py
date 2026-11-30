@@ -654,6 +654,7 @@ async def main():
         await mcal1130(b)
         await mcalDedup1130(b)
         await mcalShade1130(b)
+        await sheetrec1130(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -1438,6 +1439,75 @@ async def mcalShade1130(b):
     await pg.set_viewport_size({'width': 390, 'height': 844})
     await es("getAttended=_gS; getCustom=_cS; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (그날 상자 B·음영 11/30)', not errs, '; '.join(errs)[:200])
+    await pg.close()
+
+
+# 11/30 회차 상세 창 '내 기록' 표 줄 — 표가 있으면 캐스팅 아래·이벤트 위에 날짜 창과 같은 표 줄(좌석·상태·표 메모, 한 장에 한 줄),
+# 줄을 누르면 그 표 수정 창, 아래 버튼은 '수정'(첫 장). 표가 없으면 '예매 기록' / 지난 회차 '관람 기록'. 작품 카드·배우 카드 둘 다
+async def sheetrec1130(b):
+    pg, errs = await page(b)
+    ev = pg.evaluate
+    async def evs(js):
+        try: return await ev(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(2500)
+    await ev("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#d08a2e',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
+    await ev("""localStorage.setItem(HUB_NS+'rec_hatshepsut2026',JSON.stringify([
+        {id:'h1',date:'2026-12-26',time:'15:00',show:'하트셉수트',seatZone:'B',seatNumber:1,price:77000,status:'',memo:'표 메모 하나'},
+        {id:'h2',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:8,status:''},
+        {id:'h3',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:9,status:'양도',transferTo:'친구'}]))""")
+    await pg.reload(); await pg.wait_for_timeout(5000)
+    W = 'show_hatshepsut2026'
+    # 시트 읽기 — 표 줄, 아래 버튼, 자리(캐스팅 < 내 기록 < 이벤트)
+    st = """(()=>{const b=document.getElementById('ev-sheet-body'); const kids=[...b.children];
+      const rows=[...b.querySelectorAll('.tk-row')];
+      const iRec=kids.findIndex(k=>k.querySelector('.tk-row')), iCast=kids.findIndex(k=>k.classList.contains('ev-cast')), iEv=kids.findIndex(k=>k.classList.contains('ev-item'));
+      return {rows:rows.map(r=>[r.querySelector('.tk-st').textContent.trim(), r.querySelector('.tk-seat').textContent.trim(), r.querySelector('.tk-price').textContent.trim(), (r.querySelector('.tk-memo')||{}).textContent||'']),
+        btns:[...b.querySelectorAll('.ev-foot .ev-btn')].map(x=>x.textContent.trim()), order:[iCast,iRec,iEv]}})()"""
+    # n 번째 표 줄 / 글자가 sel 인 아래 버튼을 누른다
+    tap = """(sel=>{const el=typeof sel==='number'?document.querySelectorAll('#ev-sheet-body .tk-row')[sel]:[...document.querySelectorAll('#ev-sheet-body .ev-foot .ev-btn')].find(x=>x.textContent.trim()===sel);
+      if(!el) return 'no el'; el.click(); return 'ok'})"""
+    # 열린 수정 창의 표 [열림, 표 id, 회차 창 열림]
+    after = "(()=>{const o=document.getElementById('ov-extra-rec').classList.contains('open'); const r=[o, o&&_xr?_xr.rid:null, document.getElementById('ov-ev').classList.contains('open')]; closeExtraRec(); return r})()"
+    async def open_from(card, ds, time):
+        await evs("closeOverlays(); showSearch()"); await pg.wait_for_timeout(300)
+        await evs(f"_srchPastOpen=100; pickSearch({json.dumps(card[0])}, {json.dumps(card[1])})"); await pg.wait_for_timeout(500)
+        return await evs(f"""(()=>{{const r=[...document.querySelectorAll('.srch-row.ml-b')].find(x=>(x.getAttribute('onclick')||'').includes("'{W}','{ds}','{time}'"));
+          if(!r) return 'no row'; r.click(); return document.getElementById('ov-ev').classList.contains('open')?'ok':'not open'}})()""")
+    async def tap_and_read(ds, time, card, sel):
+        o = await open_from(card, ds, time)
+        if o != 'ok': return o
+        t = await evs(f"{tap}({json.dumps(sel)})"); await pg.wait_for_timeout(500)
+        return await evs(after) if t == 'ok' else t
+    # 두 회차에 다 나오는 배우 — 배우 카드에서도 두 회차를 연다
+    actor = await evs(f"""(()=>{{const w=catalog('all').works.find(x=>x.id==='{W}'); const s=rowsOf(w).find(x=>x.date==='2026-12-26'&&x.time==='15:00');
+      const s2=rowsOf(w).find(x=>x.date==='2026-12-27'&&x.time==='14:00'); const ks=getActorFields(s).filter(k=>s[k]&&getActorFields(s2).some(j=>s2[j]===s[k]));
+      return ks.length?s[ks[0]]:null}})()""")
+    for card, nm in ((('work', W), '작품 카드'), (('actor', actor), '배우 카드')):
+        o = await open_from(card, '2026-12-26', '15:00')
+        s1 = await evs(st) if o == 'ok' else o
+        ok1 = isinstance(s1, dict) and s1['rows'] == [['예매', 'B열 1번', '', '표 메모 하나']] and '수정' in s1['btns'] and '내 기록 보기' not in s1['btns'] \
+            and s1['order'][0] >= 0 and s1['order'][1] > s1['order'][0] and (s1['order'][2] < 0 or s1['order'][2] > s1['order'][1])
+        check(f"회차 창 내 기록({nm}): 표 한 장 — 캐스팅 아래 표 줄(상태·좌석·표 메모), 버튼 '수정'", ok1, [actor, s1])
+        r_row = await tap_and_read('2026-12-26', '15:00', card, 0)
+        r_btn = await tap_and_read('2026-12-26', '15:00', card, '수정')
+        check(f"회차 창 내 기록({nm}): 한 장 — 표 줄·'수정' 둘 다 그 표 수정 창", r_row == [True, 'h1', False] and r_btn == [True, 'h1', False], [r_row, r_btn])
+        o = await open_from(card, '2026-12-27', '14:00')
+        s2 = await evs(st) if o == 'ok' else o
+        ok2 = isinstance(s2, dict) and [r[:3] for r in s2['rows']] == [['예매', 'A열 8번', ''], ['양도 완료', 'A열 9번', '→ 친구']] and '수정' in s2['btns']
+        check(f"회차 창 내 기록({nm}): 두 장 — 줄 둘(날짜 창 순서), 양도 완료 '→ 이름'", ok2, s2)
+        r2 = await tap_and_read('2026-12-27', '14:00', card, 1)
+        r2b = await tap_and_read('2026-12-27', '14:00', card, '수정')
+        check(f"회차 창 내 기록({nm}): 둘째 줄 → 둘째 표, '수정' → 첫 장", r2 == [True, 'h3', False] and r2b == [True, 'h2', False], [r2, r2b])
+    # 표 없는 회차 — 앞으로 '예매 기록', 지난 '관람 기록', 표 줄 없음
+    nr = await evs(f"""(()=>{{const w=catalog('all').works.find(x=>x.id==='{W}'); const s=rowsOf(w).find(x=>x.date>='2026-12-01'&&x.date!=='2026-12-26'&&x.date!=='2026-12-27');
+      const rd=()=>[document.querySelectorAll('#ev-sheet-body .tk-row').length, [...document.querySelectorAll('#ev-sheet-body .ev-foot .ev-btn')].map(x=>x.textContent.trim())];
+      const keep=todayStr; todayStr='2026-11-30'; openEvSess('{W}',s.date,s.time||'',s._showId||'',-1); const a=rd();
+      todayStr='2027-06-01'; openEvSess('{W}',s.date,s.time||'',s._showId||'',-1); const p=rd(); todayStr=keep; closeEvSheet(); return [a,p]}})()""")
+    check("회차 창: 표 없는 회차는 표 줄 없음·'예매 기록'(앞으로) / '관람 기록'(지난)",
+          isinstance(nr, list) and nr[0][0] == 0 and '예매 기록' in nr[0][1] and nr[1][0] == 0 and '관람 기록' in nr[1][1], nr)
+    await evs("closeOverlays(); closeSearch(); localStorage.clear()")
+    check('페이지 오류 없음 (회차 창 내 기록 11/30)', not errs, '; '.join(errs)[:200])
     await pg.close()
 
 

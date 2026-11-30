@@ -450,6 +450,9 @@
     .ev-cast-row > span:only-child { grid-column: 1 / -1; }
     .ev-cast-lbl { color: var(--text3); font-size: var(--fs-s); }
     .ev-cast + .ev-item { border-top: 1px solid var(--border); }
+    /* 회차 자세히 '내 기록' — 날짜 창 표 줄(.tk-list) 그대로, 머리말은 배역 이름(.ev-cast-lbl)과 같은 글자 */
+    .ev-rec { padding: 8px 16px 6px; border-top: 1px solid var(--border); }
+    .ev-rec-hd { color: var(--text3); font-size: var(--fs-s); }
     .ev-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px 16px; border-top: 1px solid var(--border); }
     .ev-foot:empty { display: none; }
     .ev-foot .ev-btn { font-size: var(--fs-b); padding: 7px 14px; }
@@ -3924,14 +3927,16 @@
     `<span class="tk-st st-${st}"><i></i>${lbl}</span><span class="tk-seat">${seat}</span><span class="tk-price">${price}</span>${copy || '<span></span>'}` +
     `${mark ? '<span class="tk-edit">수정 ›</span>' : '<span></span>'}` +
     `${memo ? `<div class="tk-memo">${escHtml(memo)}</div>` : ''}</div>`;
-  function tkRowsHtml(app, ds, time, showId, recs, noCopy) {
+  // viaEv: 회차 자세히 창(ov-ev)의 '내 기록' 줄 — 그 창을 닫고 아래 '수정' 버튼과 같은 길(evRec → sessTap)로 그 표를 연다 (11/30)
+  function tkRowsHtml(app, ds, time, showId, recs, noCopy, viaEv) {
     const past = ds < todayStr, ed = hubEditable(app), jump = !ed && canJump(app);
     const sid = app.kind === 'extra' ? showId : '';
     if (!recs.length) return '';
     return `<div class="tk-list">${recs.map(r => {
       const [st, lbl] = tkStOf(r, past);
-      const open = ed ? `openExtraRec('${ds}','${time}','${app.id}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
-        : jump ? `jumpToApp('${app.id}','${ds}','${time}',true)` : '';
+      const open = !ed && !jump ? '' : viaEv ? `evRec('${app.id}','${ds}','${time}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
+        : ed ? `openExtraRec('${ds}','${time}','${app.id}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
+        : `jumpToApp('${app.id}','${ds}','${time}',true)`;
       // 양도 완료는 받은 사람이 있으면 양도가 자리에 '→ 이름' (11/29), 없으면 양도가 그대로
       const price = st === 'sold' && r.transferTo ? '→ ' + escHtml(r.transferTo)
         : (st === 'sell' || st === 'sold') && Number(r.salePrice) > 0 ? Number(r.salePrice).toLocaleString() + '원' : '';
@@ -5348,10 +5353,18 @@
     if (!a || ds.some(d => !mid(d) || mid(d).length > 30)) return null;
     return { head: ds[0].slice(0, a).trimEnd() + ' 회차마다 다름 (아래)' + ds[0].slice(ds[0].length - z), mid };
   }
-  const evRecOf = (w, s) => (getAttended()[s.date] || []).find(x => recHit(x, w.id, s));
+  // 그 회차 표 전부 — 날짜 창 표 줄과 같은 기준(recHit)·같은 순서
+  const evRecsOf = (w, s) => (getAttended()[s.date] || []).filter(x => recHit(x, w.id, s));
+  const evRecOf = (w, s) => evRecsOf(w, s)[0];
+  // 표가 있으면 '수정' — 첫 장(줄 순서의 첫 장) 수정 창. 없으면 '예매 기록' / 지난 회차 '관람 기록' (11/30, 예전 '내 기록 보기'는 이름과 달리 바로 수정 창이었다)
   const evRecBtn = (w, s) => {
     const r = evRecOf(w, s);
-    return `<button class="ev-btn${r ? ' mine' : ''}" onclick="evRec('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}')">${r ? '내 기록 보기' : s.date < todayStr ? '관람 기록' : '예매 기록'}</button>`;
+    return `<button class="ev-btn${r ? ' mine' : ''}" onclick="evRec('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}'${r ? `,'${jsq(r.rid)}'` : ''})">${r ? '수정' : s.date < todayStr ? '관람 기록' : '예매 기록'}</button>`;
+  };
+  // 회차 자세히 창 '내 기록' — 캐스팅 아래·이벤트 위, 날짜 창과 같은 표 줄(한 장에 한 줄, 누르면 그 표 수정). 복사는 아래 '정보 복사' 버튼이 있어 줄엔 안 넣는다 (11/30)
+  const evRecHtml = (w, s) => {
+    const app = getApps().find(a => a.id === w.id), recs = app ? evRecsOf(w, s) : [];
+    return recs.length ? `<div class="ev-rec"><div class="ev-rec-hd">내 기록</div>${tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true)}</div>` : '';
   };
   // 회차 캐스팅 — 배역 이름(정보만 info.roles, 앱 show-info roles)을 붙이고, 이름이 같은 배역 칸은 한 줄로
   const evCast = (w, s) => {
@@ -5373,7 +5386,7 @@
     document.getElementById('ov-ev').classList.add('open');
   }
   function closeEvSheet() { document.getElementById('ov-ev').classList.remove('open'); }
-  function evRec(id, ds, time, showId) { closeEvSheet(); sessTap(id, ds, time, showId); }
+  function evRec(id, ds, time, showId, rid) { closeEvSheet(); sessTap(id, ds, time, showId, rid); }
   function evToWork(id) { closeEvSheet(); pickSearch('work', id); }
   // 회차 자세히 — 회차 줄은 캐스팅 + 그 회차 이벤트 전부, 이벤트 칩은 누른 이벤트를 먼저
   function openEvSess(id, ds, time, showId, i) {
@@ -5383,7 +5396,7 @@
     const s = rowsOf(w).find(x => x.date === ds && (x.time || '') === time && (!showId || x._showId === showId)) || { date: ds, time, _showId: showId };
     const d = new Date(ds + 'T00:00:00');
     showEvSheet(`${w.icon ? w.icon + ' ' : ''}${w.name} · ${evMd(ds)}(${DOW[d.getDay()]}) ${time}`,
-      evCast(w, s) +
+      evCast(w, s) + evRecHtml(w, s) +
       (first ? [first, ...evs.filter(e => e !== first)].map(e => evItem(e, false, evAllWhen(w, e))).join('') : '') +
       `<div class="ev-foot">${evCopyBtn(w, s)}${evRecBtn(w, s)}${(app => app && app.appUrl && app.kind !== 'data' && app.kind !== 'extra'
         ? `<button class="ev-btn ev-plain" onclick="closeEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`);
@@ -5810,14 +5823,15 @@
     const url = (app || preset || {}).appUrl;
     if (url) window.open(url + (url.includes('?') ? '&' : '?') + `date=${encodeURIComponent(ds)}&time=${encodeURIComponent(time)}`, '_blank');
   }
-  async function sessTap(id, ds, time, showId) {
+  // rid: 고칠 표 (회차 자세히 창의 표 줄·'수정') — 없으면 그 회차 첫 장 / 새 기록
+  async function sessTap(id, ds, time, showId, rid) {
     const app = getApps().find(a => a.id === id);
     const preset = allPresets().find(p => p.id === id);
     // 정보만·기타는 허브의 예매 창 — 달력에 넣는 건 저장할 때
-    if ((app || preset || {}).kind === 'data' || (app || {}).kind === 'extra') { openExtraRec(ds, time, id, showId); return; }
+    if ((app || preset || {}).kind === 'data' || (app || {}).kind === 'extra') { openExtraRec(ds, time, id, showId, rid); return; }
     await loadSeatPlans();
-    if (hubRecOk(app || preset)) { closeSearch(); openExtraRec(ds, time, id, ''); return; }
-    if (app && canJump(app)) { closeSearch(); jumpToApp(id, ds, time); return; }
+    if (hubRecOk(app || preset)) { closeSearch(); openExtraRec(ds, time, id, '', rid); return; }
+    if (app && canJump(app)) { closeSearch(); jumpToApp(id, ds, time, !!rid); return; }
     // 아직 안 넣은 전용 페이지 — 새 창으로 튀지 않게 ♥ 없이 잠깐 넣어 허브 안 탭으로 연다(11/18). 기록을 남기면 예매 회차만 달력에 남는다
     if (!app && preset && preset.appUrl && preset.deepLink !== false && await addPresetById(id, true)) { renderFrames(); closeSearch(); jumpToApp(id, ds, time); return; }   // 넣은 직후엔 틀(iframe)이 아직 없다
     const url = (app || preset || {}).appUrl;
