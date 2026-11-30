@@ -46,12 +46,12 @@ async def main():
         check('눈금 안내 문구', '날짜를 눌러 확인해 주세요' in await ev("document.documentElement.innerHTML"))
 
         # ── 사진만 있는 회차 ──
-        await ev("heartWork('show_socrates2026')"); await pg.wait_for_timeout(2500)
-        await ev("""(()=>{const s=schedules['show_socrates2026'].find(r=>r.date>=todayStr);window._t=s;
-          const n=getNotes();n[noteKeyFor('show_socrates2026',s.date,s)]={memo:'',photoIds:[999999]};saveNotes(n);
+        await ev("heartWork('show_mahagonny2026')"); await pg.wait_for_timeout(2500)
+        await ev("""(()=>{const s=schedules['show_mahagonny2026'].find(r=>r.date>=todayStr);window._t=s;
+          const n=getNotes();n[noteKeyFor('show_mahagonny2026',s.date,s)]={memo:'',photoIds:[999999]};saveNotes(n);
           currentYear=+s.date.slice(0,4);currentMonth=+s.date.slice(5,7)-1;renderCalendar();})()""")
         check('사진만 있는 회차는 칠하지 않음·사진 점 없음', await ev(
-            "!document.querySelector('#cal-grid .sess-card-pic') && ![...document.querySelectorAll('#cal-grid .sess-card')].some(c=>c.textContent.includes(sessName(getApps().find(a=>a.id==='show_socrates2026'),_t)) && c.textContent.includes(fmtTime(_t.time)))"))
+            "!document.querySelector('#cal-grid .sess-card-pic') && ![...document.querySelectorAll('#cal-grid .sess-card')].some(c=>c.textContent.includes(sessName(getApps().find(a=>a.id==='show_mahagonny2026'),_t)) && c.textContent.includes(fmtTime(_t.time)))"))
 
         # ── 날짜 상세 이벤트 · 이벤트 설명 ──
         await ev("openDay('2026-11-11')"); await pg.wait_for_timeout(500)
@@ -60,19 +60,19 @@ async def main():
             check('날짜 상세 이벤트 → 이벤트 창', await ev("document.getElementById('ov-ev').classList.contains('open')"))
             await ev("closeEvSheet();closeOverlays()")
         else:
-            check('날짜 상세 이벤트 → 이벤트 창 (11/11 소크라테스 이벤트 필요)', False, '이벤트 없음')
+            check('날짜 상세 이벤트 → 이벤트 창 (11/11 마하고니 이벤트 필요)', False, '이벤트 없음')
         d = await ev("evDescLines('적립. 분할 불가(단 새 카드 가능). 운영 시간 내에만 — 시작 전 / 종료 후. M4. 노래 · <이끼숲>')")
         check('이벤트 설명 줄바꿈(문장 끝·—·/), 숫자 뒤 점은 그대로', d.count('\n') == 5 and 'M4. 노래' in d, d.replace('\n', '⏎'))
         check('설명 속 꺾쇠가 보이게', '&lt;이끼숲&gt;' in d)
         sh = await ev("['재관람카드 스페셜 더블 적립','2차 스페셜 커튼콜 위크','럭키드로우 & 막공 무대인사','하이터치 배웅회','관객과의 대화','쿠폰팩 증정 위크','멜로디카드 증정','2차 페어 폴라로이드 증정 데이','프로필 폴라로이드 데이','페어 폴라데이','전관 회차','셀카 포토카드 증정 위크'].map(evShort)")
         check('이벤트 줄임말(내 달력용)', sh == ['덥적', '2차 스콜', '럭드 & 막공 무인', '배웅회', '관대', '쿠폰팩', '멜로디카드', '2차 페폴데', '프로필 폴데', '페폴데', '전관', '셀포'], sh)
-        n = await ev("getNotes()"); await ev("unheartWork('show_socrates2026')")
+        n = await ev("getNotes()"); await ev("unheartWork('show_mahagonny2026')")
 
         # ── 찾기 ──
         await ev("openSearch()"); await pg.wait_for_timeout(4000); await ev("renderSearch()"); await pg.wait_for_timeout(300)
         secs = await pg.eval_on_selector_all('#srch-results .flt-sec', 'e=>e.map(x=>x.textContent)')
         check('찾기 목록: 공연 중 / 공연 예정', any(s.startswith('공연 중') for s in secs) and any(s.startswith('공연 예정') for s in secs), secs)
-        await ev("pickSearch('work','show_socrates2026')"); await pg.wait_for_timeout(400)
+        await ev("pickSearch('work','show_mahagonny2026')"); await pg.wait_for_timeout(400)
         cnt = lambda: ev("document.querySelectorAll('.srch-sess .srch-row').length")
         c0 = await cnt(); await pg.click('.srch-past-btns button >> nth=0'); await pg.wait_for_timeout(200); c1 = await cnt()
         await pg.click('.srch-past-btns button >> nth=0'); await pg.wait_for_timeout(200); c2 = await cnt()
@@ -88,23 +88,23 @@ async def main():
 
         # ── 찾기 작품 상세 '내 달력' ──
         await ev("openSearch()"); await pg.wait_for_timeout(1500)
-        await ev("""(()=>{const g=getAttended;window._g=g;const s=rowsOf(catalog('all').works.find(w=>w.id==='show_socrates2026')).find(r=>r.date>=todayStr);
+        await ev("""(()=>{const g=getAttended;window._g=g;const s=rowsOf(catalog('all').works.find(w=>w.id==='show_mahagonny2026')).find(r=>r.date>=todayStr);
           window._ds=s.date;getAttended=()=>{const a={...g()};a[s.date]=[{appId:'show_turing2026',date:s.date,time:'20:00'}];return a;}})()""")
-        await ev("pickSearch('work','show_socrates2026')"); await pg.wait_for_timeout(300)
+        await ev("pickSearch('work','show_mahagonny2026')"); await pg.wait_for_timeout(300)
         check('내 달력: 처음엔 꺼짐, 지난 회차 줄 안 버튼 둘', await ev("!document.querySelector('.mycal') && document.querySelectorAll('.mc-two .mc-tg').length===2 && !document.querySelector('.mc-tg.on')"))
         await pg.click('.mc-tg >> nth=1'); await pg.wait_for_timeout(300)
         check('내 달력: 회차 없는 날은 흐리게, 회차 날은 굵게', await ev("document.querySelectorAll('.mycal .mc-day.off').length>0 && document.querySelectorAll('.mycal .mc-day.on').length>0"))
         check('내 달력: 내 일정 있는 날에 작품 아이콘', await ev("[...document.querySelectorAll('.mycal .mc-day .mc-my')].some(b=>b.textContent.trim())"))
         await ev("myCalPick(_ds)"); await pg.wait_for_timeout(300)
         await pg.screenshot(path=os.path.join(OUT, 'mycal.png'))
-        check('내 달력: 날짜 누르면 알약 + 그날 목록(내 일정·회차 캐스팅)', await ev("!!document.querySelector('.mc-fchip') && !!document.querySelector('.srch-sess .srch-row.mine') && [...document.querySelectorAll('.srch-sess .srch-row')].every(r=>r.dataset.ds===_ds) && !!document.querySelector('.srch-sess .srch-row:not(.mine) .srch-sub')"))
-        await pg.click('.srch-row.mine >> nth=0'); await pg.wait_for_timeout(400)
+        check('내 달력: 날짜 누르면 달력 상자 안 그날 상자(내 일정·회차 캐스팅), 아래 목록은 안 거름', await ev("!!document.querySelector('.mycal .mg-day') && !!document.querySelector('.mycal .mg-row.mine') && !!document.querySelector('.mycal .mg-row:not(.mine) .mg-b') && [...document.querySelectorAll('.srch-sess > .srch-row')].some(r=>r.dataset.ds!==_ds)"))
+        await pg.click('.mg-row.mine >> nth=0'); await pg.wait_for_timeout(400)
         check('내 달력: 내 일정 줄 누르면 그 회차만(날짜 상세 아님)', await ev("document.getElementById('ov-ev').classList.contains('open') && !document.getElementById('ov-detail').classList.contains('open')"))
         await ev("closeEvSheet()")
-        await ev("""(()=>{const w=catalog('all').works.find(x=>x.id==='show_socrates2026'),rows=rowsOf(w);
+        await ev("""(()=>{const w=catalog('all').works.find(x=>x.id==='show_mahagonny2026'),rows=rowsOf(w);
           const day=rows.filter(r=>r.date===_ds).flatMap(r=>getActorFields(r).map(k=>r[k]));
           const n=rows.flatMap(r=>getActorFields(r).map(k=>r[k])).find(x=>x&&!day.includes(x));_srchActors.add(n);renderSearch();})()""")
-        check('내 달력: 배우 필터에 안 맞는 그날 회차는 목록에서 빠지고 내 일정은 남음', await ev("document.querySelectorAll('.srch-sess .srch-row:not(.mine)').length===0 && document.querySelectorAll('.srch-sess .srch-row.mine').length>0 && !document.querySelector('.mycal .mc-day[data-ds=\"'+_ds+'\"]').classList.contains('on')"))
+        check('내 달력: 배우 필터에 안 맞는 그날 회차는 그날 상자에서 빠지고 내 일정은 남음', await ev("document.querySelectorAll('.mycal .mg-row:not(.mine)').length===0 && document.querySelectorAll('.mycal .mg-row.mine').length>0 && !document.querySelector('.mycal .mc-day[data-ds=\"'+_ds+'\"]').classList.contains('on')"))
         await ev("_srchActors.clear();renderSearch()")
         await ev("pickSearch('work','show_turing2026')"); await pg.wait_for_timeout(300)
         check('내 달력: 다른 작품에서도 펼친 채', await ev("!!document.querySelector('.mycal')"))
@@ -651,6 +651,7 @@ async def main():
         await dsrecv1129(b)
         await form1129(b)
         await mcal1129(b)
+        await mcal1130(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -1232,23 +1233,79 @@ async def mcal1129(b):
       return [!!my && my.querySelectorAll('i').length, !!my && my.classList.contains('n3'), !!myb && myb.querySelectorAll('i').length, myb && (myb.querySelector('small')||{}).textContent,
         a && plain ? Math.abs(top(a)-top(plain))<0.5 : 'no cell', a && b ? Math.abs(top(a)-top(b))<0.5 : 'no cell', getComputedStyle(a.querySelector('.mc-my')).height]})()""")
     check('작은 달력: 비교 = 내 일정 이모지 줄(3개 작게·4개+면 2개 +N), 숫자 위치 안 바뀜', got2 == [3, True, 2, '+2', True, True, '16px'], [got, got2, pre])
-    # 날짜 고르기 — 알약 + 그날 목록(비교 중엔 내 일정과 시각 순 한 목록)
-    got3 = await e7s("""(()=>{const c=document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`); c.click();
-      const chip=document.querySelector('.mc-fchip'), sel=document.querySelector('.mycal .mc-day.sel');
-      const rows=[...document.querySelectorAll('.srch-sess .srch-row')];
+    # 날짜 고르기 — 달력 상자 안 그날 상자(11/30 예전 구조로 되돌림): 비교 중엔 '내 일정' 먼저, 그다음 작품마다 한 묶음. 아래 목록은 그대로
+    got3 = await e7s("""(()=>{const n0=document.querySelectorAll('.srch-sess > .srch-row').length; const c=document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`); c.click();
+      const box=document.querySelector('.mycal .mg-day'), sel=document.querySelector('.mycal .mc-day.sel');
       const d=new Date(_mA+'T00:00:00'), want=_mA.slice(5).replace('-','/')+'('+DOW[d.getDay()]+')';
-      const times=rows.map(r=>r.querySelector('.srch-time')?.textContent.trim());
-      return [!!sel && sel.dataset.ds===_mA, chip ? chip.textContent.includes(want) : null, rows.every(r=>r.dataset.ds===_mA), rows.filter(r=>r.classList.contains('mine')).length,
-        times.join(',')===[...times].sort().join(','), rows.some(r=>r.classList.contains('mine') && r.textContent.includes('송년회'))]})()""")
-    check('작은 달력: 날짜 누르면 알약·그날로 거른 목록, 비교 중엔 내 일정과 시각 순 한 목록', got3 == [True, True, True, 2, True, True], got3)
-    got4 = await e7s("""(()=>{document.querySelector('.mc-fchip').click(); const a=[!document.querySelector('.mc-fchip'), !document.querySelector('.mycal .mc-day.sel'), document.querySelectorAll('.srch-sess .srch-row:not([data-ds="'+_mA+'"])').length>0];
-      document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); a.push(!document.querySelector('.mc-fchip'));
-      document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelectorAll('.mc-tg')[1].click(); a.push(document.querySelectorAll('.srch-sess .srch-row.mine').length===0 && !!document.querySelector('.mc-fchip'));
+      const mine=box?[...box.querySelectorAll('.mg-row.mine')]:[], times=mine.map(r=>r.querySelector('.mg-t')?.textContent.trim());
+      const ws=[...new Set(_myCalT.shown.filter(x=>x.s.date===_mA).sort((a,b)=>(a.s.time||'').localeCompare(b.s.time||'')).map(x=>x.w.id))], lbl=box?[...box.querySelectorAll('.mg-lbl.w')].map(e=>e.dataset.w):[];
+      return [!!sel && sel.dataset.ds===_mA, !!box && box.querySelector('.mg-hd').textContent.includes(want), document.querySelectorAll('.srch-sess > .srch-row').length===n0,
+        !!box && !!box.querySelector('.mg-lbl.mine'), mine.length, times.join(',')===[...times].sort().join(','), mine.some(r=>r.textContent.includes('송년회')),
+        lbl.join(',')===ws.join(',')]})()""")
+    check('작은 달력: 날짜 누르면 달력 안 그날 상자(머리·내 일정 3개 시각 순·작품마다 한 묶음), 목록 줄 수 그대로', got3 == [True, True, True, True, 3, True, True, True], got3)
+    got4 = await e7s("""(()=>{document.querySelector('.mycal .mg-hd button').click(); const a=[!document.querySelector('.mg-day'), !document.querySelector('.mycal .mc-day.sel'), _myCalSel===null];
+      document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); a.push(!document.querySelector('.mg-day'));
+      document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelectorAll('.mc-tg')[1].click();
+      a.push(!!document.querySelector('.mg-day') && !document.querySelector('.mg-lbl.mine') && !document.querySelector('.mg-row.mine') && document.querySelectorAll('.mg-lbl.w').length>0);
       return a})()""")
-    check('작은 달력: ✕·다시 누르면 해제, 비교 끄면 그날 회차만', got4 == [True, True, True, True, True], got4)
+    check('작은 달력: ✕·다시 누르면 해제, 비교 끄면 그날 상자에 작품 묶음만', got4 == [True, True, True, True, True], got4)
     await e7s("getAttended=_g7; getCustom=_c7; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (작은 달력 11/29)', not errs7, '; '.join(errs7)[:200])
     await pg7.close()
+
+
+
+async def mcal1130(b):
+    # 11/30 사용자: 날짜 고르면 목록을 거르던 것(a08f095)을 예전 구조로 — 그날 상자는 달력 상자 안, 아래 전체 목록은 그대로(B 두 줄), 굵기 줄임(G-light)
+    pg8, errs8 = await page(b)
+    e8 = pg8.evaluate
+    async def e8s(js):
+        try: return await e8(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await e8("localStorage.setItem(MYCAL_KEY,'cmp')")
+    await e8("openSearch()"); await pg8.wait_for_timeout(1500)
+    who = await e8s("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; if(!acts.has(n))acts.set(n,new Set()); acts.get(n).add(w.id)})}));
+      const m=[...acts.entries()].find(([n,ws])=>ws.size>1); return m&&m[0]}""")
+    await e8s(f"pickSearch('actor', {json.dumps(who)})")
+    # 그날 상자에 들어갈 내 일정: 회차 있는 첫 날 A 에 내 일정 하나
+    A = await e8s("""(()=>{const T=_myCalT, ym=_myCalYM; const A=[...new Set(T.shown.map(x=>x.s.date).filter(d=>d.startsWith(ym)&&d>=todayStr))].sort()[0];
+      window._g8=getCustom; getCustom=()=>_g8().concat([{id:987655,date:A,name:'저녁 약속',time:'21:30',kind:'etc',icon:'🍽️'}]); renderSearch(); return A})()""")
+    n0 = await e8s("document.querySelectorAll('.srch-sess > .srch-row').length")
+    await e8s(f"document.querySelector(`.mycal .mc-day[data-ds=\"{A}\"]`).click()")
+    st = await e8s(f"""(()=>{{const box=document.querySelector('.mycal .mg-day'); const ws=[...new Set(_myCalT.shown.filter(x=>x.s.date==='{A}').map(x=>x.w.id))];
+      return [document.querySelectorAll('.srch-sess > .srch-row').length, !!box, !!box&&!!box.querySelector('.mg-lbl.mine'), box?box.querySelectorAll('.mg-lbl.w').length:-1, ws.length,
+        box?[...box.querySelectorAll('.mg-lbl.w')].every(l=>box.querySelectorAll('.mg-row[data-w="'+l.dataset.w+'"]:not(.mine)').length>0):false]}})()""")
+    check('그날 상자: 날짜 눌러도 아래 목록 줄 수 그대로', isinstance(st, list) and isinstance(n0, int) and n0 > 0 and st[0] == n0, [n0, st])
+    check('그날 상자: 비교 중엔 달력 상자 안에 있고 내 일정 묶음 있음', isinstance(st, list) and st[1] and st[2], st)
+    check('그날 상자: 작품마다 한 묶음', isinstance(st, list) and st[3] == st[4] and st[4] > 0 and st[5], st)
+    await e8s("document.querySelectorAll('.mc-tg')[1].click()")   # 비교 끔 → 달력만
+    cal = await e8s("(()=>{const box=document.querySelector('.mycal .mg-day'); return [!!box, !!box&&!box.querySelector('.mg-lbl.mine')&&!box.querySelector('.mg-row.mine'), box?box.querySelectorAll('.mg-lbl.w').length:0]})()")
+    check('그날 상자: 달력만 볼 땐 내 일정 묶음 없이 작품 묶음만', cal == [True, True, st[3] if isinstance(st, list) else -1], cal)
+    await e8s("document.querySelectorAll('.mc-tg')[1].click()")   # 다시 비교
+    x = await e8s("(()=>{const b=document.querySelector('.mycal .mg-hd button'); if(!b) return 'no ✕'; b.click(); return [_myCalSel, !document.querySelector('.mg-day'), !document.querySelector('.mycal .mc-day.sel')]})()")
+    check('그날 상자: ✕ 누르면 고른 날 풀림', x == [None, True, True], x)
+    # 목록에서 보기 — 목록 중간쯤 날을 골라 그 줄로 스크롤·깜빡
+    far = await e8s("""(()=>{const rows=[...document.querySelectorAll('.srch-sess > .srch-row')]; const ds=rows[Math.min(rows.length-1, 12)]?.dataset.ds;
+      _myCalYM=ds.slice(0,7); _myCalSel=ds; renderSearch(); scrollTo(0,0); return ds})()""")
+    await pg8.wait_for_timeout(200)
+    await e8s("document.querySelector('.mycal .mg-go')?.click()"); await pg8.wait_for_timeout(900)
+    jp = await e8s(f"""(()=>{{const el=document.querySelector('.srch-sess > .srch-row[data-ds="{far}"]'); if(!el) return 'no row'; const r=el.getBoundingClientRect();
+      return [!!document.querySelector('.mycal .mg-go'), el.classList.contains('flash'), r.top>=0 && r.bottom<=innerHeight]}})()""")
+    check('그날 상자: 목록에서 보기 → 그날 첫 줄로 스크롤·깜빡', jp == [True, True, True], [far, jp])
+    # 360px 가로 넘침 없음(고른 날 상자 포함)
+    await e8s(f"_myCalYM='{A[:7]}'; _myCalSel='{A}'; renderSearch()")
+    await pg8.set_viewport_size({'width': 360, 'height': 800}); await pg8.wait_for_timeout(200)
+    ov = await e8s("(()=>{const r=document.getElementById('srch-results'); return [!!document.querySelector('.mg-day'), document.documentElement.scrollWidth<=360, r.scrollWidth<=r.clientWidth]})()")
+    check('그날 상자: 360px 가로 넘침 없음', ov == [True, True, True], ov)
+    await pg8.set_viewport_size({'width': 390, 'height': 844}); await pg8.wait_for_timeout(200)
+    # 굵기 줄임 — 목록·그날 상자의 시각은 400 (토·일 색은 그대로), 목록에 🎫 없음
+    wt = await e8s("""(()=>{const t=[...document.querySelectorAll('.srch-sess > .srch-row')].map(r=>r.querySelector('.ml-t')); const b=[...document.querySelectorAll('.mg-day .mg-t')];
+      return [t.length>0 && t.every(e=>e && getComputedStyle(e).fontWeight==='400'), b.length>0 && b.every(e=>getComputedStyle(e).fontWeight==='400'),
+        ![...document.querySelectorAll('.srch-sess > .srch-row')].some(r=>r.textContent.includes('🎫'))]})()""")
+    check('목록·그날 상자 시각 굵지 않음(400), 목록에 🎫 없음', wt == [True, True, True], wt)
+    await e8s("getCustom=_g8; localStorage.removeItem(MYCAL_KEY); closeSearch()")
+    check('페이지 오류 없음 (그날 상자 11/30)', not errs8, '; '.join(errs8)[:200])
+    await pg8.close()
 
 
 if __name__ == '__main__':
