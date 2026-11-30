@@ -606,24 +606,56 @@
       "url": "https://x.com/TrophyBoys_KR/status/2118964721307242775"
     },
     {
-      "name": "배우 막공",
+      "name": "커튼콜 위크",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-06",
+      "color": "#E67E00",
+      "description": "본공연 종료 후 플래시를 사용하지 않는 사진 및 영상 촬영 가능",
+      "url": "https://x.com/TrophyBoys_KR/status/2127205969751154995"
+    },
+    {
+      "name": "배우 막공인사",
       "startDate": "2026-12-05",
       "endDate": "2026-12-05",
       "color": "#E67E00",
       "times": [
         "19:00"
       ],
-      "url": "https://x.com/TrophyBoys_KR/status/2118964721307242775"
+      "description": "배우 막공 · 커튼콜부터 플래시를 사용하지 않는 사진 및 영상 촬영 가능",
+      "url": "https://x.com/TrophyBoys_KR/status/2127205969751154995"
     },
     {
-      "name": "총 막공",
+      "name": "배우 막공인사",
       "startDate": "2026-12-06",
       "endDate": "2026-12-06",
       "color": "#E67E00",
       "times": [
         "15:00"
       ],
-      "url": "https://x.com/TrophyBoys_KR/status/2118964721307242775"
+      "description": "총 막공 · 커튼콜부터 플래시를 사용하지 않는 사진 및 영상 촬영 가능",
+      "url": "https://x.com/TrophyBoys_KR/status/2127205969751154995"
+    },
+    {
+      "name": "막공 로터리 선물 대방출",
+      "startDate": "2026-12-05",
+      "endDate": "2026-12-05",
+      "color": "#E67E00",
+      "times": [
+        "19:00"
+      ],
+      "description": "회차별 전배우 사인 포스터 3명 · 당일 출연자 폴라로이드 세트 3명 · 회차별 로비 디스플레이 폴라로이드 B컷 우선 선택권 5명",
+      "url": "https://x.com/TrophyBoys_KR/status/2127205969751154995"
+    },
+    {
+      "name": "막공 로터리 선물 대방출",
+      "startDate": "2026-12-06",
+      "endDate": "2026-12-06",
+      "color": "#E67E00",
+      "times": [
+        "15:00"
+      ],
+      "description": "회차별 전배우 사인 포스터 3명 · 당일 출연자 폴라로이드 세트 3명 · 회차별 로비 디스플레이 폴라로이드 B컷 우선 선택권 5명",
+      "url": "https://x.com/TrophyBoys_KR/status/2127205969751154995"
     }
   ]
 }
