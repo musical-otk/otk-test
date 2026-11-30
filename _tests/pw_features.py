@@ -652,6 +652,7 @@ async def main():
         await form1129(b)
         await mcal1129(b)
         await mcal1130(b)
+        await mcalDedup1130(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -1241,8 +1242,9 @@ async def mcal1129(b):
       const ws=[...new Set(_myCalT.shown.filter(x=>x.s.date===_mA).sort((a,b)=>(a.s.time||'').localeCompare(b.s.time||'')).map(x=>x.w.id))], lbl=box?[...box.querySelectorAll('.mg-lbl.w')].map(e=>e.dataset.w):[];
       return [!!sel && sel.dataset.ds===_mA, !!box && box.querySelector('.mg-hd').textContent.includes(want), document.querySelectorAll('.srch-sess > .srch-row').length===n0,
         !!box && !!box.querySelector('.mg-lbl.mine'), mine.length, times.join(',')===[...times].sort().join(','), mine.some(r=>r.textContent.includes('송년회')),
-        lbl.join(',')===ws.join(',')]})()""")
-    check('작은 달력: 날짜 누르면 달력 안 그날 상자(머리·내 일정 3개 시각 순·작품마다 한 묶음), 목록 줄 수 그대로', got3 == [True, True, True, True, 3, True, True, True], got3)
+        lbl.join(',')===ws.join(','), times.join(',')]})()""")
+    # 11/30: 이 카드 작품 예매 회차는 작품 묶음에만 — '내 일정'엔 다른 작품 기록(00:30)·송년회(23:30) 둘
+    check('작은 달력: 날짜 누르면 달력 안 그날 상자(머리·내 일정 2개 시각 순 — 카드 회차 예매는 빠짐·작품마다 한 묶음), 목록 줄 수 그대로', got3 == [True, True, True, True, 2, True, True, True, '00:30,23:30'], got3)
     got4 = await e7s("""(()=>{document.querySelector('.mycal .mg-hd button').click(); const a=[!document.querySelector('.mg-day'), !document.querySelector('.mycal .mc-day.sel'), _myCalSel===null];
       document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); a.push(!document.querySelector('.mg-day'));
       document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelectorAll('.mc-tg')[1].click();
@@ -1306,6 +1308,42 @@ async def mcal1130(b):
     await e8s("getCustom=_g8; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (그날 상자 11/30)', not errs8, '; '.join(errs8)[:200])
     await pg8.close()
+
+
+# 11/30 사용자: 예매한 회차가 '내 일정'과 작품 묶음에 두 번 나와 헷갈림 → 작품 묶음에 줄로 있는 회차 기록은 '내 일정'에서 뺀다.
+# 남는 게 없으면 '내 일정' 묶음째 없음('없음'도 안 씀)
+async def mcalDedup1130(b):
+    pg9, errs9 = await page(b)
+    e9 = pg9.evaluate
+    async def e9s(js):
+        try: return await e9(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await e9("localStorage.setItem(MYCAL_KEY,'cmp')")
+    await e9("openSearch()"); await pg9.wait_for_timeout(1500)
+    who = await e9s("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; acts.set(n,(acts.get(n)||0)+1)})}));
+      const m=[...acts.entries()].find(([n,c])=>c>=4); return m&&m[0]}""")
+    await e9s(f"pickSearch('actor', {json.dumps(who)})")
+    # 회차 있는 날 A(카드 회차 예매 + 내 일정 🎤), 날 C(카드 회차 예매만)
+    seed = await e9s("""(()=>{const T=_myCalT; const days=[...new Set(T.shown.map(x=>x.s.date).filter(d=>d>=todayStr))].sort();
+      const A=days[0], C=days[1]; const first=d=>T.shown.filter(x=>x.s.date===d).sort((a,b)=>(a.s.time||'').localeCompare(b.s.time||''))[0];
+      const sa=first(A), sc=first(C); window._g9=getAttended; window._c9=getCustom;
+      const rec=(x,d)=>({appId:x.w.id,date:d,time:x.s.time||'',showId:x.s._showId||'',status:'예매'});
+      getAttended=()=>{const a={..._g9()}; a[A]=[rec(sa,A)]; a[C]=[rec(sc,C)]; return a;};
+      getCustom=()=>_c9().filter(e=>!customOn([e],A).length&&!customOn([e],C).length).concat([{id:987656,date:A,name:'H.WINTER',time:'23:50',kind:'show',icon:'🎤'}]);
+      window._dA=A; window._dC=C; _myCalYM=A.slice(0,7); renderSearch(); return [A,C,sa.w.id,sa.s.time,sc.w.id,sc.s.time]})()""")
+    box = """(ds=>{_myCalYM=ds.slice(0,7); _myCalSel=ds; renderSearch(); const box=document.querySelector('.mycal .mg-day'); if(!box) return 'no box';
+      const mine=[...box.querySelectorAll('.mg-row.mine')];
+      return {lbl:!!box.querySelector('.mg-lbl.mine'), none:!!box.querySelector('.mg-none'), mine:mine.map(r=>r.querySelector('.mg-t').textContent.trim()+' '+r.querySelector('.mg-n').textContent.trim()),
+        work:[...box.querySelectorAll('.mg-row:not(.mine)')].map(r=>[r.dataset.w, r.querySelector('.mg-t').textContent.trim(), (r.querySelector('.ml-mark.book')||{}).textContent||''])}})"""
+    ra = await e9s(f"{box}(_dA)")
+    rc = await e9s(f"{box}(_dC)")
+    ok_a = isinstance(ra, dict) and isinstance(seed, list) and ra['lbl'] and ra['mine'] == ['23:50 🎤H.WINTER']         and [seed[2], seed[3], '예매'] in ra['work']
+    check("그날 상자: 작품 묶음에 있는 예매 회차는 '내 일정'에 안 나옴(작품 줄에 ● 예매), 내 일정 🎤 은 남음", ok_a, [seed, ra])
+    ok_c = isinstance(rc, dict) and isinstance(seed, list) and not rc['lbl'] and not rc['none'] and rc['mine'] == []         and [seed[4], seed[5], '예매'] in rc['work']
+    check("그날 상자: 내 것이 카드 회차 예매뿐인 날은 '내 일정' 이름표 없음('없음'도 없음)", ok_c, [seed, rc])
+    await e9s("getAttended=_g9; getCustom=_c9; localStorage.removeItem(MYCAL_KEY); closeSearch()")
+    check('페이지 오류 없음 (그날 상자 중복 빼기 11/30)', not errs9, '; '.join(errs9)[:200])
+    await pg9.close()
 
 
 if __name__ == '__main__':
