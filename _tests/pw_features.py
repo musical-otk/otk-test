@@ -1794,17 +1794,17 @@ async def mcalC_1201(b):
         r = await es(f"""(()=>{{const h=[...document.querySelectorAll('#srch-results .flt-hit')].find(x=>(x.getAttribute('onclick')||'').includes("'{kind}'")&&(x.getAttribute('onclick')||'').includes({json.dumps(key)})); if(h) h.click(); return !!h}})()""")
         await pg.wait_for_timeout(400); return r
     # 달력 켠 상태: [머리줄 안 알약, 달 표시가 알약 왼쪽, ‹ 가 머리줄 왼쪽 끝, 알약 오른쪽 끝 = 머리줄 오른쪽, .srch-list-hd 안 알약 없음,
-    #   지난 회차 줄(있으면) = 달력(작품 카드는 그 밑 이벤트 행, 12/1 시안 B) 바로 다음·그다음이 첫 목록 줄/묶음 머리, 지난 회차 줄 수, 알약·달 표시 세로 가운데 같음]
+    #   지난 회차 줄(있으면) = 달력 바로 다음·그다음이 첫 목록 줄/묶음 머리, 지난 회차 줄 수, 알약·달 표시 세로 가운데 같음]
     lay = """(()=>{const sess=document.querySelector('.srch-sess'); if(!sess) return 'no sess'; const hd=sess.querySelector('.mycal .mc-hd'), seg=sess.querySelector('.mc-seg'), nav=hd&&hd.querySelector('.mc-nav');
       if(!hd||!seg||!nav) return 'no hd/seg/nav'; const H=hd.getBoundingClientRect(), S=seg.getBoundingClientRect(), N=nav.getBoundingClientRect(), L=nav.querySelector('span').getBoundingClientRect();
       const lh=[...sess.querySelectorAll('.srch-list-hd')], kids=[...sess.children], cal=sess.querySelector('.mycal'), i=kids.indexOf(cal);
-      const firstList=kids.findIndex(k=>k.matches('.srch-row,.ml-run')), j=kids[i+1]&&kids[i+1].matches('.srch-ev-row')?i+1:i;
-      return [hd.contains(seg), L.right<=S.left, N.left-H.left<=4, Math.abs(S.right-H.right)<1, !lh.some(x=>x.contains(seg)), lh.length===0||(kids[j+1]===lh[0]&&firstList===j+2), lh.length, Math.abs(S.top+S.height/2-(L.top+L.height/2))<3]})()"""
+      const firstList=kids.findIndex(k=>k.matches('.srch-row,.ml-run'));
+      return [hd.contains(seg), L.right<=S.left, N.left-H.left<=4, Math.abs(S.right-H.right)<1, !lh.some(x=>x.contains(seg)), lh.length===0||(kids[i+1]===lh[0]&&firstList===i+2), lh.length, Math.abs(S.top+S.height/2-(L.top+L.height/2))<3]})()"""
     r_np = await open_(np_name, 'work', np_id); a1 = await es(lay)
     r_wp = await open_(wp_name, 'work', wp_id); a2 = await es(lay)
-    past2 = await es("(()=>{const h=document.querySelector('.srch-sess .srch-list-hd'); return h?/지난 회차/.test(h.textContent):null})()")
+    past2 = await es("(()=>{const h=document.querySelector('.mycal + .srch-list-hd'); return h?/지난 회차/.test(h.textContent):null})()")
     r_ac = await open_(actor, 'actor', actor); a3 = await es(lay)
-    first3 = await es("(()=>{const h=document.querySelector('.srch-sess .srch-list-hd'); return h&&h.nextElementSibling?h.nextElementSibling.className:null})()")
+    first3 = await es("(()=>{const h=document.querySelector('.mycal + .srch-list-hd'); return h&&h.nextElementSibling?h.nextElementSibling.className:null})()")
     T = [True] * 6
     check('C 알약: 달력 켜면 알약은 달력 머리줄 오른쪽, 달 표시·‹ › 는 왼쪽, 알약 혼자 쓰던 줄 없음(작품 카드 지난 회차 없음/있음·배우 카드)',
           [r_np, r_wp, r_ac] == [True] * 3 and all(isinstance(x, list) and x[:6] == T and x[7] for x in (a1, a2, a3)) and a1[6] == 0, [pick, a1, a2, a3])
@@ -1829,21 +1829,21 @@ async def mcalC_1201(b):
       eventsOf=w=>w.id!==W.id?_eC(w):_eC(w).concat([{name:'시험 위크',startDate:r1.date,endDate:r2.date},{name:'시험 단독',startDate:r3.date,endDate:r3.date,times:[r3.time||'']}]);
       renderSearch(); return [W.id, r1.date, r2.date, r3.date]})()""")
     ev = """(()=>{const card=document.querySelector('#srch-results .srch-card'), cast=card&&card.querySelector('.srch-cast'); if(!cast) return 'no cast';
-      const sess=card.querySelector('.srch-sess'), row=sess.querySelector('.srch-ev-row'), lbl=row&&row.querySelector('.srch-cast-lbl'), role=cast.querySelector('.srch-cast-lbl');
-      const evl=row&&row.querySelector('.ml-evl'), cal=sess.querySelector('.mycal'), first=sess.querySelector('.srch-row');
-      return [!!row, lbl?lbl.textContent.trim():null, !!lbl&&!!role&&Math.abs(lbl.getBoundingClientRect().left-role.getBoundingClientRect().left)<1,
-        !!evl&&evl.textContent.includes('시험 위크'), !sess.querySelector('.ml-run'),
-        [...sess.querySelectorAll('.srch-row em')].some(x=>x.textContent.includes('시험 단독')), !cast.querySelector('.srch-ev-row'),
-        !!row&&(!cal||cal.nextElementSibling===row), !!row&&!!first&&row.getBoundingClientRect().bottom<=first.getBoundingClientRect().top]})()"""
+      const rows=[...cast.querySelectorAll('.srch-cast-row')], last=rows[rows.length-1], lbl=last&&last.querySelector('.srch-cast-lbl'), role=rows[0].querySelector('.srch-cast-lbl');
+      const sess=card.querySelector('.srch-sess'), evl=last&&last.querySelector('.ml-evl'), chip=rows[0].querySelector('.srch-chip');
+      return [!!last&&last.classList.contains('srch-ev-row'), lbl?lbl.textContent.trim():null, !!lbl&&!!role&&Math.abs(lbl.getBoundingClientRect().left-role.getBoundingClientRect().left)<1,
+        !!evl&&evl.textContent.includes('시험 위크'), !sess.querySelector('.ml-run,.ml-evl'),
+        [...sess.querySelectorAll('.srch-row em')].some(x=>x.textContent.includes('시험 단독')), cast.querySelectorAll('.srch-ev-row').length,
+        !!evl&&!!chip&&Math.abs(evl.getBoundingClientRect().left-chip.getBoundingClientRect().left)<8]})()"""
     e1 = await es(ev)
-    check("B 이벤트: 작품 카드 이벤트는 달력 바로 아래 '이벤트' 행(이름표가 배역 이름과 같은 열), 목록 첫 줄보다 위, 배역 표엔 없음, 한 회차 이벤트는 그 줄 아래 그대로",
-          e1 == [True, '이벤트', True, True, True, True, True, True, True], [seed, e1])
+    check("C 이벤트: 작품 카드 이벤트는 배역 표 마지막 행('이벤트' 이름표가 배역 이름과 같은 열, 내용은 칩 열), 목록 위 이벤트 줄 없음, 한 회차 이벤트는 그 줄 아래 그대로",
+          e1 == [True, '이벤트', True, True, True, True, 1, True], [seed, e1])
     # 배우 칩으로 거르면 이벤트 행도 거른 회차로 셈 — 첫 회차 배우 중 둘째 회차에 없는 사람을 고르면 '시험 위크'(이어진 둘)가 행에서 빠진다
     flt = await es("""(()=>{const W=catalog('all').works.find(w=>w.id===_srchSel.key); const fut=rowsOf(W).filter(s=>s.date>=todayStr).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
       const n=getActorFields(fut[0]).map(k=>fut[0][k]).find(n=>n&&!getActorFields(fut[1]).some(k=>fut[1][k]===n)); if(!n) return 'skip';
-      toggleSrchActor(n); const row=document.querySelector('.srch-sess .srch-ev-row'), t=row?row.textContent:''; const r=[n, !t.includes('시험 위크'), !document.querySelector('.srch-sess .ml-run')];
-      toggleSrchActor(n); r.push((document.querySelector('.srch-sess .srch-ev-row')||{textContent:''}).textContent.includes('시험 위크')); return r})()""")
-    check('B 이벤트: 배우 칩으로 거르면 이벤트 행도 보이는 회차 기준(이어진 회차가 끊기면 빠짐), 풀면 돌아옴', flt == 'skip' or (isinstance(flt, list) and flt[1:] == [True, True, True]), flt)
+      toggleSrchActor(n); const row=document.querySelector('.srch-cast .srch-ev-row'), t=row?row.textContent:''; const r=[n, !t.includes('시험 위크'), !document.querySelector('.srch-sess .ml-run')];
+      toggleSrchActor(n); r.push((document.querySelector('.srch-cast .srch-ev-row')||{textContent:''}).textContent.includes('시험 위크')); return r})()""")
+    check('C 이벤트: 배우 칩으로 거르면 이벤트 행도 보이는 회차 기준(이어진 회차가 끊기면 빠짐), 풀면 돌아옴', flt == 'skip' or (isinstance(flt, list) and flt[1:] == [True, True, True]), flt)
     await es("eventsOf=_eC; renderSearch()")
     # 배우 카드 — 작품별 묶음 머리·이벤트 줄(.ml-run/.ml-evl)은 그대로, 배역 표 이벤트 행 없음
     await open_(actor, 'actor', actor)

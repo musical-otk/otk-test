@@ -249,8 +249,8 @@
     .mc-hd .mc-seg { flex: none; }
     .srch-list-cnt { font-size: var(--fs-b); color: var(--text2); padding: 0 2px; }
     /* 달력을 켰을 때 지난 회차 줄 — 달력 아래·목록 바로 위, 작고 흐리게 */
-    .mycal ~ .srch-list-hd { margin-top: 2px; }
-    .mycal ~ .srch-list-hd .srch-back { font-size: var(--fs-s); padding: 6px 2px 2px; color: var(--text3); }
+    .mycal + .srch-list-hd { margin-top: 2px; }
+    .mycal + .srch-list-hd .srch-back { font-size: var(--fs-s); padding: 6px 2px 2px; color: var(--text3); }
     /* 칸 — 시안 E1(11/30): 한 주 한 줄, 숫자 옆에 내 것 이모지. 회차 없는 날은 칸째 흐리게(숫자 .38·이모지 .5, 오늘 원은 그대로) */
     .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 1px; }
     .mc-grid em { font-style: normal; font-size: var(--fs-c); color: var(--text3); text-align: center; height: 20px; line-height: 20px; }
@@ -421,10 +421,9 @@
     .srch-cast { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
     .srch-cast-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .srch-cast-lbl { font-size: var(--fs-c); color: var(--text3); min-width: 52px; }
-    /* 작품 카드 이벤트 — 달력 바로 아래 '이벤트' 행(12/1 시안 B; 배역 표와 같은 이름표 열). 이름표는 배역 이름과 같은 열, 오른쪽은 목록 머리 줄과 같은 회색 이벤트 줄 */
+    /* 작품 카드 이벤트 — 배역 표 마지막 행(12/1 시안 C). 이름표는 배역 이름과 같은 열, 오른쪽은 목록 머리 줄과 같은 회색 이벤트 줄 */
     .srch-cast-row.srch-ev-row { align-items: baseline; flex-wrap: nowrap; }
     .srch-ev-row .ml-evl { margin-top: 0; flex: 1; min-width: 0; }
-    .srch-sess > .srch-ev-row { margin: 8px 0 6px; }
     .srch-chip { font-size: var(--fs-s); padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; }
     .srch-chip.on { background: var(--custom); border-color: var(--custom); color: #fff; }
     .srch-sess .srch-row { flex-wrap: nowrap; align-items: flex-start; }
@@ -5702,9 +5701,9 @@
         <div class="srch-sub">${[info.venue || ai.venue, period].filter(Boolean).join(' · ')}</div>
         ${links ? `<div class="srch-links">${links}</div>` : ''}
         ${(() => { const shown = rows.filter(castPick(rows, { roles: info.roles || ai.roles })), ev = {};
-          // 이벤트 줄은 sessList 가 달력 바로 아래 '이벤트' 행으로 그린다(12/1 시안 B)
+          // 이벤트 줄은 배역 표 마지막 행으로(12/1 시안 C) — 목록을 먼저 만들어 거기서 셈한 이벤트(배우 칩으로 거른 회차·펼친 지난 회차 기준)를 받는다
           const list = sessList(shown.map(s => ({ w, s })), false, myCalBox(shown.map(s => ({ w, s }))), ev);
-          return castChips(rows, { roles: info.roles || ai.roles }) + list; })()}
+          return castChips(rows, { roles: info.roles || ai.roles }, ev.evl) + list; })()}
       </div>`;
     };
     // 고른 배우로 회차 거르기 — 같은 배역끼리는 '또는', 다른 배역끼리는 '그리고'.
@@ -5719,7 +5718,8 @@
       return s => roles.every(g => getActorFields(s).some(k => roleGroup(info, k) === g && byRole[g].has(s[k])));
     };
     // 배우로 좁혀 보기 — 이 화면에서만. 관심·달력 필터와 상관없다
-    const castChips = (rows, info) => {
+    // evl: 이벤트 행 오른쪽(.ml-evl) — 있으면 마지막 행 '이벤트'로 붙인다(작품 카드, 12/1 시안 C)
+    const castChips = (rows, info, evl) => {
       const keys = [...new Set(rows.flatMap(s => getActorFields(s)))];
       const label = k => ((info.roles || []).find(r => r.key === k) || {}).label || '';
       // 이름이 같은 배역 칸은 한 줄로 합친다
@@ -5731,17 +5731,17 @@
         rows.forEach(s => { if (s[k] && !g.names.includes(s[k])) g.names.push(s[k]); });
       });
       const groups = [...byLabel.values()].filter(g => g.names.length);
-      if (!groups.length) return '';
+      if (!groups.length && !evl) return '';
       return `<div class="srch-cast">${groups.map(g => `<div class="srch-cast-row">
           ${g.label ? `<span class="srch-cast-lbl">${g.label}</span>` : ''}
           ${g.names.map(n => `<button class="srch-chip${_srchActors.has(n) ? ' on' : ''}" onclick="toggleSrchActor('${jsq(n)}')">${n}</button>`).join('')}
-        </div>`).join('')}</div>`;
+        </div>`).join('')}${evl ? `<div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div>` : ''}</div>`;
     };
     // 회차 목록 — 달력에 넣지 않아도 본다. 지난 회차는 접어 둔다. withIcon: 배우 카드(여러 작품) — 묶음 머리에 작품 아이콘·이름
     // cal: myCalBox — 작은 달력(고른 날 상자 포함, 알약은 달력 머리줄 오른쪽). 목록은 날짜를 골라도 그대로.
     //   '목록'(달력 끔)이면 알약은 목록 위 한 줄 오른쪽, 그 줄 왼쪽은 지난 회차 단추 — 지난 회차가 없으면 '회차 N개'(12/1 시안 A·C).
     //   달력을 켜면 지난 회차 단추 줄은 달력 아래·목록 첫 줄(배우 카드는 첫 작품 묶음 머리) 바로 위, 지난 회차가 없으면 줄째 없다.
-    // evOut: 작품 카드 — 여러 회차에 이어 걸린 이벤트 줄(.ml-evl)을 묶음 머리 대신 달력 바로 아래 '이벤트' 행으로(12/1 시안 B, C 에서 바꿈)
+    // evOut: 작품 카드 — 여러 회차에 이어 걸린 이벤트 줄(.ml-evl)을 묶음 머리에 두지 않고 evOut.evl 로 돌려준다(배역 표 마지막 행, 12/1 시안 C)
     // 줄 모양(11/30 디자이너 시안 B2): 작품별 묶음(묶음 순서 = 그 작품의 가장 이른 회차, 안은 날짜순).
     // 묶음 머리 = 작품 아이콘·이름(작품 카드는 카드 제목이 있어 빼고) + 회색 한 줄에 여러 회차에 이어 걸린 이벤트와 기간.
     // 줄 = [날짜(하루 한 번, 요일 회색) | 시각(아래 내 표) | 캐스팅(아래 그 회차에만 걸린 이벤트 회색)]. 구분선은 날짜 사이에만
@@ -5792,12 +5792,9 @@
       const calOn = cal && cal.mode;
       const hd = calOn ? (pastBtns ? `<div class="srch-list-hd"><div class="srch-past-btns">${pastBtns}</div></div>` : '')
         : past.length || cal ? `<div class="srch-list-hd"><div class="srch-past-btns">${pastBtns || (cal ? `<span class="srch-list-cnt">회차 ${show.length}개</span>` : '')}</div>${cal ? cal.btns : ''}</div>` : '';
-      const body = groups.map(group).join('');   // 먼저 그려야 evOut.evl 이 찬다
-      // 작품 카드 이벤트(12/1 시안 B): 달력 바로 아래(목록 모드면 알약 줄 아래), '이벤트' 이름표 + 회색 줄, 그 아래 지난 회차·목록
-      const evRow = evOut && evOut.evl ? `<div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evOut.evl}</div>` : '';
       return `<div class="srch-sess">
-        ${calOn ? cal.box + evRow + hd : hd + evRow}
-        ${body}
+        ${calOn ? cal.box + hd : hd}
+        ${groups.map(group).join('')}
       </div>`;
     };
     // 배우 한 명 — 나오는 작품(아이콘)과 회차를 공연과 같은 목록으로
