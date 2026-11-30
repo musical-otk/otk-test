@@ -1460,6 +1460,46 @@
       "color": "#8A6D3B",
       "description": "각 회차 해당 배우가 MD 판매 및 적립 부스 운영, 로비 프리쇼 진행 (로비 오픈 후 약 30분, 캐스팅 보드 외 촬영·선물·편지 전달 불가, 당일 운영 상황에 따라 변동 가능)",
       "url": "https://x.com/doublek_ent/status/2125877526354612457"
+    },
+    {
+      "name": "라이엇 클럽 사인회",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-17",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 기준 기간 (세부 진행 내용은 추후 공식 SNS 안내 예정)",
+      "url": "https://x.com/doublek_ent/status/2127311671249006686"
+    },
+    {
+      "name": "오리지널 티켓 증정 위크",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-20",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 기준 기간 (세부 진행 내용은 추후 공식 SNS 안내 예정)",
+      "url": "https://x.com/doublek_ent/status/2127311671249006686"
+    },
+    {
+      "name": "크리스마스 메세지북 증정",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-27",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 기준 기간 (세부 진행 내용은 추후 공식 SNS 안내 예정)",
+      "url": "https://x.com/doublek_ent/status/2127311671249006686"
+    },
+    {
+      "name": "커튼콜 촬영 위크",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-27",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 기준 기간 (세부 진행 내용은 추후 공식 SNS 안내 예정)",
+      "url": "https://x.com/doublek_ent/status/2127311671249006686"
+    },
+    {
+      "name": "페어 폴라로이드 증정 위크",
+      "startDate": "2026-12-29",
+      "endDate": "2027-01-03",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 기준 기간 (세부 진행 내용은 추후 공식 SNS 안내 예정)",
+      "url": "https://x.com/doublek_ent/status/2127311671249006686"
     }
   ]
 }
