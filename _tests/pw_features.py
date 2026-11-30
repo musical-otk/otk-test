@@ -43,7 +43,10 @@ async def main():
         check('‹ › 누르면 미끄러지는 효과', await ev("getComputedStyle(document.getElementById('cal-grid')).transform") != 'none')
         check('미끄러질 때 가로 스크롤 안 생김', await ev("document.documentElement.scrollWidth") <= 390)
         await pg.wait_for_timeout(400); await pg.click('.cal-nav .nav-btn >> nth=0')
-        check('눈금 안내 문구', '날짜를 눌러 확인해 주세요' in await ev("document.documentElement.innerHTML"))
+        # 소스 문자열 확인 — 코드가 hub/*.js 로 나뉘어(0.19.0o) 페이지 HTML 과 hub 스크립트를 합쳐 읽는다
+        src = await ev("""(async()=>document.documentElement.innerHTML+(await Promise.all([...document.querySelectorAll('script[src]')]
+          .map(s=>fetch(s.src).then(r=>r.text())))).join('\\n'))()""")
+        check('눈금 안내 문구', '날짜를 눌러 확인해 주세요' in src)
 
         # ── 사진만 있는 회차 ──
         await ev("heartWork('show_mahagonny2026')"); await pg.wait_for_timeout(2500)

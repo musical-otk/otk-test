@@ -1,0 +1,327 @@
+  // 기타 공연 탭, 예매·관람 기록 창(xr*)·양도, 정보 복사, 숨긴 탭, 오늘로 — index.html 에서 옮김. 순서: hub/README.md
+  // ── 기타 공연 탭 ── 공연마다 정보와 회차, 내 기록
+  const _xpPastOpen = new Set();
+  function toggleXpPast(showId, appId) {
+    if (_xpPastOpen.has(showId)) _xpPastOpen.delete(showId); else _xpPastOpen.add(showId);
+    renderExtraPage(appId);
+  }
+  // 기타(여러 공연) · 정보만 작품(한 공연) 페이지 — 정보, 진행 중·예정 이벤트, 회차와 내 기록
+  function renderExtraPage(appId) {
+    appId = appId || EXTRA_ID;
+    const box = document.getElementById(`frame-${appId}`);
+    if (!box) return;
+    const rows = schedules[appId] || [];
+    const att  = getAttended();
+    const won  = n => n ? Number(n).toLocaleString() + '원' : '';
+    let shows = extraShows;
+    if (appId !== EXTRA_ID) {
+      const app = getApps().find(a => a.id === appId) || {};
+      const info = dataInfo[appId] || {};
+      const dates = rows.map(s => s.date).sort();
+      shows = [{ id: appId, name: info.name || app.name, icon: info.icon || app.icon, venue: info.venue,
+                 url: info.official, tickets: ticketLinks(info), firstDate: info.startDate || dates[0], lastDate: info.endDate || dates[dates.length - 1],
+                 events: (info.events || []).filter(e => (e.endDate || e.startDate) >= todayStr) }];
+    }
+    box.innerHTML = shows.length ? shows.map(sh => {
+      const all = rows.filter(s => appId !== EXTRA_ID || s._showId === sh.id)
+        .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+      // 지난 회차는 내가 기록한 것만 남기고 접는다 — 석 달짜리 공연은 100회가 넘는다
+      const mineOn = s => (att[s.date] || []).some(r => recHit(r, appId, s));
+      const pastOpen = _xpPastOpen.has(sh.id);
+      const past = all.filter(s => s.date < todayStr);
+      const sess = pastOpen ? all : all.filter(s => s.date >= todayStr || mineOn(s));
+      const hidden = past.length - past.filter(mineOn).length;
+      const list = (hidden && !pastOpen
+          ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 ${hidden}개 보기</span><span class="app-group-caret">▾</span></button>` : '') +
+        sess.map(s => {
+        const d = new Date(s.date + 'T00:00:00');
+        const recs = (att[s.date] || []).filter(r => recHit(r, appId, s));
+        const live = recs.filter(r => !r.transferred), mine = live[0];
+        const mark = mine ? escHtml(sessMarkText(recs, s.date < todayStr)) : recs.length ? '↪ 양도' : '';
+        const seat = live.map(fmtSeat).filter(Boolean).join(', ');
+        const cast = castHtml(getApps().find(a => a.id === appId) || { id: appId }, s);
+        return `<div class="xp-sess${mine ? ' mine' : ''}" onclick="openDay('${s.date}')">
+          <span class="xp-when">${s.date.slice(5).replace('-', '.')}(${DOW[d.getDay()]}) ${s.time || ''}</span>
+          <span class="xp-cast">${cast}</span>
+          ${mark ? `<span class="xp-mark">${mark}${seat ? ' · ' + seat : ''}</span>` : ''}
+        </div>`;
+      }).join('') + (pastOpen && hidden
+          ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 접기</span><span class="app-group-caret">▴</span></button>` : '');
+      const period = sh.firstDate && (sh.firstDate === sh.lastDate ? sh.firstDate : sh.firstDate + ' ~ ' + sh.lastDate);
+      return `<div class="xp-show">
+        <div class="xp-name">${sh.icon ? sh.icon + ' ' : ''}${sh.name}</div>
+        <div class="xp-info">${[sh.venue, sh.price && '전석 ' + won(sh.price), period].filter(Boolean).join(' · ')}</div>
+        ${sh.url ? `<a class="xp-link" href="${sh.url}" target="_blank" rel="noopener">${appId === EXTRA_ID ? '예매처' : '공식 계정'} ›</a>` : ''}
+        ${(sh.tickets || []).map(k => `<a class="xp-link" style="margin-left:10px" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`).join('')}
+        ${(sh.events || []).length ? `<div class="wk-evs" style="margin-top:8px">${sh.events.map(e =>
+          `<span class="wk-ev" style="${appStyle(e.color || '#888')}">${e.name} ${e.startDate.slice(5).replace('-', '/')}${e.endDate && e.endDate !== e.startDate ? '~' + e.endDate.slice(5).replace('-', '/') : ''}</span>`).join('')}</div>` : ''}
+        <div class="xp-list">${list}</div>
+      </div>`;
+    }).join('') : '<div class="loading">올라온 기타 공연이 없어요</div>';
+  }
+
+  let _xr = null;   // 편집 중인 회차 { appId, key, ds, time, show, id }
+  // 아직 달력에 없는 정보만 작품도 기록 키는 정해져 있다 (프리셋에 들어 있다)
+  const recKeyOf = appId => (getApps().find(a => a.id === appId) || allPresets().find(p => p.id === appId) || EXTRA_APP).recordsKey;
+  function extraRecords(key) {
+    try { return JSON.parse(localStorage.getItem(key || EXTRA_APP.recordsKey)) || []; } catch { return []; }
+  }
+  function saveExtraRecords(list, key) { lsSet(key || EXTRA_APP.recordsKey, JSON.stringify(list)); }
+  // rid: 고칠 표 (getAttended 의 rid) · 'new' 는 같은 회차에 한 장 더 · 없으면 그 회차 첫 장 (옛 길)
+  function openExtraRec(ds, time, appId, showId, rid) {
+    xrFieldsTo('xr-slot');
+    xrInit(ds, time, appId, showId, rid);
+    document.getElementById('ov-detail').classList.remove('open');
+    document.getElementById('ov-extra-rec').classList.add('open');
+  }
+  // 기록 칸(#xr-fields: 상태·양도가·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
+  function xrFieldsTo(slotId) {
+    const f = document.getElementById('xr-fields'), slot = document.getElementById(slotId);
+    if (f.parentElement !== slot) slot.appendChild(f);
+  }
+  // _xr 와 기록 칸을 그 표(없으면 빈 새 표)로 채운다 — 창은 열지 않는다
+  function xrInit(ds, time, appId, showId, rid) {
+    appId = appId || EXTRA_ID;
+    showId = showId || '';
+    const key = recKeyOf(appId);
+    const app = getApps().find(a => a.id === appId) || allPresets().find(p => p.id === appId) || EXTRA_APP;
+    const rows = (schedules[appId] && schedules[appId].length ? schedules[appId] : _catalogRows[appId]) || [];
+    const s   = rows.find(x => x.date === ds && (x.time || '') === time && (!showId || x._showId === showId));
+    const list = extraRecords(key);
+    const idx = rid === 'new' ? -1
+      : rid ? list.findIndex((r, i) => (r.id || '#' + i) === rid)
+      : list.findIndex(r => r.date === ds && (r.time || '') === time && (!showId || !r.showId || r.showId === showId));
+    const rec = idx >= 0 ? list[idx] : null;
+    const appShape = app.kind !== 'data' && app.kind !== 'extra';
+    _xr = { appId, key, ds, time, ds0: ds, time0: time, showId, show: (s && s._show) || app.name, rid: rec ? (rec.id || '#' + idx) : null, id: rec ? rec.id : null,
+      appShape, row: s || null, rows, hasRec: !!rec };
+    // 층 — 좌석표에 층이 둘 이상인 작품만 '1층 | 2층' 을 고른다 (구역으로 나뉜 작품·한 층 작품은 열 칸 그대로)
+    const plan = appShape ? _seatPlans[appId] : null;
+    _xr.floors = plan && plan.length > 1 && plan.every(f => /^\d+층$/.test(f.name)) ? plan.map(f => f.name) : null;
+    // 앱 기록은 층(seatFloor)이 따로 — 층 고르기가 없는 작품은 '1층 B' 처럼 붙여 보여 주고, 안 고쳤으면 저장할 때 그대로 둔다
+    _xr.floor = _xr.floors ? (rec?.seatFloor && _xr.floors.includes(rec.seatFloor) ? rec.seatFloor : '') : null;
+    _xr.seatShown = appShape ? (_xr.floors && _xr.floor ? (rec?.seatZone || '') : [rec?.seatFloor, rec?.seatZone].filter(Boolean).join(' ')) : (rec?.seatZone || '');
+    document.getElementById('xr-zone').value  = _xr.seatShown;
+    document.getElementById('xr-num').value   = rec?.seatNumber ?? '';
+    document.getElementById('xr-price').value = rec?.price || '';
+    // 상태 하나 — 양도 완료(status '양도') / 미정 / 양도 예정(selling) / 예매. 양도·미정 둘 다 켜진 옛 기록은 양도로
+    const tr = rec?.status === '양도';
+    _xr.st = tr ? 'sold' : (rec?.tentative || (appShape && rec?.isBooked === false)) ? 'tent' : rec?.selling ? 'selling' : 'book';
+    document.getElementById('xr-trans-to').value = rec?.transferTo || '';
+    document.getElementById('xr-sale').value = rec?.salePrice || '';
+    document.getElementById('xr-del').style.visibility = rec ? '' : 'hidden';
+    // 메모 칸은 표 메모(그 표의 memo — 전용 앱 '감상 메모'와 같은 칸). 회차 메모·사진(notes)은 날짜 창 📝 에 따로 (11/29 B9)
+    _xr.noteKey = noteKeyFor(appId, ds, { time, _showId: showId });
+    document.getElementById('xr-memo').value = typeof rec?.memo === 'string' ? rec.memo : '';
+    document.getElementById('xr-sess').hidden = true;
+    renderXrHead(); renderXrState(); renderXrFloor();
+  }
+  // 제목·회차 줄 — 지난 회차는 '관람 기록' (11/29 B11)
+  function renderXrHead() {
+    const past = _xr.ds < todayStr, d = new Date(_xr.ds + 'T00:00:00');
+    document.getElementById('xr-title').textContent = past ? '관람 기록' : _xr.hasRec ? '예매 수정' : '예매 기록';
+    const w = document.getElementById('xr-when');
+    w.textContent = `${_xr.show} · ${_xr.ds.slice(5).replace('-', '.')}(${DOW[d.getDay()]}) ${_xr.time}`;
+    w.classList.toggle('open', !document.getElementById('xr-sess').hidden);
+  }
+  const XR_ST = [['book', '예매'], ['tent', '미정'], ['selling', '양도 예정'], ['sold', '양도 완료']];
+  function renderXrState() {
+    const past = _xr.ds < todayStr;
+    document.getElementById('xr-st').innerHTML = XR_ST.map(([v, t]) =>
+      `<button class="seg-btn${v === _xr.st ? ' on' : ''}" data-st="${v}" onclick="setXrState('${v}')">${v === 'book' && past ? '관람' : t}</button>`).join('');
+    // 양도가·받은 사람 칸은 숨기기만 하고 글은 둔다 — 상태를 바꿨다 돌아와도 그대로
+    ['xr-sale', 'xr-sale-row'].forEach(id => { document.getElementById(id).hidden = _xr.st !== 'selling'; });
+    ['xr-trans-to', 'xr-trans-row'].forEach(id => { document.getElementById(id).hidden = _xr.st !== 'sold'; });
+  }
+  function setXrState(v) { _xr.st = v; renderXrState(); }
+  function renderXrFloor() {
+    const box = document.getElementById('xr-floor');
+    box.hidden = !_xr.floors;
+    if (_xr.floors) box.innerHTML = _xr.floors.map(f =>
+      `<button class="seg-btn${f === _xr.floor ? ' on' : ''}" onclick="_xr.floor=_xr.floor==='${f}'?'':'${f}';renderXrFloor()">${f}</button>`).join('');
+  }
+  // 회차 바꾸기 — 같은 작품 회차 목록(날짜·시간·캐스팅, 지금 회차 표시). 고르면 이 표의 날짜·시간만 (저장할 때 반영)
+  function toggleXrSess() {
+    const box = document.getElementById('xr-sess');
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      const app = getApps().find(a => a.id === _xr.appId) || allPresets().find(p => p.id === _xr.appId) || EXTRA_APP;
+      const list = _xr.rows.filter(x => !_xr.showId || x._showId === _xr.showId)
+        .slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+      box.innerHTML = list.map((x, i) => {
+        const d = new Date(x.date + 'T00:00:00'), on = x.date === _xr.ds && (x.time || '') === _xr.time;
+        return `<div class="mc-sess${on ? ' on' : ''}${x.date < todayStr ? ' past' : ''}" data-i="${i}" onclick="pickXrSess(${i})">
+          <span class="mc-time">${x.date.slice(5).replace('-', '.')}(${DOW[d.getDay()]}) ${x.time || ''}</span>
+          <span class="mc-cast">${castHtml(app, x)}</span></div>`;
+      }).join('') || '<div class="mc-none">회차 없음</div>';
+      _xr.sessList = list;
+      const cur = box.querySelector('.mc-sess.on');
+      if (cur) box.scrollTop = cur.offsetTop - box.offsetTop - 60;
+    }
+    renderXrHead();
+  }
+  function pickXrSess(i) {
+    const x = (_xr.sessList || [])[i]; if (!x) return;
+    _xr.ds = x.date; _xr.time = x.time || ''; _xr.row = x; _xr.show = x._show || _xr.show;
+    document.getElementById('xr-sess').hidden = true;
+    renderXrHead(); renderXrState();
+  }
+  // ── 정보 복사 ── 제목 / 날짜 시간 / 캐스트 / 좌석 / 할인·가격, 빈 줄 없이 (11/29 사용자 결정 — 제목에 '양도' 없음)
+  // 좌석은 정확한 자리 그대로(fmtSeatRaw 표기 '1층 B열 3번'). 마지막 줄은 '{할인 이름} {산 값}원' —
+  // 양도 예정이고 양도가가 산 값과 다르면 '{양도가}원'만. 할인 이름은 전용 앱 기록의 discountType(값이 곧 이름, '정가'·빈 값은 할인 없음)
+  function transferPriceText(r) {
+    const won = v => Number(v).toLocaleString() + '원';
+    const price = Number(r.price) || 0, sale = Number(r.salePrice) || 0;
+    if (r.selling && sale > 0 && sale !== price) return won(sale);
+    if (!price) return '';
+    const disc = String(r.discountType || '').trim();
+    return (disc && disc !== '정가' ? disc + ' ' : '') + won(price);
+  }
+  function buildTransferText(name, ds, time, s, r) {
+    const d = new Date(ds + 'T00:00:00');
+    const cast = s ? getActorFields(s).map(k => s[k]).filter(Boolean).map(bareName).join(' ') : '';
+    const lines = [`뮤지컬 ${name}`,
+      `${parseInt(ds.slice(5, 7))}/${parseInt(ds.slice(8, 10))}(${DOW[d.getDay()]}) ${time || ''}`.trim(),
+      cast, fmtSeatRaw(r || {}), transferPriceText(r || {})];
+    return lines.filter(Boolean).join('\n');
+  }
+  function copyTransferText(text, msg) {
+    const done = () => toast(msg || '📋 정보가 복사됐어요');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, () => toast('복사하지 못했어요'));
+      return;
+    }
+    // http·구형 브라우저 대비
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-1000px;opacity:0;';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    ok ? done() : toast('복사하지 못했어요');
+  }
+  function closeExtraRec() { document.getElementById('ov-extra-rec').classList.remove('open'); }
+  function afterExtraRec() {
+    closeExtraRec(); renderCalendar(); if (!_xr.appShape) renderExtraPage(_xr.appId);   // 전용 페이지 작품은 그 틀(iframe)을 덮으면 안 된다
+    // 찾기에서 왔으면 찾기 화면을 그대로 두고 표시만 갱신한다
+    if (!document.getElementById('home-search').hidden) renderSearch(); else openDay(_xr.ds);
+  }
+  // 좌석 칸 → 앱 기록 좌석(층·열·번). 층 고르기가 있으면 그 층, 없으면 열 칸에 적은 '1층 C' 의 층
+  function xrAppSeat(zone, numRaw) {
+    const num = numRaw === '' ? null : +numRaw;
+    const m = String(zone).match(/^(\d+)\s*층\s*(.*)$/);
+    const fl = _xr.floor ? _xr.floor.replace('층', '') : m ? m[1] : '';
+    const row = (m && !_xr.floor ? m[2] : zone).replace(/열$/, '').trim();
+    if (fl && row) return impAppSeat({ seatFloor: fl, seatZone: row.toUpperCase(), seatNumber: num }, _seatPlans[_xr.appId]);
+    return impAppSeat(impSeat(zone + (numRaw !== '' ? ' ' + numRaw : '')) || (zone ? { seatZone: zone, seatNumber: num } : null), _seatPlans[_xr.appId]);
+  }
+  async function saveExtraRec() { if (await xrSave()) afterExtraRec(); }
+  // 기록 칸 → 그 표 저장 (기록 창·내 일정 폼 공통). 못 넣었으면 false
+  async function xrSave() {
+    // 예매만으로는 ♥ 를 누르지 않는다 — 탭 없이 들어와 예매한 회차만 달력에 남는다
+    if (!getApps().some(a => a.id === _xr.appId)) {
+      const ok = _xr.appId === EXTRA_ID ? (addExtraApp(true), true) : await addPresetById(_xr.appId, true);
+      if (!ok) { toast('이 작품을 넣지 못했어요 · ⚙️ 설정에서 공연 정보를 새로 받은 뒤 다시 해 주세요'); return false; }
+    }
+    const list = extraRecords(_xr.key);
+    const val = id => document.getElementById(id).value;
+    const num = val('xr-num'), st = _xr.st, now = new Date().toISOString();
+    const i = _xr.rid ? list.findIndex((r, k) => (r.id || '#' + k) === _xr.rid) : -1;
+    const old = i >= 0 ? list[i] : null;
+    const id = (old && old.id) || 'x' + Date.now().toString(36);
+    // 상태 — 전용 앱이 모르는 값은 status 에 넣지 않는다: 양도 완료 = '양도'+transferTo, 양도 예정 = 예매 그대로 + selling·salePrice
+    // 받은 사람·양도가는 상태를 바꿔도 남긴다 — 다시 고르면 그대로 나온다. 표시는 상태를 따라서만 읽는다
+    const sale = Number(val('xr-sale')) || null;
+    const common = { transferTo: val('xr-trans-to').trim(), price: Number(val('xr-price')) || null,
+      memo: val('xr-memo').trim(), salePrice: sale, updatedAt: now };
+    let next;
+    if (_xr.appShape) {   // 전용 페이지 기록 모양 — 별점·할인 같은 앱 칸은 건드리지 않는다
+      const zone = val('xr-zone').trim();
+      const same = old && zone === _xr.seatShown && String(old.seatNumber ?? '') === num && (!_xr.floors || (_xr.floor || '') === (old.seatFloor || ''));
+      const as = same ? { seatFloor: old.seatFloor, seatZone: old.seatZone, seatNumber: old.seatNumber } : xrAppSeat(zone, num);
+      const cast = _xr.row ? Object.fromEntries(getActorFields(_xr.row).filter(k => !String(k).startsWith('_')).map(k => [k, bareName(_xr.row[k])])) : {};
+      const base = old || { id, date: _xr.ds, time: _xr.time, ...cast, castManual: false, discountType: null, paidDiff: false,
+        rating: 0, comment: '', memo: '', createdAt: now };
+      next = { ...base, ...common, isBooked: st !== 'tent', status: st === 'sold' ? '양도' : (old && old.status && old.status !== '양도' ? old.status : '관람'),
+        seatFloor: as.seatFloor ?? null, seatZone: as.seatZone ?? null, seatNumber: as.seatNumber ?? null };
+      // 회차를 바꾸면 날짜·시간과, 손으로 적지 않은 캐스팅만 새 회차 것으로 (좌석·메모·상태·가격은 그대로)
+      if (old && (old.date !== _xr.ds || (old.time || '') !== _xr.time)) Object.assign(next, { date: _xr.ds, time: _xr.time }, old.castManual ? {} : cast);
+      if (as.bad && !same) next.memo = [next.memo, '좌석 ' + [zone, num].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+      delete next.tentative;
+    } else {
+      next = { ...(old || {}), id, date: _xr.ds, time: _xr.time, show: _xr.show, showId: _xr.showId || undefined,
+        seatZone: val('xr-zone').trim(), seatNumber: num === '' ? null : Number(num), ...common,
+        status: st === 'sold' ? '양도' : '', tentative: st === 'tent' || undefined };
+      if (!next.tentative) delete next.tentative;
+    }
+    if (st === 'selling') next.selling = true; else delete next.selling;
+    if (!next.salePrice) delete next.salePrice;
+    if (i >= 0) list[i] = next; else list.push(next);
+    saveExtraRecords(list, _xr.key);
+    return true;
+  }
+  async function deleteExtraRec() {
+    if (!_xr.rid || !confirm('이 표 기록을 지울까요?')) return;
+    const list = extraRecords(_xr.key);
+    saveExtraRecords(list.filter((r, k) => (r.id || '#' + k) !== _xr.rid), _xr.key);
+    // 마지막 한 장이었으면 — 회차 메모·사진이 남으면 그 회차가 계속 '내 회차'로 보인다, 같이 지울지 묻는다
+    _xr.ds = _xr.ds0; _xr.time = _xr.time0;   // 회차를 고르다 지웠어도 원래 회차 기준
+    const left = (getAttended()[_xr.ds] || []).some(r => recHit(r, _xr.appId, { time: _xr.time, _showId: _xr.showId }));
+    const notes = getNotes(), note = notes[_xr.noteKey];
+    if (!left && note && (note.memo || (note.photoIds || []).length) && confirm('이 회차의 회차 메모·사진도 같이 지울까요?')) {
+      delete notes[_xr.noteKey];
+      saveNotes(notes);
+      await Promise.all((note.photoIds || []).map(id => PhotoDB.remove(id)));
+    }
+    pruneViaActor();   // 예매 때문에만 들어와 있던 작품이면 기록이 없어지면 뺀다
+    afterExtraRec();
+  }
+
+  function openHiddenApps() {
+    const hidden = getApps().filter(a => !a.viaActor && !isTabVisible(a));
+    document.getElementById('hidden-app-list').innerHTML = hidden.map(app => {
+      const last = lastShowDate(app.id);
+      const date = last ? `<div class="preset-date">${last < todayStr ? '종료 ' : '~'}${last}</div>` : '';
+      const can  = app.appUrl || app.kind === 'data' || app.kind === 'extra';
+      const open = can ? '열기 ›' : '페이지 주소 없음';
+      return `<div class="preset-item${can ? '' : ' added'}" onclick="peekApp('${app.id}')">
+        <div class="preset-dot" style="background:${app.color}"></div>
+        <div class="preset-name">${app.icon ? app.icon + ' ' : ''}${app.name}</div>
+        ${date}<div class="preset-add">${open}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('ov-hidden').classList.add('open');
+  }
+  function closeHiddenApps() { document.getElementById('ov-hidden').classList.remove('open'); }
+
+  function peekApp(id) {
+    closeHiddenApps();
+    currentView = null;
+    switchView(id);
+  }
+
+  function goToToday() {
+    // 열린 창·찾기·관심을 모두 닫고 달력으로.
+    // 전용 페이지 탭에서 돌아올 때는 보던 달 그대로 — 달력에서 한 번 더 누르면 오늘로 (사용자 에이전트 리뷰 11/20)
+    const fromApp = currentView !== 'cal';
+    closeOverlays();
+    if (!document.getElementById('home-search').hidden) closeSearch();
+    if (!document.getElementById('home-hearts').hidden) closeHearts();
+    scrollTo(0, 0);
+    currentView = 'cal';
+    if (_peekApp) { _peekApp = null; renderTabs(); }
+    setFrameMode(false);
+    getApps().forEach(app => {
+      const frame = document.getElementById(`frame-${app.id}`);
+      const btn   = document.getElementById(`btn-${app.id}`);
+      if (frame) frame.classList.remove('active');
+      if (btn) btn.style.cssText = '';
+    });
+    if (!fromApp) {
+      const t = new Date();
+      currentYear = t.getFullYear(); currentMonth = t.getMonth();
+      weekStart = sundayOf(t);
+    }
+    renderCalendar();
+  }
+

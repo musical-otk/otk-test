@@ -1,0 +1,249 @@
+  // 사진 저장소(IndexedDB), 메모·사진, 사진 뷰어 — index.html 에서 옮김. 순서: hub/README.md
+  // ── PhotoDB (IndexedDB) ──
+  const PhotoDB = (() => {
+    const DB_NAME = 'otk-photos', STORE = 'photos';
+    let _db = null;
+    function open() {
+      if (_db) return Promise.resolve(_db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore(STORE, {autoIncrement: true});
+        req.onsuccess = e => { _db = e.target.result; res(_db); };
+        req.onerror = e => rej(e.target.error);
+      });
+    }
+    async function put(dataUrl) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const req = db.transaction(STORE,'readwrite').objectStore(STORE).add(dataUrl);
+        req.onsuccess = e => res(e.target.result);
+        req.onerror = e => rej(e.target.error);
+      });
+    }
+    async function remove(id) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const req = db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);
+        req.onsuccess = () => res();
+        req.onerror = e => rej(e.target.error);
+      });
+    }
+    async function getMany(ids) {
+      if (!ids || !ids.length) return {};
+      const db = await open();
+      return new Promise((res, rej) => {
+        const result = {}, tx = db.transaction(STORE);
+        let pending = ids.length;
+        ids.forEach(id => {
+          const req = tx.objectStore(STORE).get(id);
+          req.onsuccess = e => { result[id] = e.target.result; if (!--pending) res(result); };
+          req.onerror = e => rej(e.target.error);
+        });
+      });
+    }
+    async function all() {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const out = {}, req = db.transaction(STORE).objectStore(STORE).openCursor();
+        req.onsuccess = e => { const c = e.target.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); };
+        req.onerror = e => rej(e.target.error);
+      });
+    }
+    return {put, remove, getMany, all};
+  })();
+
+  // ── 메모/사진 ──
+  const NOTES_KEY = HUB_NS + 'notes';
+  function getNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY)) || {}; } catch { return {}; } }
+  function saveNotes(n) { lsSet(NOTES_KEY, JSON.stringify(n)); }
+
+  let _noteKey = '', _notePendingPhotos = []; // base64[] in memory during editing
+
+  async function openNoteForm(key, appName) {
+    _noteKey = key;
+    const note = getNotes()[key] || {};
+    document.getElementById('note-form-title').textContent = appName + ' 메모';
+    document.getElementById('note-memo-input').value = note.memo || '';
+    const photoMap = await PhotoDB.getMany(note.photoIds || []);
+    _notePendingPhotos = (note.photoIds || []).map(id => photoMap[id]).filter(Boolean);
+    renderNotePhotosArea(_notePendingPhotos);
+    document.getElementById('ov-detail').classList.remove('open');
+    document.getElementById('ov-note').classList.add('open');
+  }
+  function closeNoteForm() { document.getElementById('ov-note').classList.remove('open'); }
+
+  function renderNotePhotosArea(photos) {
+    const thumbs = photos.map((src, i) => `
+      <div class="note-thumb-item">
+        <img class="note-large-thumb" src="${src}" onclick="openPhotoViewer(_notePendingPhotos,${i})">
+        <div class="note-thumb-item-del" onclick="removeNotePendingPhoto(${i});event.stopPropagation()">✕</div>
+      </div>`).join('');
+    document.getElementById('note-photos-area').innerHTML =
+      thumbs + `<div class="note-photo-add" onclick="document.getElementById('note-file').click()">+</div>`;
+  }
+
+  function removeNotePendingPhoto(idx) {
+    _notePendingPhotos.splice(idx, 1);
+    renderNotePhotosArea(_notePendingPhotos);
+  }
+
+  function handleNotePhotos(input) {
+    const files = [...input.files];
+    if (!files.length) return;
+    input.value = '';
+    let done = 0;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        resizeImage(e.target.result, 1400, 1800, 0.82, resized => {
+          _notePendingPhotos.push(resized);
+          if (++done === files.length) renderNotePhotosArea(_notePendingPhotos);
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function resizeImage(dataUrl, maxW, maxH, quality, cb) {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width, maxH / img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = dataUrl;
+  }
+
+  async function saveNoteForm() {
+    const notes = getNotes();
+    const memo = document.getElementById('note-memo-input').value.trim();
+    const newPhotos = _notePendingPhotos;
+    const oldIds = notes[_noteKey]?.photoIds || [];
+    // 새 사진을 먼저 넣고 옛 사진은 그다음에 지운다 — 넣다가 실패해도 잃지 않게
+    const photoIds = await Promise.all(newPhotos.map(src => PhotoDB.put(src)));
+    if (!memo && !photoIds.length) delete notes[_noteKey];
+    else notes[_noteKey] = { memo, photoIds };
+    saveNotes(notes);
+    await Promise.all(oldIds.map(id => PhotoDB.remove(id)));
+    closeNoteForm();
+    openDay(_customFormDs);
+  }
+
+  // ── 사진 뷰어 ──
+  let _pvPhotos = [], _pvIdx = 0;
+  let _dayNotePhotos = {}; // noteKey → photos[], populated in openDay
+  const _pv = { scale: 1, x: 0, y: 0, startDist: 0, startScale: 1, startX: 0, startY: 0, lastTap: 0 };
+
+  function pvClampPan() {
+    const img = document.getElementById('photo-viewer-img');
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh) return;
+    const box = document.getElementById('ov-photo-view');
+    const vw = box.clientWidth, vh = box.clientHeight;
+    const containScale = Math.min(1, vw / nw, vh / nh);
+    const scaledW = nw * containScale * _pv.scale;
+    const scaledH = nh * containScale * _pv.scale;
+    const maxX = Math.max(0, (scaledW - vw) / 2);
+    const maxY = Math.max(0, (scaledH - vh) / 2);
+    _pv.x = Math.min(maxX, Math.max(-maxX, _pv.x));
+    _pv.y = Math.min(maxY, Math.max(-maxY, _pv.y));
+  }
+  function pvApply() {
+    const img = document.getElementById('photo-viewer-img');
+    pvClampPan();
+    img.style.transform = `translate(${_pv.x}px,${_pv.y}px) scale(${_pv.scale})`;
+    img.classList.toggle('pv-zoomed', _pv.scale > 1);
+  }
+  function pvReset() { _pv.scale = 1; _pv.x = 0; _pv.y = 0; pvApply(); }
+  function pvFitWidthScale() {
+    const img = document.getElementById('photo-viewer-img');
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh) return 2.5;
+    const box = document.getElementById('ov-photo-view');
+    const vw = box.clientWidth, vh = box.clientHeight;
+    const containScale  = Math.min(1, vw / nw, vh / nh);
+    const renderedWidth = nw * containScale;
+    if (!renderedWidth) return 2.5;
+    return Math.min(6, Math.max(1, vw / renderedWidth));
+  }
+  function pvToggleZoom() {
+    const img = document.getElementById('photo-viewer-img');
+    img.classList.add('pv-zoom-anim');
+    _pv.scale = _pv.scale > 1 ? 1 : pvFitWidthScale();
+    _pv.x = 0; _pv.y = 0;
+    pvApply();
+    setTimeout(() => img.classList.remove('pv-zoom-anim'), 250);
+  }
+
+  function pvNav(dir) {
+    _pvIdx = (_pvIdx + dir + _pvPhotos.length) % _pvPhotos.length;
+    pvReset();
+    document.getElementById('photo-viewer-img').src = _pvPhotos[_pvIdx];
+    pvUpdateCounter();
+  }
+  function pvUpdateCounter() {
+    const el = document.getElementById('pv-counter');
+    el.textContent = _pvPhotos.length > 1 ? `${_pvIdx + 1} / ${_pvPhotos.length}` : '';
+    document.getElementById('pv-prev').style.display = _pvPhotos.length > 1 ? '' : 'none';
+    document.getElementById('pv-next').style.display = _pvPhotos.length > 1 ? '' : 'none';
+  }
+
+  function openPhotoViewerByKey(key, idx) {
+    const photos = _dayNotePhotos[key] || [];
+    if (photos.length) openPhotoViewer(photos, idx);
+  }
+
+  function openPhotoViewer(photos, idx) {
+    _pvPhotos = Array.isArray(photos) ? photos : [photos];
+    _pvIdx = idx || 0;
+    pvReset();
+    document.getElementById('photo-viewer-img').src = _pvPhotos[_pvIdx];
+    pvUpdateCounter();
+    document.getElementById('ov-photo-view').classList.add('open');
+  }
+  function closePhotoViewer() { document.getElementById('ov-photo-view').classList.remove('open'); }
+  function pvDownload() {
+    const src = _pvPhotos[_pvIdx];
+    if (!src) return;
+    const a = document.createElement('a');
+    a.href = src;
+    a.download = `photo_${Date.now()}.jpg`;
+    a.click();
+  }
+
+  function pvTouchStart(e) {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      _pv.startDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      _pv.startScale = _pv.scale;
+    } else if (e.touches.length === 1) {
+      _pv.startX = e.touches[0].clientX - _pv.x;
+      _pv.startY = e.touches[0].clientY - _pv.y;
+      const now = Date.now();
+      if (now - _pv.lastTap < 280) pvToggleZoom();
+      _pv.lastTap = now;
+    }
+  }
+  function pvTouchMove(e) {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      const d = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      _pv.scale = Math.min(6, Math.max(1, _pv.startScale * (d / _pv.startDist)));
+      if (_pv.scale <= 1) { _pv.x = 0; _pv.y = 0; }
+      pvApply();
+    } else if (e.touches.length === 1 && _pv.scale > 1) {
+      _pv.x = e.touches[0].clientX - _pv.startX;
+      _pv.y = e.touches[0].clientY - _pv.startY;
+      pvApply();
+    }
+  }
+  function pvTouchEnd() { if (_pv.scale < 1.05) { _pv.scale = 1; _pv.x = 0; _pv.y = 0; pvApply(); } }
+
+  function closeOnBg(e, id) {
+    if (e.target === document.getElementById(id))
+      document.getElementById(id).classList.remove('open');
+  }
+
