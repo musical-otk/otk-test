@@ -1,6 +1,6 @@
 # mu:di 허브 — 요청별 기능 검사 (2026-11-10~11 요청분). 실행: python _tests/pw_features.py <스크린샷 폴더>
 # 로컬 서버가 먼저 떠 있어야 한다: D:\workspace 에서 python -m http.server 8765 --bind 127.0.0.1
-import sys, os, asyncio, json
+import sys, os, re, asyncio, json
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
@@ -653,6 +653,7 @@ async def main():
         await mcal1129(b)
         await mcal1130(b)
         await mcalDedup1130(b)
+        await mcalShade1130(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -1234,23 +1235,23 @@ async def mcal1129(b):
       return [!!my && my.querySelectorAll('i').length, !!my && my.classList.contains('n3'), !!myb && myb.querySelectorAll('i').length, myb && (myb.querySelector('small')||{}).textContent,
         a && plain ? Math.abs(top(a)-top(plain))<0.5 : 'no cell', a && b ? Math.abs(top(a)-top(b))<0.5 : 'no cell', getComputedStyle(a.querySelector('.mc-my')).height]})()""")
     check('작은 달력: 비교 = 내 일정 이모지 줄(3개 작게·4개+면 2개 +N), 숫자 위치 안 바뀜', got2 == [3, True, 2, '+2', True, True, '16px'], [got, got2, pre])
-    # 날짜 고르기 — 달력 상자 안 그날 상자(11/30 예전 구조로 되돌림): 비교 중엔 '내 일정' 먼저, 그다음 작품마다 한 묶음. 아래 목록은 그대로
+    # 날짜 고르기 — 달력 상자 안 그날 상자: 비교 중엔 내 일정 줄 먼저 → 실선 → 이 카드 회차 줄(시각 순, 11/30 안 B — 묶음 이름 없음). 아래 목록은 그대로
     got3 = await e7s("""(()=>{const n0=document.querySelectorAll('.srch-sess > .srch-row').length; const c=document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`); c.click();
       const box=document.querySelector('.mycal .mg-day'), sel=document.querySelector('.mycal .mc-day.sel');
       const d=new Date(_mA+'T00:00:00'), want=_mA.slice(5).replace('-','/')+'('+DOW[d.getDay()]+')';
       const mine=box?[...box.querySelectorAll('.mg-row.mine')]:[], times=mine.map(r=>r.querySelector('.mg-t')?.textContent.trim());
-      const ws=[...new Set(_myCalT.shown.filter(x=>x.s.date===_mA).sort((a,b)=>(a.s.time||'').localeCompare(b.s.time||'')).map(x=>x.w.id))], lbl=box?[...box.querySelectorAll('.mg-lbl.w')].map(e=>e.dataset.w):[];
+      const n=_myCalT.shown.filter(x=>x.s.date===_mA).length, st=box?[...box.querySelectorAll('.mg-row:not(.mine)')].map(r=>r.querySelector('.mg-t').textContent.trim()):[];
       return [!!sel && sel.dataset.ds===_mA, !!box && box.querySelector('.mg-hd').textContent.includes(want), document.querySelectorAll('.srch-sess > .srch-row').length===n0,
-        !!box && !!box.querySelector('.mg-lbl.mine'), mine.length, times.join(',')===[...times].sort().join(','), mine.some(r=>r.textContent.includes('송년회')),
-        lbl.join(',')===ws.join(','), times.join(',')]})()""")
-    # 11/30: 이 카드 작품 예매 회차는 작품 묶음에만 — '내 일정'엔 다른 작품 기록(00:30)·송년회(23:30) 둘
-    check('작은 달력: 날짜 누르면 달력 안 그날 상자(머리·내 일정 2개 시각 순 — 카드 회차 예매는 빠짐·작품마다 한 묶음), 목록 줄 수 그대로', got3 == [True, True, True, True, 2, True, True, True, '00:30,23:30'], got3)
+        !!box && !!box.querySelector('.mg-cut') && !box.querySelector('.mg-lbl'), mine.length, times.join(',')===[...times].sort().join(','), mine.some(r=>r.textContent.includes('송년회')),
+        st.length===n && st.join(',')===[...st].sort().join(','), times.join(',')]})()""")
+    # 11/30: 이 카드 작품 예매 회차는 회차 줄에만 — 내 일정 줄엔 다른 작품 기록(00:30)·송년회(23:30) 둘
+    check('작은 달력: 날짜 누르면 달력 안 그날 상자(머리·내 일정 2개 시각 순 — 카드 회차 예매는 빠짐·실선·회차 줄 시각 순·묶음 이름 없음), 목록 줄 수 그대로', got3 == [True, True, True, True, 2, True, True, True, '00:30,23:30'], got3)
     got4 = await e7s("""(()=>{document.querySelector('.mycal .mg-hd button').click(); const a=[!document.querySelector('.mg-day'), !document.querySelector('.mycal .mc-day.sel'), _myCalSel===null];
       document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); a.push(!document.querySelector('.mg-day'));
       document.querySelector(`.mycal .mc-day[data-ds="${_mA}"]`).click(); document.querySelectorAll('.mc-tg')[1].click();
-      a.push(!!document.querySelector('.mg-day') && !document.querySelector('.mg-lbl.mine') && !document.querySelector('.mg-row.mine') && document.querySelectorAll('.mg-lbl.w').length>0);
+      a.push(!!document.querySelector('.mg-day') && !document.querySelector('.mg-cut') && !document.querySelector('.mg-row.mine') && document.querySelectorAll('.mg-day .mg-row').length>0);
       return a})()""")
-    check('작은 달력: ✕·다시 누르면 해제, 비교 끄면 그날 상자에 작품 묶음만', got4 == [True, True, True, True, True], got4)
+    check('작은 달력: ✕·다시 누르면 해제, 비교 끄면 그날 상자에 회차 줄만(실선 없음)', got4 == [True, True, True, True, True], got4)
     await e7s("getAttended=_g7; getCustom=_c7; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (작은 달력 11/29)', not errs7, '; '.join(errs7)[:200])
     await pg7.close()
@@ -1275,14 +1276,15 @@ async def mcal1130(b):
     n0 = await e8s("document.querySelectorAll('.srch-sess > .srch-row').length")
     await e8s(f"document.querySelector(`.mycal .mc-day[data-ds=\"{A}\"]`).click()")
     st = await e8s(f"""(()=>{{const box=document.querySelector('.mycal .mg-day'); const ws=[...new Set(_myCalT.shown.filter(x=>x.s.date==='{A}').map(x=>x.w.id))];
-      return [document.querySelectorAll('.srch-sess > .srch-row').length, !!box, !!box&&!!box.querySelector('.mg-lbl.mine'), box?box.querySelectorAll('.mg-lbl.w').length:-1, ws.length,
-        box?[...box.querySelectorAll('.mg-lbl.w')].every(l=>box.querySelectorAll('.mg-row[data-w="'+l.dataset.w+'"]:not(.mine)').length>0):false]}})()""")
+      const n=_myCalT.shown.filter(x=>x.s.date==='{A}').length, rows=box?[...box.querySelectorAll('.mg-row:not(.mine)')]:[];
+      return [document.querySelectorAll('.srch-sess > .srch-row').length, !!box, !!box&&!!box.querySelector('.mg-row.mine')&&!!box.querySelector('.mg-cut'), rows.length, n,
+        ws.length>0 && rows.every(r=>ws.includes(r.dataset.w) && (r.querySelector('.mg-n')||{{}}).textContent.trim().length>2)]}})()""")
     check('그날 상자: 날짜 눌러도 아래 목록 줄 수 그대로', isinstance(st, list) and isinstance(n0, int) and n0 > 0 and st[0] == n0, [n0, st])
-    check('그날 상자: 비교 중엔 달력 상자 안에 있고 내 일정 묶음 있음', isinstance(st, list) and st[1] and st[2], st)
-    check('그날 상자: 작품마다 한 묶음', isinstance(st, list) and st[3] == st[4] and st[4] > 0 and st[5], st)
+    check('그날 상자: 비교 중엔 달력 상자 안에 있고 내 일정 줄·실선 있음', isinstance(st, list) and st[1] and st[2], st)
+    check('그날 상자: 회차 줄 = 그날 회차 수, 줄마다 작품 아이콘·이름(배우 카드)', isinstance(st, list) and st[3] == st[4] and st[4] > 0 and st[5], st)
     await e8s("document.querySelectorAll('.mc-tg')[1].click()")   # 비교 끔 → 달력만
-    cal = await e8s("(()=>{const box=document.querySelector('.mycal .mg-day'); return [!!box, !!box&&!box.querySelector('.mg-lbl.mine')&&!box.querySelector('.mg-row.mine'), box?box.querySelectorAll('.mg-lbl.w').length:0]})()")
-    check('그날 상자: 달력만 볼 땐 내 일정 묶음 없이 작품 묶음만', cal == [True, True, st[3] if isinstance(st, list) else -1], cal)
+    cal = await e8s("(()=>{const box=document.querySelector('.mycal .mg-day'); return [!!box, !!box&&!box.querySelector('.mg-cut')&&!box.querySelector('.mg-row.mine'), box?box.querySelectorAll('.mg-row').length:0]})()")
+    check('그날 상자: 달력만 볼 땐 내 일정 줄·실선 없이 회차 줄만', cal == [True, True, st[3] if isinstance(st, list) else -1], cal)
     await e8s("document.querySelectorAll('.mc-tg')[1].click()")   # 다시 비교
     x = await e8s("(()=>{const b=document.querySelector('.mycal .mg-hd button'); if(!b) return 'no ✕'; b.click(); return [_myCalSel, !document.querySelector('.mg-day'), !document.querySelector('.mycal .mc-day.sel')]})()")
     check('그날 상자: ✕ 누르면 고른 날 풀림', x == [None, True, True], x)
@@ -1310,8 +1312,8 @@ async def mcal1130(b):
     await pg8.close()
 
 
-# 11/30 사용자: 예매한 회차가 '내 일정'과 작품 묶음에 두 번 나와 헷갈림 → 작품 묶음에 줄로 있는 회차 기록은 '내 일정'에서 뺀다.
-# 남는 게 없으면 '내 일정' 묶음째 없음('없음'도 안 씀)
+# 11/30 사용자: 예매한 회차가 '내 일정'과 작품 묶음에 두 번 나와 헷갈림 → 회차 줄로 있는 회차 기록은 내 일정 줄에서 뺀다.
+# 남는 게 없으면 내 일정 줄·실선(.mg-cut) 없음('없음'도 안 씀). (11/30 안 B 부터 묶음 이름 대신 실선으로 검사)
 async def mcalDedup1130(b):
     pg9, errs9 = await page(b)
     e9 = pg9.evaluate
@@ -1333,17 +1335,110 @@ async def mcalDedup1130(b):
       window._dA=A; window._dC=C; _myCalYM=A.slice(0,7); renderSearch(); return [A,C,sa.w.id,sa.s.time,sc.w.id,sc.s.time]})()""")
     box = """(ds=>{_myCalYM=ds.slice(0,7); _myCalSel=ds; renderSearch(); const box=document.querySelector('.mycal .mg-day'); if(!box) return 'no box';
       const mine=[...box.querySelectorAll('.mg-row.mine')];
-      return {lbl:!!box.querySelector('.mg-lbl.mine'), none:!!box.querySelector('.mg-none'), mine:mine.map(r=>r.querySelector('.mg-t').textContent.trim()+' '+r.querySelector('.mg-n').textContent.trim()),
+      return {lbl:!!box.querySelector('.mg-cut'), none:!!box.querySelector('.mg-none'), mine:mine.map(r=>r.querySelector('.mg-t').textContent.trim()+' '+r.querySelector('.mg-n').textContent.trim()),
         work:[...box.querySelectorAll('.mg-row:not(.mine)')].map(r=>[r.dataset.w, r.querySelector('.mg-t').textContent.trim(), (r.querySelector('.ml-mark.book')||{}).textContent||''])}})"""
     ra = await e9s(f"{box}(_dA)")
     rc = await e9s(f"{box}(_dC)")
     ok_a = isinstance(ra, dict) and isinstance(seed, list) and ra['lbl'] and ra['mine'] == ['23:50 🎤H.WINTER']         and [seed[2], seed[3], '예매'] in ra['work']
-    check("그날 상자: 작품 묶음에 있는 예매 회차는 '내 일정'에 안 나옴(작품 줄에 ● 예매), 내 일정 🎤 은 남음", ok_a, [seed, ra])
+    check("그날 상자: 회차 줄에 있는 예매 회차는 내 일정 줄에 안 나옴(회차 줄에 ● 예매), 내 일정 🎤 은 남음(실선 있음)", ok_a, [seed, ra])
     ok_c = isinstance(rc, dict) and isinstance(seed, list) and not rc['lbl'] and not rc['none'] and rc['mine'] == []         and [seed[4], seed[5], '예매'] in rc['work']
-    check("그날 상자: 내 것이 카드 회차 예매뿐인 날은 '내 일정' 이름표 없음('없음'도 없음)", ok_c, [seed, rc])
+    check("그날 상자: 내 것이 카드 회차 예매뿐인 날은 내 일정 줄·실선 없음('없음'도 없음)", ok_c, [seed, rc])
     await e9s("getAttended=_g9; getCustom=_c9; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (그날 상자 중복 빼기 11/30)', not errs9, '; '.join(errs9)[:200])
     await pg9.close()
+
+
+# 11/30 그날 상자 디자이너 안 B + 내 표 음영(S2·t=0·d=1): 묶음 이름 없음, 내 일정 줄 → 실선 → 회차 줄.
+# 내 표 있는 줄(예매·양도 예정·공연 내 일정)만 연보라 바탕 — 미정·양도 완료·기타 내 일정은 없음, 아래 목록은 안 칠함, 이름 중간 안 꺾임
+async def mcalShade1130(b):
+    pg, errs = await page(b)
+    e = pg.evaluate
+    async def es(js):
+        try: return await e(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await e("localStorage.setItem(MYCAL_KEY,'cmp')")
+    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    # 앞으로 한 날에 회차가 둘 이상인 날이 가장 많은 배우
+    who = await es("""async()=>{await ensureCatalog(); const m=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; const key=n+'|'+s.date; m.set(key,(m.get(key)||0)+1)})}));
+      const two=[...m.entries()].filter(([k,c])=>c>=2).map(([k])=>k.split('|')[0]); const cnt=n=>two.filter(x=>x===n).length;
+      return two.sort((a,b)=>cnt(b)-cnt(a))[0]||null}""")
+    await es(f"pickSearch('actor', {json.dumps(who)})")
+    # 날 A: 회차1 예매 · 회차2 미정 · 다른 작품 예매(00:30) · 🎤 공연 내 일정 · 🎙 공연 내 일정 미정 · 📌 기타
+    # 날 C: 회차 양도 완료 / 날 D: 회차 양도 예정 / _sh.both: 날 A 회차 둘 다 예매(붙은 음영 줄)
+    seed = await es("""(()=>{const T=_myCalT; const by={}; T.shown.forEach(x=>{if(x.s.date>=todayStr)(by[x.s.date]=by[x.s.date]||[]).push(x)});
+      const days=Object.keys(by).sort(); const A=days.find(d=>by[d].length>=2); const rest=days.filter(d=>d!==A); const C=rest[0], D=rest[1];
+      const srt=d=>by[d].sort((a,b)=>(a.s.time||'').localeCompare(b.s.time||'')); const [a1,a2]=srt(A), c1=srt(C)[0], d1=srt(D)[0];
+      const other=catalog('all').works.find(w=>!T.shown.some(x=>x.w.id===w.id));
+      const rec=(x,d,o)=>({appId:x.w.id,date:d,time:x.s.time||'',showId:x.s._showId||'',status:'예매',...o});
+      window._gS=getAttended; window._cS=getCustom; window._sh={A,C,D,a1:a1.s.time||'',a2:a2.s.time||'',other:other.id,both:false};
+      getAttended=()=>{const a={..._gS()}; a[A]=_sh.both?[rec(a1,A),rec(a2,A)]:[rec(a1,A),rec(a2,A,{tentative:true}),{appId:other.id,date:A,time:'00:30',status:'예매'}];
+        a[C]=[rec(c1,C,{transferred:true})]; a[D]=[rec(d1,D,{selling:true})]; return a;};
+      getCustom=()=>_cS().filter(e=>![A,C,D].some(d=>customOn([e],d).length)).concat(_sh.both?[]:[
+        {id:987661,date:A,name:'H.WINTER',time:'23:50',kind:'show',icon:'🎤'},{id:987662,date:A,name:'K.SPRING',time:'23:40',kind:'show',icon:'🎙️',tentative:true},
+        {id:987663,date:A,name:'병원',time:'23:30',kind:'etc',icon:'📌'}]);
+      _myCalYM=A.slice(0,7); renderSearch(); return [A,C,D,a1.w.id,_sh.a1,_sh.a2,other.id]})()""")
+    box = """(ds=>{_myCalYM=ds.slice(0,7); _myCalSel=ds; renderSearch(); const box=document.querySelector('.mycal .mg-day'); if(!box) return 'no box';
+      const kids=[...box.children].filter(x=>x.matches('.mg-row,.mg-cut')).map(x=>x.classList.contains('mg-cut')?'CUT':x.classList.contains('mine')?'M':'S');
+      const sh=r=>{const c=getComputedStyle(r).backgroundColor; return c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'};
+      const rows=[...box.querySelectorAll('.mg-row')].map(r=>({t:r.querySelector('.mg-t').textContent.trim(), mine:r.classList.contains('mine'), n:(r.querySelector('.mg-n')||{}).textContent||'',
+        sh:sh(r), mark:[...r.querySelectorAll('.ml-mark')].map(m=>m.textContent.trim()).join(',')}));
+      return {lbl:box.querySelectorAll('.mg-lbl').length, cut:box.querySelectorAll('.mg-cut').length, order:kids.join(''), rows}})"""
+    ra = await es(f"{box}(_sh.A)")
+    ok = isinstance(ra, dict)
+    def row(r, t, mine=None):
+        return next((x for x in (r['rows'] if isinstance(r, dict) else []) if x['t'] == t and (mine is None or x['mine'] == mine)), None)
+    check('그날 상자 B: 묶음 이름(.mg-lbl) 없음', ok and ra['lbl'] == 0, ra)
+    check('그날 상자 B: 내 일정 줄 → 실선(.mg-cut) 하나 → 이 카드 회차 줄', ok and ra['cut'] == 1 and re.fullmatch(r'M+CUTS+', ra['order']) is not None, ra.get('order') if ok else ra)
+    sd = seed if isinstance(seed, list) else [''] * 7
+    a1, a2, oth = row(ra, sd[4], False), row(ra, sd[5], False), row(ra, '00:30', True)
+    win, spr, pin = row(ra, '23:50', True), row(ra, '23:40', True), row(ra, '23:30', True)
+    got = [x and x['sh'] for x in (a1, a2, oth, win, spr, pin)]
+    check('그날 상자 음영: 예매 회차·다른 작품 예매·공연 내 일정(🎤)만 칠함 — 미정 회차·미정 공연 내 일정·기타(📌)는 안 칠함', got == [True, False, True, True, False, False], [seed, got, ra])
+    mk = [x and x['mark'] for x in (a1, a2, oth, win, spr, pin)]
+    check("그날 상자 표시: 예매 줄 '예매'·미정 '미정'·공연 내 일정 '예매'/'미정'·기타 표시 없음", mk == ['예매', '미정', '예매', '예매', '미정', ''], mk)
+    rc = await es(f"{box}(_sh.C)"); rd = await es(f"{box}(_sh.D)")
+    check('그날 상자 음영: 양도 완료 줄 안 칠함, 양도 예정 줄 칠함, 내 일정 없으면 실선 없음',
+          isinstance(rc, dict) and isinstance(rd, dict) and not any(x['sh'] for x in rc['rows']) and any(x['sh'] for x in rd['rows']) and rc['cut'] == 0 and rd['cut'] == 0, [rc, rd])
+    check('그날 상자 B: 배우 카드 회차 줄에 작품 아이콘·이름', ok and all(len(x['n'].strip()) > 2 for x in ra['rows'] if not x['mine']), ra)
+    # 음영 줄 모양: 달력 상자 안·글자 제자리·다음 줄 점선 없음·둥근 모서리, 붙은 음영 줄 사이 4px
+    geo = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const box=document.querySelector('.mycal .mg-day'), cal=document.querySelector('.mycal').getBoundingClientRect();
+      const rows=[...box.querySelectorAll('.mg-row')], shd=rows.filter(r=>getComputedStyle(r).backgroundColor!=='rgba(0, 0, 0, 0)');
+      const tx=r=>Math.round(r.querySelector('.mg-t').getBoundingClientRect().left);
+      const after=rows.filter((r,i)=>i>0&&shd.includes(rows[i-1])).map(r=>getComputedStyle(r).borderTopColor);
+      return [shd.length>0 && shd.every(r=>{const b=r.getBoundingClientRect(); return b.left>=cal.left+1 && b.right<=cal.right-1}),
+        new Set(rows.map(tx)).size===1, after.length>0 && after.every(c=>c==='rgba(0, 0, 0, 0)'), shd.every(r=>getComputedStyle(r).borderTopLeftRadius!=='0px')]})()""")
+    await es("_sh.both=true")
+    gap = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const r=[...document.querySelectorAll('.mycal .mg-day .mg-row')].filter(x=>getComputedStyle(x).backgroundColor!=='rgba(0, 0, 0, 0)').map(x=>x.getBoundingClientRect());
+      return r.length>=2 ? Math.round(r[1].top-r[0].bottom) : 'n'+r.length})()""")
+    await es("_sh.both=false; renderSearch()")
+    check('그날 상자 음영 모양: 달력 상자 안·글자 제자리·다음 줄 점선 없음·둥근 모서리, 붙은 음영 줄 사이 4px', geo == [True, True, True, True] and gap == 4, [geo, gap])
+    # 아래 목록은 칠하지 않음 — 예매 줄 바탕 = 표 없는 줄 바탕
+    lst = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const rows=[...document.querySelectorAll('.srch-sess > .srch-row')];
+      const bg=r=>getComputedStyle(r).backgroundColor, bk=rows.filter(r=>r.querySelector('.ml-mark.book')), pl=rows.filter(r=>!r.querySelector('.ml-mark'));
+      return [bk.length>0, pl.length>0, bk.every(r=>bg(r)===bg(pl[0])), !rows.some(r=>r.classList.contains('sh-book'))]})()""")
+    check('아래 목록 줄은 음영 없음(예매 줄 바탕 = 표 없는 줄)', lst == [True, True, True, True], lst)
+    # 달력만 볼 땐 내 일정 줄·실선 없음
+    await es("document.querySelectorAll('.mc-tg')[1].click()")
+    cal = await es("(()=>{const b=document.querySelector('.mycal .mg-day'); return b?[b.querySelectorAll('.mg-row.mine').length, b.querySelectorAll('.mg-cut').length, b.querySelectorAll('.mg-lbl').length, b.querySelectorAll('.mg-row').length>0]:'no box'})()")
+    check('그날 상자 B: 달력만 볼 땐 내 일정 줄·실선·묶음 이름 없음', cal == [0, 0, 0, True], cal)
+    await es("document.querySelectorAll('.mc-tg')[1].click()")
+    # 작품 카드 — 회차 줄은 아이콘만(이름 없음)
+    wid = json.dumps(sd[3])
+    wk = await es(f"""(()=>{{pickSearch('work', {wid}); _myCalYM=_sh.A.slice(0,7); _myCalSel=_sh.A; renderSearch();
+      const w=catalog('all').works.find(x=>x.id==={wid}), rows=[...document.querySelectorAll('.mycal .mg-day .mg-row:not(.mine)')];
+      return [rows.length>0, rows.every(r=>{{const n=r.querySelector('.mg-n'); return !!n && n.textContent.trim()===(w.icon||'').trim()}}), document.querySelectorAll('.mycal .mg-lbl').length]}})()""")
+    check('그날 상자 B: 작품 카드 회차 줄은 아이콘만(이름 없음)', wk == [True, True, 0], wk)
+    await es(f"pickSearch('actor', {json.dumps(who)})")
+    # 360px: 가로 넘침 없음, 캐스팅 이름 중간에서 안 꺾임 — 이름마다 줄 상자 하나(그날 상자·아래 목록)
+    await pg.set_viewport_size({'width': 360, 'height': 800}); await pg.wait_for_timeout(200)
+    nw = await es("""(()=>{_myCalYM=_sh.A.slice(0,7); _myCalSel=_sh.A; renderSearch(); const r=document.getElementById('srch-results'), box=document.querySelector('.mycal .mg-day');
+      const cal=document.querySelector('.mycal'), cn=[...document.querySelectorAll('.mycal .mg-day .cn, .srch-sess > .srch-row .cn')], bad=cn.filter(x=>x.getClientRects().length!==1).map(x=>x.textContent);
+      return [!!box, cn.length>0, bad.slice(0,3), document.documentElement.scrollWidth<=360, r.scrollWidth<=r.clientWidth, cal?cal.scrollWidth<=cal.clientWidth:false]})()""")
+    check('360px: 캐스팅 이름 중간에서 안 꺾임(그날 상자·목록, 이름마다 .cn 줄 상자 하나), 가로 넘침 없음', nw == [True, True, [], True, True, True], nw)
+    await pg.set_viewport_size({'width': 390, 'height': 844})
+    await es("getAttended=_gS; getCustom=_cS; localStorage.removeItem(MYCAL_KEY); closeSearch()")
+    check('페이지 오류 없음 (그날 상자 B·음영 11/30)', not errs, '; '.join(errs)[:200])
+    await pg.close()
 
 
 if __name__ == '__main__':
