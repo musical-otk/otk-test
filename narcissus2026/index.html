@@ -144,8 +144,6 @@
   /* 양도 — 관람과 헷갈리지 않게 색을 빼고 흐리게 둔다 */
   .cal-session-badge.transferred{background:var(--bg3);color:var(--text3);}
   .cal-session-badge.tent{background:var(--bg3);color:var(--text2);}
-  /* 한 회차 여러 장 — 표마다 '좌석 · 상태' 버튼을 회차 줄 아래에 (11/29 기록 구조 B) */
-  .cal-tickets{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:44px;}
   .cal-session-chip.transferred{opacity:0.55;}
   .cal-session-chip.transferred .cs-time{color:var(--text3);text-decoration:line-through;}
   .upcoming-item.transferred{opacity:0.6;}
@@ -1282,7 +1280,8 @@ function tkState(r) {
 }
 const TK_LABEL = { book: '예매', tent: '미정', selling: '양도 예정', sold: '양도' };
 const tkLabel = (st, past) => st === 'book' && past ? '관람' : TK_LABEL[st];
-// 같은 회차 표 순서 — 예매·양도 예정 → 미정 → 양도 완료, 그 안에서는 만든 순. 날짜 패널 버튼·상세 점·홈이 모두 이 순서
+// 회차 대표 표 고르기(통계용) — 예매·양도 예정 → 미정 → 양도 완료, 그 안에서는 만든 순.
+// 화면의 여러 장 순서(상세 점·날짜 패널 상세1·2)는 이것이 아니라 샤이닝과 같은 sameSessionRecords 순서를 쓴다
 const TK_RANK = { book: 0, selling: 0, tent: 1, sold: 2 };
 function sortTickets(list) {
   return [...list].sort((a, b) => TK_RANK[tkState(a)] - TK_RANK[tkState(b)]
@@ -2184,14 +2183,11 @@ function stepDetail(dir) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepDetail(dx < 0 ? 1 : -1);
   }, { passive: true });
 })();
-// 같은 회차의 기록들 — 예매 → 미정 → 양도 완료 순(sortTickets). 상세에서 좌우로 넘기는 점, 날짜 패널 표 버튼이 같은 순서
+// 같은 회차의 기록들 — 보는 표 먼저, 양도한 표는 뒤. 상세에서 좌우로 넘긴다
+// (샤이닝 6c9f489 와 같은 방식. 날짜 패널 상세1·상세2 도 이 순서라 버튼 번호 = 점 순서)
+const sameSessOrder = (a, b) => isTransferred(a) - isTransferred(b) || String(a.id).localeCompare(String(b.id));
 function sameSessionRecords(r) {
-  return sortTickets(getRecords().filter(x => x.date === r.date && x.time === r.time));
-}
-// 한 회차 여러 장을 가르는 이름 — '1층 F열 10번 · 예매' (좌석이 없으면 '표 2 · 미정')
-function ticketLabel(r, i) {
-  const past = r.date < localDate();
-  return `${fmtSeat(r) || '표 ' + (i + 1)} · ${tkLabel(tkState(r), past)}`;
+  return getRecords().filter(x => x.date === r.date && x.time === r.time).sort(sameSessOrder);
 }
 function openDetail(id, slideFrom) {
   currentDetailId = id;
@@ -2204,7 +2200,7 @@ function openDetail(id, slideFrom) {
     ? `<span style="font-size:11px;color:var(--text3);margin-left:6px;">↪ 양도${r.transferTo ? ' · ' + esc(r.transferTo) : ''}</span>`
     : st === 'tent'
     ? '<span style="font-size:11px;color:var(--text3);margin-left:6px;">미정</span>'
-    : '<span style="font-size:11px;color:var(--success);margin-left:6px;">✅ 확정</span>' + (st === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '');
+    : `<span style="font-size:11px;color:var(--success);margin-left:6px;">✅ ${r.date < localDate() ? '관람' : '예매'}</span>` + (st === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '');
   document.getElementById('detail-title').innerHTML = `${r.date} (${dow[d.getDay()]}) ${r.time}${bookedBadge}`;
 
   let html = '<div class="casting-display">';
@@ -2275,7 +2271,7 @@ function openDetail(id, slideFrom) {
   const sibs = sameSessionRecords(r), at = sibs.findIndex(x => x.id === r.id);
   // 표 수만큼 점, 지금 보는 표만 색 — 좌우로 밀거나 점을 눌러 넘긴다
   if (sibs.length > 1) html = `<div class="detail-pager">${sibs.map((x, i) =>
-      `<i class="${i === at ? 'on' : ''}" onclick="stepDetail(${i - at})" aria-label="${esc(ticketLabel(x, i))}"></i>`).join('')}</div>` + html;
+      `<i class="${i === at ? 'on' : ''}" onclick="stepDetail(${i - at})" aria-label="${i + 1}번째 표"></i>`).join('')}</div>` + html;
   const dc = document.getElementById('detail-content');
   dc.innerHTML = html;
   if (slideFrom) {   // 넘긴 쪽에서 미끄러져 들어온다
@@ -2656,21 +2652,18 @@ function renderHome() {
 
   // 양도한 표는 내가 보러 가는 공연이 아니다. D-day 카드에서는 건너뛴다.
   // 목록에는 남긴다 — 누구에게 넘겼는지가 기억해야 할 내용이다.
-  // 한 회차는 한 줄 — 대표 표(예매 → 미정 → 양도 순) 하나를 보이고, 같은 회차 다른 표는 상태별로 '+1 예매 · +1 양도' 꼬리표 (11/29 기록 구조 B)
-  const upSess = sessionStats(upcoming, today).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-  const sessOf = r => upSess.find(x => x.rep === r);
+  // 한 장 보고 한 장 양도한 회차는 한 번만 — 양도는 관람 기록 옆 '+n' 배지로 붙인다 (샤이닝 e1bb522·6c9f489 와 같은 방식).
+  // 보는 표(예매·미정·양도 예정)는 표마다 한 줄 — 미정·양도 예정은 줄 끝 꼬리표로 가른다
+  const sameSess = (a, b) => a.date === b.date && a.time === b.time;
   const splitBadge = r => {
-    const ss = sessOf(r); if (!ss) return '';
-    const others = ss.recs.filter(t => t !== r), by = {};
-    others.forEach(t => { const k = tkState(t); (by[k] = by[k] || []).push(t); });
-    return ['book', 'selling', 'tent', 'sold'].filter(k => by[k]).map(k => {
-      const to = k === 'sold' ? by[k].map(t => esc(t.transferTo)).filter(Boolean).join(', ') : '';
-      return `<span class="split-badge"${to ? ` title="양도 · ${to}"` : ''}>+${by[k].length} ${TK_LABEL[k]}</span>`;
-    }).join('');
+    if (isTransferred(r)) return '';
+    const ts = upcoming.filter(t => isTransferred(t) && sameSess(t, r));
+    const to = ts.map(t => esc(t.transferTo)).filter(Boolean).join(', ');
+    return ts.length ? `<span class="split-badge" title="양도${to ? ' · ' + to : ''}">+${ts.length}</span>` : '';
   };
-  const nextSess = upSess.find(x => x.kind !== 'sold');
-  const nextShow = nextSess ? nextSess.rep : null;
-  const rest     = upSess.filter(x => x !== nextSess).map(x => x.rep);
+  const nextShow = upcoming.find(isWatched);
+  const rest     = upcoming.filter(r => r !== nextShow
+    && !(isTransferred(r) && upcoming.some(w => isWatched(w) && sameSess(w, r))));
 
   // ① D-day 카드
   const nextEl = document.getElementById('home-next-show');
@@ -2689,7 +2682,7 @@ function renderHome() {
         ${(seat || splitBadge(nextShow)) ? `<div class="next-show-seat">${seat ? `<span>${seat}</span>` : ''}${splitBadge(nextShow)}</div>` : ''}
       </div>`;
   } else {
-    nextEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text3);padding:20px;"><div style="font-size:28px;margin-bottom:6px;">⛪</div><div style="font-size:13px;">예매 확정된 일정이 없습니다</div></div>`;
+    nextEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text3);padding:20px;"><div style="font-size:28px;margin-bottom:6px;">⛪</div><div style="font-size:13px;">예매한 일정이 없습니다</div></div>`;
   }
 
   // ② 예정 일정 리스트
@@ -2759,9 +2752,8 @@ function renderHome() {
     }).join('')}</div>${homeDsRow}`;
 
   // ⑤ 최근 관람
-  // 지난 회차 중 본 회차만 — 미정으로 남은 회차·양도한 표는 빼고, 한 회차 여러 장은 한 줄 (회차 기준, 11/29)
-  const pastAll   = sessionStats(watchedOnly(records).filter(r => r.date < today), today).filter(x => x.kind === 'seen').map(x => x.rep)
-    .sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  // 지난 표 중 본 표 — 양도한 표·미정으로 남은 표(안 산 표)는 뺀다. 표마다 한 줄 (샤이닝과 같은 목록 방식, 미정 제외는 11/29 기록 구조 B)
+  const pastAll   = watchedOnly(records).filter(r => r.date < today && tkState(r) !== 'tent').sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
   const showCount = DB.get('homeRecentCount', 3);
   const past      = pastAll.slice(0, showCount);
   document.getElementById('home-recent').innerHTML = pastAll.length === 0
@@ -3045,10 +3037,11 @@ function renderCalDayPanel(ds, daySch, doneSet, bookedSet, records) {
       const key = `${ds}-${s.time}`;
       const isDone   = doneSet.has(key);
       const isBooked = bookedSet.has(key);
-      const recs = sortTickets(dayRecords.filter(r => r.time === s.time));
+      const recs = dayRecords.filter(r => r.time === s.time).sort(sameSessOrder);
       const trans = recs.find(isTransferred);
       const transBadge = trans ? `<span class="cal-session-badge transferred">↪ 양도${trans.transferTo ? ' · ' + esc(trans.transferTo) : ''}</span>` : '';
-      const badge = (isBooked ? '<span class="cal-session-badge booked">✓ 확정</span>'
+      // '예매'(지난 회차는 '관람') — 허브 mu:di 와 같은 말. 예전 '✓ 확정'
+      const badge = (isBooked ? `<span class="cal-session-badge booked">✓ ${ds < localDate() ? '관람' : '예매'}</span>`
         : isDone ? '<span class="cal-session-badge tent">미정</span>' : '') + transBadge
         + (recs.some(r => tkState(r) === 'selling') ? '<span class="mark-sell">양도 예정</span>' : '');
       const castStr = ROLES.map(r => s[r.key]).filter(Boolean).join(' · ');
@@ -3056,9 +3049,7 @@ function renderCalDayPanel(ds, daySch, doneSet, bookedSet, records) {
         .map(ev => `<span class="cal-event-dot" title="${esc(ev.name)}" style="background:${esc(ev.color||'var(--accent)')};display:inline-block;vertical-align:middle;margin:0 4px 1px 0;"></span>`).join('');
       const btn = recs.length === 0
         ? `<button class="cal-session-add" onclick="openAddRecordFromSchedule('${ds}','${s.time}','${JSON.stringify(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">+ 기록</button>`
-        : recs.length === 1 ? `<button class="cal-session-add" onclick="openDetail('${recs[0].id}')">상세</button>`
-        // 여러 장 — 번호 대신 좌석·상태로 가른다. 순서는 상세의 점 순서와 같다 (sameSessionRecords)
-        : `<div class="cal-tickets">${recs.map((r,i) => `<button class="cal-session-add" onclick="openDetail('${r.id}')">${esc(ticketLabel(r, i))}</button>`).join('')}</div>`;
+        : recs.map((r,i) => `<button class="cal-session-add" onclick="openDetail('${r.id}')">${recs.length>1?`상세${i+1}`:'상세'}</button>`).join('');
       html += `<div class="cal-session-row"><div class="cal-session-time">${s.time}</div><div class="cal-session-casting">${evDots}${castStr}</div>${badge}${btn}</div>`;
     });
     // 회차 시간이 바뀌어 스케줄에 없는 시간으로 남은 기록도 보이게 한다 (안 그러면 캘린더에서 열 수 없다)
@@ -3995,8 +3986,8 @@ function openFromHub() {
 
   const sameDay = getRecords().filter(r => r.date === date);
   // 시간이 주어졌는데 그 회차 기록이 없으면 다른 회차 기록을 열지 않는다 (캘린더에서 그 날짜를 펼친다)
-  const cands = sortTickets(time ? sameDay.filter(r => r.time === time) : sameDay);
-  const rec = cands[0];
+  const cands = time ? sameDay.filter(r => r.time === time) : sameDay;
+  const rec = cands.find(isWatched) || cands[0];
   // 허브의 '✏️ 수정'은 &edit=1 을 붙여 온다 — 그 회차 기록이 하나면 바로 수정 창을, 여러 장이면 그날을 펼친다 (11/20)
   if (q.get('edit') && cands.length === 1) { editRecord(cands[0].id); return; }
   if (rec && !(q.get('edit') && cands.length > 1)) { openDetail(rec.id); return; }

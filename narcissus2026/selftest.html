@@ -903,27 +903,75 @@ t('G. 기록 구조', "좌석 표기 '1층 C열 7번' — seatFloor 또는 열 �
   eq([W.document.getElementById('rec-floor').value, W.document.getElementById('rec-zone').value], ['1층', 'C'], '수정 창도 층·열로');
   W.closePanel('overlay-record');
 });
-t('G. 기록 구조', '한 회차 여러 장 — 날짜 패널 표 버튼이 좌석·상태로 갈리고 상세 점 순서와 같다 · 홈 카드는 상태별 +1', () => {
+// 한 회차 여러 장 — 샤이닝 방식이 정본 (shining2026 e1bb522·b72d787·6c9f489·f88e3f6):
+// 홈은 표마다 한 줄(양도 완료 표만 접어서 '+n'), 날짜 패널은 '상세1·상세2', 상세는 점 + 좌우로 밀기(보는 표 먼저, 양도한 표 뒤)
+// 목록 카드가 숨으면 안의 줄은 지난 렌더 것이 남아 있다 — 보이는 줄만 센다
+const homeRows = () => W.document.getElementById('home-upcoming-card').style.display === 'none' ? [] : [...W.document.querySelectorAll('#home-upcoming .upcoming-item')];
+const MULTI_BASE = { date: D1, time: T1, isBooked: true, narziss: '문성일', goldmund: '김현진' };
+function multiDay() {
+  W.renderCalDayPanel(D1, W.getSchedule().filter(s => s.date === D1), new Set(), new Set(W.getRecords().filter(r => W.tkState(r) !== 'tent' && W.tkState(r) !== 'sold').map(r => `${r.date}-${r.time}`)), W.getRecords());
+  return W.document.getElementById('cal-day-records');
+}
+t('G. 기록 구조', '여러 장(샤이닝 방식) — 예매 + 양도 예정: 홈은 두 줄, 날짜 패널 상세1·상세2, 상세 점 두 개로 넘김', () => {
   reset();
-  const base = { date: D1, time: T1, isBooked: true, narziss: '문성일', goldmund: '김현진' };
   W.saveRecords([
-    { ...base, id: 'a', status: '양도', transferTo: '친구', createdAt: '2026-11-01T00:00:00Z', seatFloor: '1층', seatZone: 'B', seatNumber: 3 },
-    { ...base, id: 'b', status: '관람', createdAt: '2026-11-02T00:00:00Z', seatFloor: '1층', seatZone: 'F', seatNumber: 10 },
-    { ...base, id: 'c', status: '관람', isBooked: false, createdAt: '2026-11-03T00:00:00Z' },
+    { ...MULTI_BASE, id: 'm1', status: '관람', seatFloor: '1층', seatZone: 'F', seatNumber: 10 },
+    { ...MULTI_BASE, id: 'm2', status: '관람', selling: true, salePrice: 70000, seatFloor: '1층', seatZone: 'F', seatNumber: 11 },
   ]);
-  W.renderCalDayPanel(D1, W.getSchedule().filter(s => s.date === D1), new Set(), new Set(), W.getRecords());
-  const btns = [...W.document.querySelectorAll('#cal-day-records .cal-tickets button')];
-  eq(btns.map(b => b.textContent), ['1층 F열 10번 · 예매', '표 2 · 미정', '1층 B열 3번 · 양도']);
-  ok(!/상세\d/.test(W.document.getElementById('cal-day-records').innerHTML), "'상세1' 같은 번호 이름이 없어야 함");
-  eq(W.sameSessionRecords(W.getRecords()[0]).map(r => r.id), ['b', 'c', 'a'], '상세 점 순서 = 버튼 순서');
-  W.openDetail('b');
-  const dots = [...W.document.querySelectorAll('#detail-content .detail-pager i')];
-  eq(dots.findIndex(i => i.classList.contains('on')), 0, '첫 버튼의 표 = 첫 점');
-  W.closePanel('overlay-detail');
   W.renderHome();
-  const card = W.document.getElementById('home-next-show').textContent;
-  ok(/\+1 미정/.test(card) && /\+1 양도/.test(card), '홈 카드는 상태별: ' + card);
-  ok(/1층 F열 10번/.test(card), '대표 표는 예매 표');
+  const d = W.document;
+  const card = d.getElementById('home-next-show').textContent;
+  ok(/1층 F열 10번/.test(card), '카드 = 첫 표: ' + card);
+  const rows = homeRows();
+  eq(rows.length, 1, '둘째 표는 목록에 한 줄');
+  ok(/1층 F열 11번/.test(rows[0].textContent) && /양도 예정/.test(rows[0].textContent), '둘째 줄에 좌석·양도 예정: ' + rows[0].textContent);
+  ok(!d.querySelector('#home-next-show .split-badge, #home-upcoming .split-badge'), "양도 완료 표가 없으면 '+n' 없음");
+  ok(!/\+1 (예매|미정|양도)/.test(d.getElementById('page-home').textContent), "'+1 예매' 같은 상태별 꼬리 없음");
+  const panel = multiDay();
+  eq([...panel.querySelectorAll('.cal-session-add')].map(b => b.textContent).filter(t => /상세/.test(t)), ['상세1', '상세2']);
+  ok(!panel.querySelector('.cal-tickets'), '표 이름 버튼 줄 없음');
+  ok(/예매/.test(panel.querySelector('.cal-session-badge.booked')?.textContent || '') && !/확정/.test(panel.textContent), "날짜 패널 꼬리표는 '예매'");
+  ok(/양도 예정/.test(panel.textContent), '날짜 패널에 양도 예정');
+  W.openDetail('m1');
+  let dots = [...d.querySelectorAll('#detail-content .detail-pager i')];
+  eq([dots.length, dots.findIndex(i => i.classList.contains('on')), dots[0].getAttribute('aria-label')], [2, 0, '1번째 표']);
+  ok(!/확정/.test(d.getElementById('detail-title').textContent), "상세 제목에 '확정' 없음: " + d.getElementById('detail-title').textContent);
+  W.stepDetail(1);
+  dots = [...d.querySelectorAll('#detail-content .detail-pager i')];
+  eq(dots.findIndex(i => i.classList.contains('on')), 1, '넘기면 둘째 점');
+  ok(/1층 F열 11번/.test(d.getElementById('detail-content').textContent) && /양도 예정/.test(d.getElementById('detail-title').textContent), '둘째 표 = 양도 예정 표');
+  W.closePanel('overlay-detail');
+});
+t('G. 기록 구조', '여러 장(샤이닝 방식) — 예매 + 미정: 홈은 두 줄(미정 꼬리), 날짜 패널 상세1·상세2 순서 = 상세 점 순서', () => {
+  reset();
+  W.saveRecords([
+    { ...MULTI_BASE, id: 'n2', status: '관람', isBooked: false },
+    { ...MULTI_BASE, id: 'n1', status: '관람', seatFloor: '1층', seatZone: 'B', seatNumber: 3 },
+  ]);
+  W.renderHome();
+  const d = W.document;
+  const all = [d.getElementById('home-next-show').textContent, ...homeRows().map(x => x.textContent)];
+  eq(all.length, 2, '표마다 한 줄: ' + JSON.stringify(all));
+  ok(all.some(x => /미정/.test(x)), '미정 표에 미정 꼬리');
+  const panel = multiDay();
+  const btns = [...panel.querySelectorAll('.cal-session-add')].filter(b => /상세/.test(b.textContent));
+  eq(btns.map(b => b.textContent), ['상세1', '상세2']);
+  const order = W.sameSessionRecords(W.getRecords()[0]).map(r => r.id);
+  eq(btns.map(b => (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1]), order, '버튼 순서 = 점 순서');
+});
+t('G. 기록 구조', "여러 장(샤이닝 방식) — 예매 + 양도 완료: 홈은 한 줄 + '+1'(title 에 받은 사람), 상세 점은 양도 표가 뒤", () => {
+  reset();
+  W.saveRecords([
+    { ...MULTI_BASE, id: 'a', status: '양도', transferTo: '친구', seatFloor: '1층', seatZone: 'B', seatNumber: 3 },
+    { ...MULTI_BASE, id: 'b', status: '관람', seatFloor: '1층', seatZone: 'F', seatNumber: 10 },
+  ]);
+  W.renderHome();
+  const d = W.document;
+  const badge = d.querySelector('#home-next-show .split-badge');
+  eq([badge && badge.textContent, badge && badge.getAttribute('title')], ['+1', '양도 · 친구']);
+  eq(homeRows().length, 0, '양도 표는 따로 줄을 만들지 않음');
+  eq(W.sameSessionRecords(W.getRecords()[0]).map(r => r.id), ['b', 'a']);
+  ok(/양도 · 친구/.test(multiDay().textContent), '날짜 패널 양도 꼬리표');
 });
 t('G. 기록 구조', '허브 가져오기 — 같은 회차 둘째 표도 가져오고, 미정·양도 예정·받은 사람을 같은 뜻으로 옮긴다', async () => {
   reset();
