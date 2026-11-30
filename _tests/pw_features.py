@@ -1752,8 +1752,8 @@ async def mcalE1_1130(b):
     check("E1 칸: 셋이면 작게, 넷 이상이면 두 개 + '+N'", nn, ok and [cm['C'], cm['A']['small'], cm['S']['small']])
     # 7. 고른 날 = 옅은 보라 1.5px 테두리, 채움 없음
     sel = await es("""(()=>{myCalPick(_E.A); const c=document.querySelector('.mycal .mc-day.sel'); if(!c) return 'no sel'; const cs=getComputedStyle(c);
-      const r=[c.dataset.ds===_E.A, cs.backgroundColor==='rgba(0, 0, 0, 0)', /inset/.test(cs.boxShadow)&&/1\\.5px/.test(cs.boxShadow)]; myCalPick(_E.A); return r})()""")
-    check('E1 칸: 고른 날은 옅은 보라 1.5px 테두리(채움 없음)', sel == [True, True, True], sel)
+      const r=[c.dataset.ds===_E.A, cs.backgroundColor!=='rgba(0, 0, 0, 0)', cs.boxShadow==='none']; myCalPick(_E.A); return r})()""")
+    check('E1 칸: 고른 날은 회색 채움(bg3, 테두리 없음)', sel == [True, True, True], sel)
     # 8. 그날 상자에서 칠해진 줄(+ 기타 내 일정 줄) 수 = 그날 칸 이모지 수 — '+ 내 일정'·'달력' 둘 다 (A 는 12/26 처럼 표 두 장인 날)
     cnt = f"""(()=>{{const f={cell}; const out={{}}; ['A','B','T','S','X','C','E'].forEach(k=>{{const ds=_E[k]; _myCalSel=ds; renderSearch(); const box=document.querySelector('.mycal .mg-day');
       const sh=box?box.querySelectorAll('.mg-row.sh-book').length:-1, etc=box?[...box.querySelectorAll('.mg-row.mine')].filter(r=>!r.querySelector('.ml-mk')).length:-1;
