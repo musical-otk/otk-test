@@ -588,15 +588,14 @@
       const groups = [];
       show.forEach(x => { let g = groups.find(k => k.w.id === x.w.id); if (!g) groups.push(g = { w: x.w, xs: [] }); g.xs.push({ ...x, ev: evOn(x.w, x.s.date, x.s.time) }); });
       const group = ({ w, xs }) => {
-        // 이벤트 구간 — 같은 이름이 이어진 회차(사이에 빠진 회차 없이) 둘 이상이면 머리 줄로, 하나뿐이면 그 줄 캐스팅 아래
-        const runs = [], lone = new Set();
+        // 이벤트 구간 — 같은 이름이 이어진 회차(사이에 빠진 회차 없이) 둘 이상이면 머리 줄('이벤트' 행)에 기간으로 요약. 줄에는 늘 그 회차 이벤트 전부(12/1)
+        const runs = [];
         [...new Set(xs.flatMap(x => x.ev))].forEach(name => {
           let cur = null;
           xs.forEach((x, i) => {
             if (x.ev.includes(name)) { if (!cur) runs.push(cur = { name, xs: [] }); cur.xs.push(i); } else cur = null;
           });
         });
-        runs.forEach(r => { if (r.xs.length < 2) lone.add(r.name + '|' + r.xs[0]); });
         const byRange = new Map();
         runs.filter(r => r.xs.length >= 2).forEach(r => {
           const a = xs[r.xs[0]].s.date, b = xs[r.xs[r.xs.length - 1]].s.date;
@@ -610,7 +609,7 @@
         return head + xs.map(({ s, ev }, i) => {
           // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
           const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s));
-          const one = ev.filter(name => lone.has(name + '|' + i)), d1 = s.date !== prevD; prevD = s.date;
+          const one = ev, d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 머리 줄/'이벤트' 행에도 요약
           return `<div class="srch-row ml-b${d1 ? ' ml-d1' : ''}" data-ds="${s.date}" data-w="${w.id}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
             <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
             <span class="ml-c srch-sub">${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}

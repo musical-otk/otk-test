@@ -1576,9 +1576,9 @@ async def mcalB2D1_1130(b):
       if(!cells.length) bad.push('no cells');
       cells.forEach(c=>{const n=c.querySelector('.mc-n'); if(!n){bad.push('no .mc-n');return;} const cs=getComputedStyle(n);
         const k=c.classList.contains('today')?'today':c.classList.contains('sun')?'sun':c.classList.contains('sat')?'sat':'d';
-        if(cs.color!==want[k]) bad.push(c.dataset.ds+' '+k+' '+cs.color); if(cs.fontWeight!=='400') bad.push(c.dataset.ds+' w'+cs.fontWeight);});
+        if(cs.color!==want[k]) bad.push(c.dataset.ds+' '+k+' '+cs.color); if(cs.fontWeight!==(c.classList.contains('on')?'600':'400')) bad.push(c.dataset.ds+' w'+cs.fontWeight);});
       probe.remove(); out.push(bad.slice(0,4));} document.body.classList.remove('light'); return out})()""")
-    check('B2 달력: 날짜 숫자에 작품색 없음(요일색만·보통 굵기, 라이트·다크)', num == [[], []], num)
+    check('B2 달력: 날짜 숫자에 작품색 없음(요일색만, 굵기는 회차 있는 날 600·없는 날 400 — 12/1, 라이트·다크)', num == [[], []], num)
     # 3. 칸(11/30 시안 E1 로 고침): 내 표 회차 = 그 작품 이모지(점 없음), 미정·표 없는 회차 = 이모지 없음(진한 숫자), 내 다른 일정 = 컬러 이모지('+ 내 일정'일 때만)
     cell = """(()=>{const c=ds=>document.querySelector(`.mycal .mc-day[data-ds="${ds}"]`); const W=catalog('all').works.find(w=>w.id===_B.W), TW=catalog('all').works.find(w=>w.id===_B.tnW);
       const ic=(ds,icon)=>{const x=c(ds); return x?[...x.querySelectorAll('.mc-r i')].filter(i=>i.textContent.includes(icon)).length:-1};
@@ -1841,6 +1841,10 @@ async def mcalC_1201(b):
     e1 = await es(ev)
     check("C 이벤트: 작품 카드 이벤트는 배역 표 마지막 행('이벤트' 이름표가 배역 이름과 같은 열, 내용은 칩 열), 목록 위 이벤트 줄 없음, 한 회차 이벤트는 그 줄 아래 그대로",
           e1 == [True, '이벤트', True, True, True, True, 1, True], [seed, e1])
+    # 12/1: 여러 회차에 이어 걸린 이벤트도 줄마다 붙는다('이벤트' 행 요약과 함께)
+    rowev = await es("""(()=>{const [id,a,b2]=%s; const rs=[...document.querySelectorAll('.srch-sess .srch-row')].filter(r=>r.dataset.ds===a||r.dataset.ds===b2);
+      return rs.length>=2 && rs.every(r=>[...r.querySelectorAll('em')].some(e=>e.textContent.includes('시험 위크')))})()""" % json.dumps(seed if isinstance(seed, list) else ['', '', '']))
+    check('이벤트 줄마다: 이어 걸린 이벤트(시험 위크)도 그 회차 줄마다 붙음', rowev is True, rowev)
     # 배우 칩으로 거르면 이벤트 행도 거른 회차로 셈 — 첫 회차 배우 중 둘째 회차에 없는 사람을 고르면 '시험 위크'(이어진 둘)가 행에서 빠진다
     flt = await es("""(()=>{const W=catalog('all').works.find(w=>w.id===_srchSel.key); const fut=rowsOf(W).filter(s=>s.date>=todayStr).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
       const n=getActorFields(fut[0]).map(k=>fut[0][k]).find(n=>n&&!getActorFields(fut[1]).some(k=>fut[1][k]===n)); if(!n) return 'skip';
