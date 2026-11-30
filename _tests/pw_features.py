@@ -659,6 +659,7 @@ async def main():
         await mcalB2D1_1130(b)
         await mcalSwipe1130(b)
         await mcalE1_1130(b)
+        await mcalC_1201(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -1176,18 +1177,18 @@ async def mcal1129(b):
         [3, 0, False, False], [3, 1, True, False], [3, 2, True, True],
         [3, 1, True, False], [3, 0, False, False], [3, 2, True, True]], st)
     await click(1)   # → 달력만
-    # 알약은 '지난 회차' 줄 안. 칸 높이는 달력·+ 내 일정 같음(이모지 줄이 늘 있음, 숫자 위치 안 바뀜), 상자는 작게(≤ 80 + 줄×50)
-    sz = """(()=>{const hd=document.querySelector('.srch-sess .srch-list-hd'), two=document.querySelector('.mc-seg'), box=document.querySelector('.mycal'), d=document.querySelector('.mycal .mc-day');
+    # 알약은 달력 머리줄('‹ 달 ›' 오른쪽, 12/1 시안 C). 칸 높이는 달력·+ 내 일정 같음(이모지 줄이 늘 있음, 숫자 위치 안 바뀜), 상자는 작게(≤ 80 + 줄×50)
+    sz = """(()=>{const hd=document.querySelector('.mycal .mc-hd'), two=document.querySelector('.mc-seg'), box=document.querySelector('.mycal'), d=document.querySelector('.mycal .mc-day');
       const rows=Math.ceil(document.querySelectorAll('.mycal .mc-grid > *:not(em)').length/7);
       return [!!hd && !!two && hd.contains(two), two ? two.querySelectorAll('button').length : 0, d ? Math.round(d.getBoundingClientRect().height) : null,
         box ? Math.round(box.getBoundingClientRect().height) : null, rows]})()"""
     a = await e7s(sz); await click(2); c = await e7s(sz); await click(1)   # + 내 일정 → 재고 → 달력만
     ok = (isinstance(a, list) and isinstance(c, list) and a[:2] == [True, 3] and c[:2] == [True, 3] and a[2] == c[2] and a[2] <= 50
           and a[3] <= 80 + a[4] * 50 and c[3] <= 80 + c[4] * 50)
-    check('작은 달력: 알약이 지난 회차 줄 안, 칸 높이 달력·+ 내 일정 같고 ≤50px, 상자 ≤80+줄×50', ok, [a, c])
+    check('작은 달력: 알약이 달력 머리줄 안, 칸 높이 달력·+ 내 일정 같고 ≤50px, 상자 ≤80+줄×50', ok, [a, c])
     # 360px: 가로 넘침 없음(달력·비교 둘 다), 버튼 줄이 넘치면 다음 줄 오른쪽
     await pg7.set_viewport_size({'width': 360, 'height': 800}); await pg7.wait_for_timeout(200)
-    ov = """(()=>{const r=document.getElementById('srch-results'), two=document.querySelector('.mc-seg'), hd=two&&two.closest('.srch-list-hd');
+    ov = """(()=>{const r=document.getElementById('srch-results'), two=document.querySelector('.mc-seg'), hd=two&&two.closest('.mc-hd,.srch-list-hd');
       const t=two&&two.getBoundingClientRect(), h=hd&&hd.getBoundingClientRect();
       return [document.documentElement.scrollWidth<=360, document.body.scrollWidth<=360, r.scrollWidth<=r.clientWidth, !!t && t.right<=h.right+0.5 && t.left>=h.left-0.5 && t.right<=360]})()"""
     o1 = await e7s(ov); await click(2); o2 = await e7s(ov); await click(1)
@@ -1206,16 +1207,16 @@ async def mcal1129(b):
     await e7s(f"pickSearch('actor', {json.dumps(one)})")
     lg1 = await e7s("!!document.querySelector('.mycal') && !document.querySelector('.mycal .mc-lg')")
     check('작은 달력: 범례 없음(두 작품 배우도 — 카드 머리가 범례), 안내 문장 없음', lg == [0, True] and lg1 is True, [lg, lg1])
-    # 작품 카드도 버튼이 '지난 회차' 줄 안 — 지난 회차가 없는 작품이어도 그 줄을 그린다
+    # 작품 카드도 알약이 달력 머리줄 안(12/1 시안 C) — 지난 회차가 없는 작품도 같다
     wk = await e7s("""(()=>{const ws=catalog('all').works.filter(w=>rowsOf(w).some(s=>s.date>=todayStr));
       const np=ws.find(w=>!rowsOf(w).some(s=>s.date<todayStr)), wp=ws.find(w=>rowsOf(w).some(s=>s.date<todayStr)); return [np&&np.id, wp&&wp.id]})()""")
     wres = []
     for wid in (wk if isinstance(wk, list) else []):
         if not wid: wres.append(None); continue
         await e7s(f"pickSearch('work', {json.dumps(wid)})")
-        wres.append(await e7s("""(()=>{const hd=document.querySelector('.srch-sess .srch-list-hd'), two=document.querySelector('.mc-seg');
+        wres.append(await e7s("""(()=>{const hd=document.querySelector('.mycal .mc-hd'), two=document.querySelector('.mc-seg');
           return [!!hd && !!two && hd.contains(two), !!document.querySelector('.mycal'), Math.round(document.querySelector('.mycal .mc-day')?.getBoundingClientRect().height||0)]})()"""))
-    check('작은 달력: 작품 카드도 알약이 지난 회차 줄 안(지난 회차 없는 작품 포함), 칸 높이 배우 카드와 같음', all(x is None or (x[:2] == [True, True] and isinstance(a, list) and x[2] == a[2]) for x in wres) and any(x for x in wres), [wk, wres, a])
+    check('작은 달력: 작품 카드도 알약이 달력 머리줄 안(지난 회차 없는 작품 포함), 칸 높이 배우 카드와 같음', all(x is None or (x[:2] == [True, True] and isinstance(a, list) and x[2] == a[2]) for x in wres) and any(x for x in wres), [wk, wres, a])
     # 비교 — 내 기록·내 일정 꾸며 넣기: 회차 있는 날 A(배우 회차 예매 1 + 다른 작품 1 + 내 일정 1), 날 B(기록 4개)
     await e7s(f"pickSearch('actor', {json.dumps(multi)})")
     got = await e7s("""(()=>{const T=_myCalT, ym=_myCalYM; const days=[...new Set(T.shown.map(x=>x.s.date).filter(d=>d.startsWith(ym)&&d>=todayStr))].sort();
@@ -1352,7 +1353,7 @@ async def mcalDedup1130(b):
 
 
 # 11/30 그날 상자 디자이너 안 B + 내 표 음영(S2·t=0·d=1): 묶음 이름 없음, 내 일정 줄 → 실선 → 회차 줄.
-# 내 표 있는 줄(예매·양도 예정·공연 내 일정)만 연보라 바탕 — 미정·양도 완료·기타 내 일정은 없음, 아래 목록은 안 칠함, 이름 중간 안 꺾임
+# 내 표 있는 줄(예매·양도 예정·공연 내 일정)만 회색 바탕(12/1 --bg3, 예전 연보라) — 미정·양도 완료·기타 내 일정은 없음, 아래 목록은 안 칠함, 이름 중간 안 꺾임
 async def mcalShade1130(b):
     pg, errs = await page(b)
     e = pg.evaluate
@@ -1537,9 +1538,9 @@ async def mcalB2D1_1130(b):
     await es(f"""(()=>{{const h=[...document.querySelectorAll('#srch-results .flt-hit')].find(x=>(x.getAttribute('onclick')||'').includes("'actor'")&&x.textContent.includes({json.dumps(who)})); if(h) h.click(); return !!h}})()""")
     await pg.wait_for_timeout(400)
     # 1. 알약 세 상태
-    st = """(()=>{const s=document.querySelector('.srch-list-hd .mc-seg'); const bs=s?[...s.querySelectorAll('button')]:[];
+    st = """(()=>{const s=document.querySelector('.srch-sess .mc-seg'); const bs=s?[...s.querySelectorAll('button')]:[];
       return [bs.map(x=>x.textContent.trim()).join('|'), bs.findIndex(x=>x.classList.contains('on')), !!document.querySelector('.mycal'), !!document.querySelector('.mycal.cmp'), myCalMode()]})()"""
-    tap = lambda i: es(f"(()=>{{const b=document.querySelectorAll('.srch-list-hd .mc-seg button')[{i}]; if(b) b.click(); return !!b}})()")
+    tap = lambda i: es(f"(()=>{{const b=document.querySelectorAll('.srch-sess .mc-seg button')[{i}]; if(b) b.click(); return !!b}})()")
     seq = [await es(st)]
     await tap(1); seq.append(await es(st))
     await tap(2); seq.append(await es(st))
@@ -1759,14 +1760,106 @@ async def mcalE1_1130(b):
       const sh=box?box.querySelectorAll('.mg-row.sh-book').length:-1, etc=box?[...box.querySelectorAll('.mg-row.mine')].filter(r=>!r.querySelector('.ml-mk')).length:-1;
       out[k]=[sh, etc, f(ds).cnt]}}); _myCalSel=null; renderSearch(); return out}})()"""
     c1 = await es(cnt)
-    await es("document.querySelectorAll('.srch-list-hd .mc-seg button')[1].click()")   # 달력
+    await es("document.querySelectorAll('.srch-sess .mc-seg button')[1].click()")   # 달력
     cm2 = await cells(); c2 = await es(cnt)
-    await es("document.querySelectorAll('.srch-list-hd .mc-seg button')[2].click()")
+    await es("document.querySelectorAll('.srch-sess .mc-seg button')[2].click()")
     eq = lambda c: isinstance(c, dict) and all(v[0] + v[1] == v[2] for v in c.values())
     check('E1 칸: 그날 상자 칠한 줄(+기타 내 일정) 수 = 칸 이모지 수, 표 두 장인 날 둘(+ 내 일정·달력)', eq(c1) and eq(c2) and c1['A'][0] == 2 and c2['A'][0] == 1, [c1, c2])
     check("E1 칸: '달력'이면 이 카드 회차의 내 표만(내 다른 일정 이모지 없음)", isinstance(cm2, dict) and isinstance(seed, dict) and cm2['A']['ic'] == [seed['wi']] and cm2['C']['cnt'] == 0 and cm2['E']['cnt'] == 0, cm2)
     await es("getAttended=_gE; getCustom=_cE; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (E1 칸 11/30)', not errs, '; '.join(errs)[:200])
+    await pg.close()
+
+
+# 12/1 시안 C — 알약 [목록|달력|+ 내 일정] 은 달력을 켜면 달력 머리줄 오른쪽('‹ 달 ›' 은 왼쪽에 모음), 알약 혼자 쓰던 줄 없음.
+# 지난 회차 줄은 달력 아래·목록 첫 줄(배우 카드는 첫 묶음 머리) 바로 위. '목록'이면 알약은 목록 위 한 줄 — 지난 회차 없으면 왼쪽에 '회차 N개'.
+# 작품 카드 이벤트는 배역 표 마지막 행('이벤트', 배역 이름과 같은 열), 달력과 목록 사이 이벤트 줄 없음. 그날 상자 예매 줄 바탕은 --bg3(회색)
+async def mcalC_1201(b):
+    pg, errs = await page(b)
+    e = pg.evaluate
+    async def es(js):
+        try: return await e(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await e("localStorage.setItem(MYCAL_KEY,'cmp')")
+    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    # 지난 회차 없는 작품 NP(배역 둘 이상, 앞으로 회차 셋 이상) / 지난 회차 있는 작품 WP / 두 작품 이상이고 지난 회차 있는 배우
+    pick = await es("""async()=>{await ensureCatalog(); const ws=catalog('all').works.filter(w=>rowsOf(w).filter(s=>s.date>=todayStr).length>=3);
+      const np=ws.find(w=>!rowsOf(w).some(s=>s.date<todayStr)&&new Set(rowsOf(w).flatMap(s=>getActorFields(s))).size>=2), wp=ws.find(w=>rowsOf(w).some(s=>s.date<todayStr));
+      const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; if(!acts.has(n))acts.set(n,new Set()); acts.get(n).add(w.id)})}));
+      const pa=[...acts.keys()].find(n=>acts.get(n).size>1&&catalog('all').works.some(w=>rowsOf(w).some(s=>s.date<todayStr&&getActorFields(s).some(k=>s[k]===n))));
+      return [np&&np.id, np&&np.name, wp&&wp.id, wp&&wp.name, pa]}""")
+    np_id, np_name, wp_id, wp_name, actor = pick if isinstance(pick, list) else [None] * 5
+    async def open_(q, kind, key):
+        await pg.fill('#srch-q', q or ''); await pg.wait_for_timeout(600)
+        r = await es(f"""(()=>{{const h=[...document.querySelectorAll('#srch-results .flt-hit')].find(x=>(x.getAttribute('onclick')||'').includes("'{kind}'")&&(x.getAttribute('onclick')||'').includes({json.dumps(key)})); if(h) h.click(); return !!h}})()""")
+        await pg.wait_for_timeout(400); return r
+    # 달력 켠 상태: [머리줄 안 알약, 달 표시가 알약 왼쪽, ‹ 가 머리줄 왼쪽 끝, 알약 오른쪽 끝 = 머리줄 오른쪽, .srch-list-hd 안 알약 없음,
+    #   지난 회차 줄(있으면) = 달력 바로 다음·그다음이 첫 목록 줄/묶음 머리, 지난 회차 줄 수, 알약·달 표시 세로 가운데 같음]
+    lay = """(()=>{const sess=document.querySelector('.srch-sess'); if(!sess) return 'no sess'; const hd=sess.querySelector('.mycal .mc-hd'), seg=sess.querySelector('.mc-seg'), nav=hd&&hd.querySelector('.mc-nav');
+      if(!hd||!seg||!nav) return 'no hd/seg/nav'; const H=hd.getBoundingClientRect(), S=seg.getBoundingClientRect(), N=nav.getBoundingClientRect(), L=nav.querySelector('span').getBoundingClientRect();
+      const lh=[...sess.querySelectorAll('.srch-list-hd')], kids=[...sess.children], cal=sess.querySelector('.mycal'), i=kids.indexOf(cal);
+      const firstList=kids.findIndex(k=>k.matches('.srch-row,.ml-run'));
+      return [hd.contains(seg), L.right<=S.left, N.left-H.left<=4, Math.abs(S.right-H.right)<1, !lh.some(x=>x.contains(seg)), lh.length===0||(kids[i+1]===lh[0]&&firstList===i+2), lh.length, Math.abs(S.top+S.height/2-(L.top+L.height/2))<3]})()"""
+    r_np = await open_(np_name, 'work', np_id); a1 = await es(lay)
+    r_wp = await open_(wp_name, 'work', wp_id); a2 = await es(lay)
+    past2 = await es("(()=>{const h=document.querySelector('.mycal + .srch-list-hd'); return h?/지난 회차/.test(h.textContent):null})()")
+    r_ac = await open_(actor, 'actor', actor); a3 = await es(lay)
+    first3 = await es("(()=>{const h=document.querySelector('.mycal + .srch-list-hd'); return h&&h.nextElementSibling?h.nextElementSibling.className:null})()")
+    T = [True] * 6
+    check('C 알약: 달력 켜면 알약은 달력 머리줄 오른쪽, 달 표시·‹ › 는 왼쪽, 알약 혼자 쓰던 줄 없음(작품 카드 지난 회차 없음/있음·배우 카드)',
+          [r_np, r_wp, r_ac] == [True] * 3 and all(isinstance(x, list) and x[:6] == T and x[7] for x in (a1, a2, a3)) and a1[6] == 0, [pick, a1, a2, a3])
+    check("C 지난 회차: 달력 아래·목록 첫 줄(배우 카드는 첫 작품 묶음 머리) 바로 위 한 줄, 알약 없음",
+          isinstance(a2, list) and a2[6] == 1 and past2 is True and isinstance(a3, list) and a3[6] == 1 and isinstance(first3, str) and 'ml-run' in first3, [a2, past2, a3, first3])
+    # '목록' 모드: 알약은 목록 위 한 줄 오른쪽, 지난 회차 없으면 왼쪽에 '회차 N개'(N = 목록 줄 수)
+    await es("setMyCal('')"); await pg.wait_for_timeout(200)
+    lst = """(()=>{const sess=document.querySelector('.srch-sess'); const hd=sess&&sess.querySelector('.srch-list-hd'), seg=sess&&sess.querySelector('.mc-seg');
+      if(!hd||!seg) return 'no hd/seg'; const cnt=hd.querySelector('.srch-list-cnt'), H=hd.getBoundingClientRect(), S=seg.getBoundingClientRect();
+      return [!document.querySelector('.mycal'), hd.contains(seg), sess.firstElementChild===hd, Math.abs(S.right-H.right)<1, cnt?cnt.textContent.trim():null, sess.querySelectorAll('.srch-row').length, !!hd.querySelector('.srch-back')]})()"""
+    l3 = await es(lst)
+    await open_(np_name, 'work', np_id); l1 = await es(lst)
+    await open_(wp_name, 'work', wp_id); l2 = await es(lst)
+    ok = all(isinstance(x, list) and x[:4] == [True] * 4 for x in (l1, l2, l3))
+    check("C 목록 모드: 알약은 목록 위 한 줄 오른쪽, 지난 회차 없으면 왼쪽 '회차 N개'(N = 목록 줄 수), 있으면 지난 회차 단추",
+          ok and l1[4] == f'회차 {l1[5]}개' and not l1[6] and l2[4] is None and l2[6] and l3[4] is None and l3[6], [l1, l2, l3])
+    await es("setMyCal('cmp')"); await pg.wait_for_timeout(200)
+    # 작품 카드 이벤트 = 배역 표 마지막 행 — NP 에 이어진 회차 이벤트를 꾸며 넣는다(첫 두 회차 '시험 위크', 다른 날 한 회차만 '시험 단독')
+    await open_(np_name, 'work', np_id)
+    seed = await es("""(()=>{const W=catalog('all').works.find(w=>w.id===_srchSel.key); const fut=rowsOf(W).filter(s=>s.date>=todayStr).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+      window._eC=window._eC||eventsOf; const r1=fut[0], r2=fut[1], r3=fut.find(s=>s.date>r2.date);
+      eventsOf=w=>w.id!==W.id?_eC(w):_eC(w).concat([{name:'시험 위크',startDate:r1.date,endDate:r2.date},{name:'시험 단독',startDate:r3.date,endDate:r3.date,times:[r3.time||'']}]);
+      renderSearch(); return [W.id, r1.date, r2.date, r3.date]})()""")
+    ev = """(()=>{const card=document.querySelector('#srch-results .srch-card'), cast=card&&card.querySelector('.srch-cast'); if(!cast) return 'no cast';
+      const rows=[...cast.querySelectorAll('.srch-cast-row')], last=rows[rows.length-1], lbl=last&&last.querySelector('.srch-cast-lbl'), role=rows[0].querySelector('.srch-cast-lbl');
+      const sess=card.querySelector('.srch-sess'), evl=last&&last.querySelector('.ml-evl'), chip=rows[0].querySelector('.srch-chip');
+      return [!!last&&last.classList.contains('srch-ev-row'), lbl?lbl.textContent.trim():null, !!lbl&&!!role&&Math.abs(lbl.getBoundingClientRect().left-role.getBoundingClientRect().left)<1,
+        !!evl&&evl.textContent.includes('시험 위크'), !sess.querySelector('.ml-run,.ml-evl'),
+        [...sess.querySelectorAll('.srch-row em')].some(x=>x.textContent.includes('시험 단독')), cast.querySelectorAll('.srch-ev-row').length,
+        !!evl&&!!chip&&Math.abs(evl.getBoundingClientRect().left-chip.getBoundingClientRect().left)<8]})()"""
+    e1 = await es(ev)
+    check("C 이벤트: 작품 카드 이벤트는 배역 표 마지막 행('이벤트' 이름표가 배역 이름과 같은 열, 내용은 칩 열), 목록 위 이벤트 줄 없음, 한 회차 이벤트는 그 줄 아래 그대로",
+          e1 == [True, '이벤트', True, True, True, True, 1, True], [seed, e1])
+    # 배우 칩으로 거르면 이벤트 행도 거른 회차로 셈 — 첫 회차 배우 중 둘째 회차에 없는 사람을 고르면 '시험 위크'(이어진 둘)가 행에서 빠진다
+    flt = await es("""(()=>{const W=catalog('all').works.find(w=>w.id===_srchSel.key); const fut=rowsOf(W).filter(s=>s.date>=todayStr).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+      const n=getActorFields(fut[0]).map(k=>fut[0][k]).find(n=>n&&!getActorFields(fut[1]).some(k=>fut[1][k]===n)); if(!n) return 'skip';
+      toggleSrchActor(n); const row=document.querySelector('.srch-cast .srch-ev-row'), t=row?row.textContent:''; const r=[n, !t.includes('시험 위크'), !document.querySelector('.srch-sess .ml-run')];
+      toggleSrchActor(n); r.push((document.querySelector('.srch-cast .srch-ev-row')||{textContent:''}).textContent.includes('시험 위크')); return r})()""")
+    check('C 이벤트: 배우 칩으로 거르면 이벤트 행도 보이는 회차 기준(이어진 회차가 끊기면 빠짐), 풀면 돌아옴', flt == 'skip' or (isinstance(flt, list) and flt[1:] == [True, True, True]), flt)
+    await es("eventsOf=_eC; renderSearch()")
+    # 배우 카드 — 작품별 묶음 머리·이벤트 줄(.ml-run/.ml-evl)은 그대로, 배역 표 이벤트 행 없음
+    await open_(actor, 'actor', actor)
+    ac = await es("[document.querySelectorAll('.srch-sess .ml-run').length>=2, !document.querySelector('.srch-ev-row')]")
+    check('C 배우 카드: 작품별 묶음 머리 그대로, 이벤트 행 없음', ac == [True, True], ac)
+    # 그날 상자 예매 줄 바탕 = --bg3(회색), 바탕과 다르고 보라(--custom-bg) 아님 — 라이트·다크
+    bk = await es("""(()=>{const T=_myCalT, x=T.shown.filter(x=>x.s.date>=todayStr)[0]; window._gC=window._gC||getAttended;
+      getAttended=()=>{const a={..._gC()}; a[x.s.date]=(a[x.s.date]||[]).concat([{appId:x.w.id,date:x.s.date,time:x.s.time||'',showId:x.s._showId||'',status:'예매'}]); return a};
+      _myCalYM=x.s.date.slice(0,7); _myCalSel=x.s.date; renderSearch(); const out=[];
+      for(const light of [true,false]){ document.body.classList.toggle('light',light); const r=document.querySelector('.mycal .mg-row.sh-book'); if(!r){out.push('no row');continue;}
+        const p=document.createElement('i'); document.body.appendChild(p); const col=c=>{p.style.color='';p.style.color=c;return getComputedStyle(p).color};
+        const bg=getComputedStyle(r).backgroundColor; out.push([bg===col('var(--bg3)'), bg!==getComputedStyle(document.body).backgroundColor, bg!==col('var(--custom-bg)')]); p.remove(); }
+      document.body.classList.remove('light'); getAttended=_gC; _myCalSel=null; renderSearch(); return out})()""")
+    check('그날 상자 예매 줄 바탕 = --bg3 회색(바탕과 구분·보라 아님, 라이트·다크)', bk == [[True] * 3, [True] * 3], bk)
+    await es("localStorage.removeItem(MYCAL_KEY); closeSearch()")
+    check('페이지 오류 없음 (시안 C 12/1)', not errs, '; '.join(errs)[:200])
     await pg.close()
 
 
