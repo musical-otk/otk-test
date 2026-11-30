@@ -6482,12 +6482,13 @@
   });
 
   // 달력을 옆으로 밀면 ‹ › 와 같다 (월간은 한 달, 주간은 한 주). 세로 스크롤과 헷갈리지 않게 가로로 충분히 밀었을 때만
-  // 월별 통계도 같은 손짓으로 달을 넘긴다 (11/28)
-  ['cal-grid', 'cal-week', 'st-body'].forEach(id => {
-    const el = document.getElementById(id);
+  // 월별 통계도 같은 손짓으로 달을 넘긴다 (11/28). 찾기 카드 작은 달력도 같은 판정(11/30)
+  // onSwipe(el, go, from): el 에서 가로로 60px 이상·세로의 1.5배 이상·700ms 안에 밀면 go(왼쪽 = 1 다음, 오른쪽 = -1 이전).
+  // from(target) 이 있으면 그 요소 위에서 시작한 손짓만 본다(위임용). 세로 스크롤은 막지 않는다(passive)
+  function onSwipe(el, go, from) {
     let x0 = null, y0 = 0, t0 = 0;
     el.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1) { x0 = null; return; }
+      if (e.touches.length !== 1 || (from && !from(e.target))) { x0 = null; return; }
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
     }, { passive: true });
     el.addEventListener('touchend', e => {
@@ -6495,23 +6496,26 @@
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       x0 = null;
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 700) return;
-      if (id === 'st-body') slideStats(dx < 0 ? 1 : -1); else slideCal(dx < 0 ? 1 : -1);
+      go(dx < 0 ? 1 : -1);
     }, { passive: true });
-  });
-  function slideStats(d) {
-    stShift(d);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const el = document.getElementById('st-body');
+  }
+  ['cal-grid', 'cal-week', 'st-body'].forEach(id =>
+    onSwipe(document.getElementById(id), d => id === 'st-body' ? slideStats(d) : slideCal(d)));
+  // 찾기 카드 작은 달력 — 다시 그려지므로 찾기 결과에 한 번만 붙인다. 격자(.mc-grid) 위에서만(그날 상자·목록은 무시)
+  onSwipe(document.getElementById('srch-results'), d => {
+    myCalMove(d);
+    slideIn(document.querySelector('#srch-results .mycal .mc-grid'), d);
+  }, t => !!(t.closest && t.closest('.mycal .mc-grid')));
+  // 넘긴 쪽에서 새 달력이 미끄러져 들어온다. 움직임 줄이기 설정이면 그냥 바꾼다
+  function slideIn(el, d) {
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     el.animate && el.animate([{ transform: `translateX(${d * 48}px)`, opacity: 0.25 }, { transform: 'none', opacity: 1 }],
       { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
   }
-  // 넘긴 쪽에서 새 달력이 미끄러져 들어온다. 움직임 줄이기 설정이면 그냥 바꾼다
+  function slideStats(d) { stShift(d); slideIn(document.getElementById('st-body'), d); }
   function slideCal(d) {
     changeMonth(d);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const el = document.getElementById(getCalView() === 'week' ? 'cal-week' : 'cal-grid');
-    el.animate && el.animate([{ transform: `translateX(${d * 48}px)`, opacity: 0.25 }, { transform: 'none', opacity: 1 }],
-      { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    slideIn(document.getElementById(getCalView() === 'week' ? 'cal-week' : 'cal-grid'), d);
   }
 
   init();

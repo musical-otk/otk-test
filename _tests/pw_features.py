@@ -656,6 +656,7 @@ async def main():
         await mcalShade1130(b)
         await sheetrec1130(b)
         await mcalB2D1_1130(b)
+        await mcalSwipe1130(b)
 
         print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
         await b.close()
@@ -1613,6 +1614,74 @@ async def mcalB2D1_1130(b):
     check("D1 그날 상자: 흰 상자 없음(투명·모서리 없음)·위 가는 선만, 머리 줄에 '목록에서 보기 ›'·✕, 달력도 상자 없음", dy == [True] * 6, dy)
     await es("getAttended=_gB; getCustom=_cB; eventsOf=_eB; localStorage.removeItem(MYCAL_KEY); closeSearch()")
     check('페이지 오류 없음 (B2·D1 11/30)', not errs, '; '.join(errs)[:200])
+    await pg.close()
+
+
+# 11/30: 찾기 카드 작은 달력도 옆으로 밀면 ‹ › 와 같다 (첫 화면 달력과 같은 판정 — 가로 60px·세로의 1.5배·700ms, 왼쪽 = 다음 달).
+# 격자 위에서만 — 그날 상자·아래 목록 위에서 민 것은 무시. 배우 카드·작품 카드 각각, 찾기 칸에 쳐서 결과를 눌러 연다
+async def mcalSwipe1130(b):
+    pg, errs = await page(b, touch=True)
+    e = pg.evaluate
+    async def es(js, arg=None):
+        try: return await e(js, arg) if arg is not None else await e(js)
+        except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
+    await e("localStorage.setItem(MYCAL_KEY,'cal')")
+    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    lab = "(()=>{const h=document.querySelector('.mycal .mc-hd span'); return h?h.textContent.trim():null})()"
+    # 셀렉터로 고른 요소에서 터치 시작·끝 (터치는 맨 안쪽 요소에서 일어나 위로 올라간다)
+    async def swipe(sel, x1, x2, y1=300, y2=300, ms=0):
+        r = await es("""async([sel,x1,x2,y1,y2,ms])=>{const el=document.querySelector(sel); if(!el) return 'no '+sel;
+          const mk=(x,y)=>new Touch({identifier:1,target:el,clientX:x,clientY:y});
+          el.dispatchEvent(new TouchEvent('touchstart',{touches:[mk(x1,y1)],changedTouches:[mk(x1,y1)],bubbles:true}));
+          if(ms) await new Promise(r=>setTimeout(r,ms));
+          el.dispatchEvent(new TouchEvent('touchend',{touches:[],changedTouches:[mk(x2,y2)],bubbles:true}));
+          const g=document.querySelector('.mycal .mc-grid'); window._swAnim=!!g&&!!g.getAnimations&&g.getAnimations().length>0; return true}""", [sel, x1, x2, y1, y2, ms])
+        await pg.wait_for_timeout(300)
+        return r
+    def nxt(lb, d):
+        m = re.match(r'(\d+)년 (\d+)월', lb or '')
+        if not m: return None
+        y, mo = int(m[1]), int(m[2]) + d
+        y += (mo - 1) // 12; mo = (mo - 1) % 12 + 1
+        return f'{y}년 {mo}월'
+    async def run(card):
+        cell = '.mycal .mc-grid .mc-day:nth-of-type(10)'
+        m0 = await es(lab)
+        await swipe(cell, 300, 100)
+        anim = await es("window._swAnim")   # 터치 끝난 바로 그때 새 격자에 애니메이션
+        m1 = await es(lab)
+        await swipe(cell, 100, 300); m2 = await es(lab)
+        await swipe(cell, 100, 300); m3 = await es(lab)
+        await swipe(cell, 300, 100)
+        check(f'작은 달력 스와이프({card}): 왼쪽 → 다음 달', m0 and m1 == nxt(m0, 1) and m2 == m0, [m0, m1, m2])
+        check(f'작은 달력 스와이프({card}): 오른쪽 → 이전 달', m0 and m3 == nxt(m0, -1), [m0, m3])
+        a = await es(lab)
+        await swipe(cell, 300, 250); s1 = await es(lab)          # 50px — 짧음
+        await swipe(cell, 200, 300, 200, 300); s2 = await es(lab)  # 가로 100 · 세로 100 — 세로에 가까움
+        await swipe(cell, 300, 100, 300, 300, 800); s3 = await es(lab)  # 800ms — 느림
+        check(f'작은 달력 스와이프({card}): 짧게·세로로·느리게 밀면 그대로', a and [s1, s2, s3] == [a] * 3, [a, s1, s2, s3])
+        r1 = await swipe('.srch-sess > .srch-row', 300, 100); l1 = await es(lab)
+        await es("(()=>{const c=document.querySelector('.mycal .mc-day.on'); if(c) c.click()})()"); await pg.wait_for_timeout(200)
+        b0 = await es(lab)
+        r2 = await swipe('.mycal .mg-day .mg-row', 300, 100); l2 = await es(lab)
+        await es("myCalPick(null)")
+        check(f'작은 달력 스와이프({card}): 목록·그날 상자 위에서 밀면 그대로', r1 is True and r2 is True and l1 == a and l2 == b0, [r1, r2, a, l1, b0, l2])
+        return anim
+    who = await es("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; if(!acts.has(n))acts.set(n,new Set()); acts.get(n).add(w.id)})}));
+      const m=[...acts.entries()].find(([n,ws])=>ws.size>1); return m&&m[0]}""")
+    await pg.fill('#srch-q', who or ''); await pg.wait_for_timeout(600)
+    await es(f"""(()=>{{const h=[...document.querySelectorAll('#srch-results .flt-hit')].find(x=>(x.getAttribute('onclick')||'').includes("'actor'")&&x.textContent.includes({json.dumps(who)})); if(h) h.click(); return !!h}})()""")
+    await pg.wait_for_timeout(400)
+    anim = await run('배우 카드')
+    check('작은 달력 스와이프: 넘길 때 미끄러지는 효과', anim is True, anim)
+    wk = await es("""(()=>{const w=catalog('all').works.find(w=>rowsOf(w).filter(s=>s.date>=todayStr).length>3); return w&&[w.id,w.name]})()""")
+    await pg.fill('#srch-q', ''); await pg.wait_for_timeout(200)
+    await pg.fill('#srch-q', (wk or ['', ''])[1]); await pg.wait_for_timeout(600)
+    await es(f"""(()=>{{const h=[...document.querySelectorAll('#srch-results .flt-hit')].find(x=>(x.getAttribute('onclick')||'').includes("'work'")&&(x.getAttribute('onclick')||'').includes({json.dumps((wk or [''])[0])})); if(h) h.click(); return !!h}})()""")
+    await pg.wait_for_timeout(400)
+    await run('작품 카드')
+    await es("localStorage.removeItem(MYCAL_KEY); closeSearch()")
+    check('페이지 오류 없음 (작은 달력 스와이프 11/30)', not errs, '; '.join(errs)[:200])
     await pg.close()
 
 
