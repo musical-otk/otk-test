@@ -5128,7 +5128,6 @@
       const state = !rows.length ? '' : left ? ` · 남은 ${left}회` : ' · 종료';
       const on = isTabVisible(getApps().find(a => a.id === id) || { id });
       return `<div class="hp-row" onclick="closeHearts();showSearch();pickSearch('work','${id}')">
-        <span class="filter-group-dot" style="background:${w.color}"></span>
         <span class="hp-name">${w.icon || ''} ${w.fullName || w.name}</span>
         <span class="hp-sub">${[kind(w), dates.length && `~${dates[dates.length - 1].slice(5).replace('-', '/')}`, state.replace(/^ · /, '')].filter(Boolean).join(' · ')}</span>
         <button class="hp-vis${on ? ' on' : ''}" title="위쪽 작품 버튼 줄에 보이기" onclick="event.stopPropagation();cycleVisibility('${id}');renderHearts()">${on ? 'ON' : 'OFF'}</button>
@@ -5610,7 +5609,6 @@
     // 목록은 한 장 판 안에 줄로만 나눈다 — 상자 29개가 쌓여 단조로웠다 (11/28, 보기 필터 창과 같은 모양)
     const fltList = a => a.length ? `<div class="flt-list">${a.join('')}</div>` : '';
     const workHit = w => `<button class="flt-hit" onclick="pickSearch('work','${w.id}')">
-        <span class="filter-group-dot" style="background:${w.color}"></span>
         <span class="flt-hit-name">${w.icon ? w.icon + ' ' : ''}${w.fullName || w.name}${getHearts().works.includes(w.id) ? ' <span class="flt-hit-heart">♥</span>' : ''}</span>
         <span class="flt-hit-sub">${[kindTag(w), !live(w) && '종료'].filter(Boolean).join(' · ')}</span>
         ${bookedOnly(w) ? `<span class="flt-hit-bk">🎫 예매 <span class="n">${bookedOnly(w)}</span></span>` : ''}
@@ -5695,7 +5693,7 @@
       const links = [xUrl && `<a class="srch-link" href="${xUrl}" target="_blank" rel="noopener">𝕏 공식 계정 ›</a>`,
                      ...ticketLinks(info, off).map(k => `<a class="srch-link" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`)].filter(Boolean).join('');
       return `<div class="srch-card">
-        <div class="srch-card-hd"><span class="filter-group-dot" style="background:${w.color}"></span>
+        <div class="srch-card-hd">
           <span class="srch-name">${w.icon || ''} ${w.fullName || w.name}</span>${kindTag(w) === '전용 페이지' ? `<button class="srch-tag go" onclick="openAppFromSearch('${w.id}')">전용 페이지 ›</button>` : kindTag(w) ? `<span class="srch-tag">${kindTag(w)}</span>` : ''}
           <span class="srch-hd-right">${getHearts().works.includes(w.id) ? `<button class="srch-open" onclick="closeSearch();switchView('${w.id}')">탭 열기 ›</button>` : ''}${heart(w)}</span></div>
         <div class="srch-sub">${[info.venue || ai.venue, period].filter(Boolean).join(' · ')}</div>
@@ -5842,7 +5840,6 @@
     _evGroups = evs;
     if (evs.length) html += `<div class="flt-sec">이벤트</div>` + fltList(evs.map(({ w, name, list }, gi) =>
       `<button class="flt-hit" onclick="openEvGroup(${gi})">
-        <span class="filter-group-dot" style="background:${w.color}"></span>
         <span class="flt-hit-name">${w.icon ? w.icon + ' ' : ''}${name}</span>
         <span class="flt-hit-sub">${w.name} · ${list.slice(0, 4).map(evWhen).join(' · ')}${list.length > 4 ? ` 외 ${list.length - 4}회` : ''}</span>
       </button>`));
