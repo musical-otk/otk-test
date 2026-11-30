@@ -122,7 +122,7 @@ async def main():
         await ev("showHearts()"); await pg.wait_for_timeout(1000)
         await pg.click(".hp-row:has-text('V에버애프터')"); await pg.wait_for_timeout(400)
         await pg.click('#srch-results .srch-heart'); await pg.wait_for_timeout(600)
-        check('자세히에서 빼면 목록으로', await ev("_srchSel===null || document.getElementById('srch-results').innerText.includes('♡')"))
+        check('자세히에서 빼면 목록으로', await ev("_srchSel===null || !!document.querySelector('#srch-results .srch-heart:not(.on)')"))
 
         # 설정 (⚙️)
         await ev("closeSearch && closeSearch()"); await pg.wait_for_timeout(200)
