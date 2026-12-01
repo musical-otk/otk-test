@@ -137,6 +137,16 @@
       ]
     }
   ],
+  "crossCast": {
+    "note": "특공 — 다른 배역 배우가 레미를 맡는 회차 (12/1 LAST 오픈 https://x.com/MJ_Starfish/status/2127674059475324937)",
+    "shows": [
+      {"date": "2026-12-30", "time": "20:00", "role": "remy", "actor": "이준우"},
+      {"date": "2027-01-01", "time": "18:00", "role": "remy", "actor": "함태규"},
+      {"date": "2027-01-05", "time": "20:00", "role": "remy", "actor": "이준우"},
+      {"date": "2027-01-10", "time": "14:00", "role": "remy", "actor": "함태규"},
+      {"date": "2027-01-14", "time": "20:00", "role": "remy", "actor": "함태규"}
+    ]
+  },
   "rewatch": {
     "name": "SECRET RECIPE BOOK",
     "slots": 7,

@@ -1599,6 +1599,21 @@ const ROLES = [
   { key: 'joy',    label: '조이',   actors: ['이동연','함태규','공현비'] }
 
 ];
+// 특공 크로스 캐스팅 — 스케줄에서 그 배역에 들어갔지만 명단(actors)에는 없는 배우 (12/30·1/1·1/5·1/10·1/14 레미 이준우·함태규)
+// 통계·필터에선 '이름 (특공)' 으로 따로 센다 (사용자 12/1)
+function crossActors(role) {
+  const seen = new Set();
+  getSchedule().forEach(s => { const a = s[role.key]; if (a && !role.actors.includes(a)) seen.add(a); });
+  return [...seen];
+}
+function roleActorsAll(role) { return [...role.actors, ...crossActors(role)]; }
+function actorChipLabel(role, a) { return role.actors.includes(a) ? a : a + ' (특공)'; }
+// 기록 창 배역 선택지에 없는 배우면 하나 더해 값을 지킨다
+function setRoleSelect(el, v) {
+  if (!el) return;
+  if (v && ![...el.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v; el.appendChild(o); }
+  el.value = v || '';
+}
 
 // ============================================================
 // MIGRATE DATA (구 데이터 정리)
@@ -1894,7 +1909,7 @@ function onTimeChange() {
 function fillRolesFromSchedule(s) {
   ROLES.forEach(r => {
     const el = document.getElementById('rec-' + r.key);
-    if (el && s[r.key]) el.value = s[r.key];
+    if (el && s[r.key]) setRoleSelect(el, s[r.key]);
   });
 }
 function resetTimeOptions() {
@@ -1954,8 +1969,7 @@ function editRecord(id) {
     // 스케줄이 바뀌어 옵션에 없는 시간이면 옵션을 하나 더해 값을 지킨다
     if (te.value !== r.time) { const o = document.createElement('option'); o.value = r.time; o.textContent = r.time; te.appendChild(o); te.value = r.time; } }
   ROLES.forEach(role => {
-    const el = document.getElementById('rec-' + role.key);
-    if (el) el.value = r[role.key] || '';
+    setRoleSelect(document.getElementById('rec-' + role.key), r[role.key] || '');
   });
   // 좌석
   document.getElementById('rec-floor').value = r.seatFloor || '';
@@ -2904,8 +2918,8 @@ function renderAllActorChips() {
       const cur = cfList(calFilter[roleData.key]);
       const chips =
         `<button class="cal-chip${!cur.length?' active':''}" onclick="setCalFilterFromTab('${roleData.key}',null)">전체</button>` +
-        roleData.actors.map(a =>
-          `<button class="cal-chip${cur.includes(a)?' active':''}" onclick="setCalFilterFromTab('${roleData.key}','${a}')">${a}</button>`
+        roleActorsAll(roleData).map(a =>
+          `<button class="cal-chip${cur.includes(a)?' active':''}" onclick="setCalFilterFromTab('${roleData.key}','${a}')">${actorChipLabel(roleData, a)}</button>`
         ).join('');
       return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);">
         <span style="font-size:11px;color:var(--accent);font-weight:700;min-width:44px;flex-shrink:0;">${roleData.label}</span>
@@ -3141,10 +3155,10 @@ function renderStats() {
   let ah = '';
   ROLES.forEach(role => {
     ah += `<tr><th colspan="3" class="role-section-title">${role.label}</th></tr><tr><th>배우</th><th style="text-align:center;">총 회차</th><th>관람</th></tr>`;
-    role.actors.forEach(actor => {
+    roleActorsAll(role).forEach(actor => {
       const tot  = schedule.filter(s => s[role.key] === actor).length;
       const seen = records.filter(r => r[role.key] === actor).length;
-      ah += `<tr><td>${actor}</td><td style="color:var(--text3)">${tot}</td><td>${seen}</td></tr>`;
+      ah += `<tr><td>${actorChipLabel(role, actor)}</td><td style="color:var(--text3)">${tot}</td><td>${seen}</td></tr>`;
     });
   });
   document.getElementById('stats-actors').innerHTML = ah;
@@ -3193,9 +3207,9 @@ function renderPairActorChips() {
     .filter(r => pairExpandedRoles.has(r.key))
     .map(roleData => {
       const cur = pairSelectedActors[roleData.key];
-      const chips = roleData.actors.map(a => {
+      const chips = roleActorsAll(roleData).map(a => {
         const active = cur === a;
-        return `<button class="cal-chip${active ? ' active' : ''}" onclick="setPairActor('${roleData.key}','${a}')">${a}</button>`;
+        return `<button class="cal-chip${active ? ' active' : ''}" onclick="setPairActor('${roleData.key}','${a}')">${actorChipLabel(roleData, a)}</button>`;
       }).join('');
       return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);">
         <span style="font-size:11px;color:var(--accent);font-weight:700;min-width:44px;flex-shrink:0;">${roleData.label}</span>
@@ -4435,7 +4449,7 @@ function savePairFilter() {
 function restoreFilters() {
   // 캘린더 필터
   const savedCF = DB.get('calFilter', null);
-  if (savedCF && typeof savedCF === 'object') ROLES.forEach(role => { const v = cfList(savedCF[role.key]).filter(x => role.actors.includes(x)); calFilter[role.key] = v.length ? v : null; });   // 명단에 없는 값은 버린다
+  if (savedCF && typeof savedCF === 'object') ROLES.forEach(role => { const v = cfList(savedCF[role.key]).filter(x => roleActorsAll(role).includes(x)); calFilter[role.key] = v.length ? v : null; });   // 명단에 없는 값은 버린다
   const savedCE = DB.get('calExpandedRoles', []);
   savedCE.filter(role => ROLES.some(r => r.key === role)).forEach(role => calExpandedRoles.add(role));
   updateRoleTabIndicators();
