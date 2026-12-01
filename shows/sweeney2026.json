@@ -1018,6 +1018,39 @@
       "color": "#8E1010",
       "description": "공연 후 커튼콜 촬영 가능",
       "url": "https://x.com/od_musical/status/2109472599197794407"
+    },
+    {
+      "name": "스페셜 기프트 증정",
+      "startDate": "2027-01-28",
+      "endDate": "2027-01-28",
+      "color": "#8E1010",
+      "times": [
+        "19:30"
+      ],
+      "description": "러빗부인 첫공 기념 · 컨셉컷·친필 메시지 스페셜 티켓 + 홀더 SET (회차 캐스트)",
+      "url": "https://x.com/od_musical/status/2127568573203947984"
+    },
+    {
+      "name": "스페셜 기프트 증정",
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "color": "#8E1010",
+      "times": [
+        "13:00"
+      ],
+      "description": "러빗부인 첫공 기념 · 컨셉컷·친필 메시지 스페셜 티켓 + 홀더 SET (회차 캐스트)",
+      "url": "https://x.com/od_musical/status/2127568573203947984"
+    },
+    {
+      "name": "스페셜 기프트 증정",
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "color": "#8E1010",
+      "times": [
+        "18:00"
+      ],
+      "description": "러빗부인 첫공 기념 · 컨셉컷·친필 메시지 스페셜 티켓 + 홀더 SET (회차 캐스트)",
+      "url": "https://x.com/od_musical/status/2127568573203947984"
     }
   ]
 }
