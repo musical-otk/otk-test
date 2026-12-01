@@ -591,10 +591,14 @@
     const roleGroup = (info, k) => ((info.roles || []).find(r => r.key === k) || {}).label || k;
     const castPick = (rows, info) => {
       if (!_srchActors.size) return () => true;
-      const byRole = {};   // 배역(이름) → 그 배역에서 고른 배우들
-      rows.forEach(s => getActorFields(s).forEach(k => { if (_srchActors.has(s[k])) (byRole[roleGroup(info, k)] = byRole[roleGroup(info, k)] || new Set()).add(s[k]); }));
+      // 여러 배역에 나오는 배우(샤이닝 이한솔: 융·쉐도우)는 배역 없이 '이 배우가 나오는 회차'로 — 배역마다 넣으면 융도 쉐도우도 이한솔인 회차를 찾아 0개였다(12/1)
+      const rolesOf = {};
+      rows.forEach(s => getActorFields(s).forEach(k => { if (_srchActors.has(s[k])) (rolesOf[s[k]] = rolesOf[s[k]] || new Set()).add(roleGroup(info, k)); }));
+      const byRole = {}, multi = [];   // 배역(이름) → 그 배역에서만 나오는 고른 배우들
+      Object.entries(rolesOf).forEach(([n, rs]) => { if (rs.size > 1) multi.push(n); else { const g = [...rs][0]; (byRole[g] = byRole[g] || new Set()).add(n); } });
       const roles = Object.keys(byRole);
-      return s => roles.every(g => getActorFields(s).some(k => roleGroup(info, k) === g && byRole[g].has(s[k])));
+      return s => roles.every(g => getActorFields(s).some(k => roleGroup(info, k) === g && byRole[g].has(s[k])))
+        && multi.every(n => getActorFields(s).some(k => s[k] === n));
     };
     // 배우로 좁혀 보기 — 이 화면에서만. 관심·달력 필터와 상관없다
     // evl: 이벤트 행 오른쪽(.ml-evl) — 있으면 마지막 행 '이벤트'로 붙인다(작품 카드, 12/1 시안 C)

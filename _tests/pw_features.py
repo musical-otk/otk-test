@@ -1883,6 +1883,20 @@ async def mcalC_1201(b):
     check('C 이벤트: 달력 모드엔 배역 표 이벤트 행·목록 줄 이벤트 없음', ncal == [0, True, 0], ncal)
     await es("setMyCal('')")
     await es("eventsOf=_eC; renderSearch()")
+    # 12/1 사용자: 샤이닝 이한솔(융·쉐도우 둘 다)을 고르면 칩 둘이 켜지고 회차가 0개 — 여러 배역 배우는 '나오는 회차'로 거른다
+    mr = await es("""(()=>{const W=catalog('all').works.find(w=>w.id==='app_shining'); if(!W) return 'no shining';
+      const rows=rowsOf(W), info=W; const lab=k=>((info.roles||[]).find(r=>r.key===k)||{}).label||k; const R={};
+      rows.forEach(s=>getActorFields(s).forEach(k=>{if(s[k])(R[s[k]]=R[s[k]]||new Set()).add(lab(k))}));
+      const n=Object.keys(R).find(x=>R[x].size>1); if(!n) return 'skip';
+      const want=rows.filter(s=>getActorFields(s).some(k=>s[k]===n)).length; return [W.id, W.name||W.fullName, n, want]})()""")
+    if isinstance(mr, list):
+        await open_(mr[1], 'work', mr[0])
+        got = await es("""(n=>{toggleSrchActor(n); const on=document.querySelectorAll('.srch-cast .srch-chip.on').length;
+          const past=document.querySelector('.srch-sess .srch-past'); if(past&&!past.classList.contains('open')) past.click();
+          const c=document.querySelectorAll('#srch-results .srch-sess .srch-row:not(.ml-mine)').length; toggleSrchActor(n); return [on, c]})(%s)""" % json.dumps(mr[2]))
+        check('여러 배역 배우 칩: 고르면 그 배우가 나오는 회차가 나옴(배역마다 그리고 X)', isinstance(got, list) and got[0] >= 2 and got[1] > 0, [mr, got])
+    else:
+        check('여러 배역 배우 칩: 고르면 그 배우가 나오는 회차가 나옴(배역마다 그리고 X)', mr == 'skip', mr)
     # 배우 카드 — 작품별 묶음 머리·이벤트 줄(.ml-run/.ml-evl)은 그대로, 배역 표 이벤트 행 없음
     await open_(actor, 'actor', actor)
     ac = await es("[document.querySelectorAll('.srch-sess .ml-run').length>=2, !document.querySelector('.srch-ev-row')]")
