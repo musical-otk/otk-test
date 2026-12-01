@@ -677,8 +677,12 @@
         const mine = myDayItems(ds, mineCtx).filter(x => !(x.rec && items.some(({ w, s }) => s.date === ds && recHit(x.rec, w.id, s))));
         return h + mine.map(x => {
           const go = x.customId !== undefined ? `openCustomForm('${ds}',${x.customId})` : `openEvSess('${x.appId}','${ds}','${x.time}','${x.showId}',-1)`;
+          // 등록 작품이면 그날 상자처럼 그 회차 캐스팅·이벤트까지(12/1)
+          const w = x.appId && mineCtx.works.find(k => k.id === x.appId);
+          const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
+          const ev = s ? eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name) : [];
           return `<div class="srch-row ml-b ml-mine" data-ds="${ds}" onclick="${go}"><span class="ml-d"></span><span class="ml-t">${x.time}</span>
-            <span class="ml-c srch-sub"><i>${x.icon}</i>${escHtml(x.name)}</span>${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</div>`;
+            <span class="ml-c srch-sub"><span class="ml-mn"><i>${x.icon}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) : ''}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span>${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</div>`;
         }).join('');
       };
       const pastBtns = `${more ? `<button class="srch-back" onclick="_srchPastOpen+=10;renderSearch()">${nPast ? `지난 회차 ${more}개 더 보기 <span class="srch-past-n">(${Math.min(10, more)}개)</span> ▾` : `지난 회차 ${past.length}개 ▾`}</button>` : ''}${nPast ? `<button class="srch-back" onclick="_srchPastOpen=0;renderSearch()">접기 ▴</button>` : ''}`;
