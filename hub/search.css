@@ -22,6 +22,18 @@
     .mc-nav button { background: none; border: none; color: var(--text2); font-size: 14px; width: 32px; height: 28px; cursor: pointer; }
     .mc-nav button:first-child { margin-left: -8px; }
     .mc-hd .mc-seg { flex: none; }
+    /* 12/1: '내 일정' 켜고 끄기(점 + 글자, 알약과 다른 모양 — 끄면 빈 점·회색, 켜면 보라 점·진한 글자) + 알약 [목록 | 달력] */
+    .mc-ctl { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+    .mc-ctl .mc-seg { margin-left: 0; }
+    .mc-mine { height: 28px; padding: 0 4px; border: 0; background: none; color: var(--text3); display: inline-flex; align-items: center; gap: 5px;
+      font-family: inherit; font-size: var(--fs-s); white-space: nowrap; cursor: pointer; }
+    .mc-mine::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text3); box-sizing: border-box; }
+    .mc-mine.on { color: var(--text1); }
+    .mc-mine.on::before { background: var(--custom); border-color: var(--custom); }
+    /* 목록 + 내 일정: 그날 회차 줄 밑 내 일정 줄 — 구분선 없이, 시각 회색·이모지+이름 */
+    .srch-sess .srch-row.ml-mine { border-top: 0; padding-top: 0; }
+    .ml-mine .ml-t { color: var(--text3); }
+    .ml-mine .ml-c i { font-style: normal; margin-right: 4px; }
     .srch-list-cnt { font-size: var(--fs-b); color: var(--text2); padding: 0 2px; }
     /* 달력을 켰을 때 지난 회차 줄 — 달력 아래·목록 바로 위, 작고 흐리게 */
     .mycal + .srch-list-hd { margin-top: 2px; }

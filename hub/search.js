@@ -1,18 +1,34 @@
   // 찾기: 작은 달력, 최근 검색어, 이벤트·회차 창, 찾기 카드 그리기(renderSearch) — index.html 에서 옮김. 순서: hub/README.md
   // ── 찾기 카드(작품·배우)의 작은 달력 — 회차를 고를 때 내가 비는 날을 본다 (11/29 사용자 안, 11/30 디자이너 시안 B2 + D1) ──
-  // 회색 알약 하나 [목록 | 달력 | + 내 일정] — 목록 = 달력 끔(''), 달력 = 달력만('cal'), + 내 일정 = 달력 + 내 일정('cmp').
+  // 12/1: '내 일정' 칩 + 회색 알약 [목록 | 달력]. 내 일정은 목록(그날 회차 줄 밑)·달력(칸 이모지·그날 상자) 둘 다에.
   // 칸(11/30 시안 E1): 한 주 한 줄 — 숫자(요일색만) 옆에 내 것 이모지. 진한 숫자 = 이 카드 회차가 있는 날, 없는 날은 칸째 흐리게.
   // 이모지 = 그날 상자에서 칠해지는 줄(myTicketCls — 예매·양도 예정·공연 내 일정)의 작품 이모지 + 기타 내 일정 아이콘, 모두 컬러.
   // 표 없는 회차·미정·양도 완료는 이모지 없음(진한 숫자만). '달력'이면 이 카드 회차의 내 표만, '+ 내 일정'이면 내 다른 일정까지.
-  // 날짜를 누르면 달력 아래 그날 상자 — '+ 내 일정'이면 내 일정 줄 먼저, 실선, 이 카드 회차 줄. 아래 전체 목록은 거르지 않는다
+  // 날짜를 누르면 달력 아래 그날 상자 — 이 카드 회차 줄 먼저, 내 일정을 켰으면 실선 아래 내 일정 줄(12/1, 찾은 것이 주인공). 달력 모드엔 아래 목록 없음
   const MYCAL_KEY = HUB_NS + 'mycal_open';   // '' | 'cal' | 'cmp' — 예전 '1'(비교 펼침)은 'cmp'
   let _myCalYM = null, _myCalSel = null;   // 보고 있는 달 'YYYY-MM', 고른 날 — 작품을 바꾸면 비운다
-  function myCalMode() {
-    try { const v = localStorage.getItem(MYCAL_KEY) || ''; return v === '1' ? 'cmp' : v === 'cal' || v === 'cmp' ? v : ''; } catch (e) { return ''; }
+  // 12/1: 보기 [목록 | 달력] 과 '내 일정' 칩을 따로 — 내 일정은 목록·달력 둘 다에 걸린다(MYMINE_KEY '1'|'').
+  // myCalMode() 는 예전 값 그대로 돌려준다: '' 목록 / 'cal' 달력 / 'cmp' 달력 + 내 일정. 목록 + 내 일정은 myMine()
+  const MYMINE_KEY = HUB_NS + 'mycal_mine';
+  const myCalRaw = () => { try { return localStorage.getItem(MYCAL_KEY) || ''; } catch (e) { return ''; } };
+  function myMine() {
+    try { const m = localStorage.getItem(MYMINE_KEY); if (m !== null) return m === '1'; } catch (e) {}
+    const r = myCalRaw(); return r === 'cmp' || r === '1';   // 예전 저장값('+ 내 일정')에서
   }
+  function myCalMode() {
+    const r = myCalRaw(); if (!(r === 'cal' || r === 'cmp' || r === '1')) return '';
+    return myMine() ? 'cmp' : 'cal';
+  }
+  // 예전 부르는 법 그대로 — '' 목록(내 일정 칩은 그대로) / 'cal' 달력·내 일정 끔 / 'cmp' 달력·내 일정 켬
   function setMyCal(next) {
     if (!next) _myCalSel = null;
-    try { localStorage.setItem(MYCAL_KEY, next); } catch (e) {}
+    try { localStorage.setItem(MYCAL_KEY, next); if (next) localStorage.setItem(MYMINE_KEY, next === 'cmp' ? '1' : ''); } catch (e) {}
+    renderSearch();
+  }
+  function setMyView(v) { setMyCal(v === 'cal' ? (myMine() ? 'cmp' : 'cal') : ''); }
+  function toggleMyMine() {
+    const on = !myMine();
+    try { localStorage.setItem(MYMINE_KEY, on ? '1' : ''); if (myCalRaw()) localStorage.setItem(MYCAL_KEY, on ? 'cmp' : 'cal'); } catch (e) {}
     renderSearch();
   }
   function myCalMove(d) {
@@ -60,8 +76,10 @@
   function myCalBox(shown, withName) {
     _myCalT = { shown };
     const mode = myCalMode(), cmp = mode === 'cmp';
-    const seg = [['', '목록'], ['cal', '달력'], ['cmp', '+ 내 일정']];
-    const btns = `<div class="mc-seg">${seg.map(([m, t]) => `<button class="${m === mode ? 'on' : ''}" onclick="setMyCal('${m}')">${t}</button>`).join('')}</div>`;
+    // [● 내 일정] [목록 | 달력] — 점은 켜고 끄기, 알약은 보기 고르기(12/1)
+    const mine = myMine();
+    const btns = `<div class="mc-ctl"><button class="mc-mine${mine ? ' on' : ''}" onclick="toggleMyMine()" aria-pressed="${mine}">내 일정</button>`
+      + `<div class="mc-seg"><button class="${mode ? '' : 'on'}" onclick="setMyView('list')">목록</button><button class="${mode ? 'on' : ''}" onclick="setMyView('cal')">달력</button></div></div>`;
     if (!mode) return { btns, box: '', mode, sel: null };
     const byDate = [...shown].sort((a, b) => (a.s.date + (a.s.time || '')).localeCompare(b.s.date + (b.s.time || '')));
     if (!_myCalYM) { const nx = byDate.map(x => x.s.date).find(d => d >= todayStr); _myCalYM = (nx || todayStr).slice(0, 7); }
@@ -125,7 +143,7 @@
     return out;
   }
   // 고른 날 상자 — 묶음 이름 없음(11/30 디자이너 안 B), 시안 D1: 줄마다 [시각(아래 내 표) | 아이콘(+이름) · 캐스팅 · 이벤트].
-  // 비교 중엔 내 일정 줄 먼저 → 실선(.mg-cut) → 이 카드 회차 줄(시각 순). 달력만 볼 땐 회차 줄만. byDate: 시각 순 회차 [{w,s}]
+  // 이 카드 회차 줄(시각 순) 먼저 → 내 일정을 켰으면 실선(.mg-cut) → 내 일정 줄(12/1 순서 바꿈). byDate: 시각 순 회차 [{w,s}]
   // 내 일정엔 아래 회차 줄로 나오는 회차의 기록은 빼고(그 줄에 ● 예매 표시가 있다, 11/30) 나머지만 —
   // 내 일정(🎤 등)·이 카드에 없는 작품 기록·배우 필터로 숨은 회차 기록. 남는 게 없으면 실선도 없다
   // 내 표가 있는 줄(예매·양도 예정·공연 내 일정 — 미정·양도 완료·기타 내 일정은 아님)은 회색 바탕(.sh-book, --bg3). 아래 목록은 칠하지 않는다
@@ -153,7 +171,7 @@
       return `<div class="mg-row${myTicketCls(rs)}" data-w="${w.id}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)"><span class="mg-t">${s.time || ''}</span>
         <span class="mg-b">${nm}${castNW(w, s)}${evTxt(w, s)}</span>${sessMarkBox(rs, past)}</div>`; }).join('');
     return `<div class="mg-day"><div class="mg-hd">${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})${ss.length ? `<button class="mg-go" onclick="myCalJump('${ds}')">목록에서 보기 ›</button>` : ''}<button class="mg-x" onclick="myCalPick(null)" aria-label="고른 날 풀기">✕</button></div>
-      ${mineH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${workH || (mineH ? '' : '<div class="mg-none">없음</div>')}</div>`;
+      ${workH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${mineH}${workH || mineH ? '' : '<div class="mg-none">없음</div>'}</div>`;
   }
   // 목록에서 보기 — 아래 전체 목록의 그날 첫 줄로 스크롤하고 잠깐 칠한다. 지난 날이면 접힌 지난 회차를 그만큼 펼친다
   // 달력 모드엔 아래 목록이 없어서(12/1) 목록 모드로 바꾼 뒤 찾는다
@@ -638,7 +656,8 @@
         if (evOut && !withIcon) { evOut.evl = (evOut.evl || '') + evl; evl = ''; }
         const head = withIcon || evl ? `<div class="ml-run">${withIcon ? `<div class="ml-run-n"><i>${w.icon || '•'}</i>${escHtml(w.name || '')}</div>` : ''}${evl}</div>` : '';
         let prevD = '';
-        return head + xs.map(({ s, ev }, i) => {
+        return head + xs.map(({ s, ev }, i) => mineAfter(sessRow(s, ev, i), xs, i)).join('');
+        function sessRow(s, ev, i) {
           // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
           const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s));
           const one = ev, d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 머리 줄/'이벤트' 행에도 요약
@@ -646,6 +665,20 @@
             <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
             <span class="ml-c srch-sub">${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
           </div>`;
+        }
+      };
+      // 목록 + 내 일정(12/1): 그날 이 카드 회차 줄 밑에 내 일정 줄(시각 순) — 이 카드 회차 기록은 빼고, 다른 작품 표엔 ● 예매/○ 미정.
+      // 회차 없는 날의 내 일정은 넣지 않는다(겹치는지 보는 용도). 한 날이 두 묶음에 걸치면 처음 묶음에만
+      const mineOn = cal && myMine(), mineCtx = mineOn ? myDayCtx() : null, mineDone = new Set();
+      const mineAfter = (h, xs, i) => {
+        const ds = xs[i].s.date;
+        if (!mineOn || (xs[i + 1] && xs[i + 1].s.date === ds) || mineDone.has(ds)) return h;
+        mineDone.add(ds);
+        const mine = myDayItems(ds, mineCtx).filter(x => !(x.rec && items.some(({ w, s }) => s.date === ds && recHit(x.rec, w.id, s))));
+        return h + mine.map(x => {
+          const go = x.customId !== undefined ? `openCustomForm('${ds}',${x.customId})` : `openEvSess('${x.appId}','${ds}','${x.time}','${x.showId}',-1)`;
+          return `<div class="srch-row ml-b ml-mine" data-ds="${ds}" onclick="${go}"><span class="ml-d"></span><span class="ml-t">${x.time}</span>
+            <span class="ml-c srch-sub"><i>${x.icon}</i>${escHtml(x.name)}</span>${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</div>`;
         }).join('');
       };
       const pastBtns = `${more ? `<button class="srch-back" onclick="_srchPastOpen+=10;renderSearch()">${nPast ? `지난 회차 ${more}개 더 보기 <span class="srch-past-n">(${Math.min(10, more)}개)</span> ▾` : `지난 회차 ${past.length}개 ▾`}</button>` : ''}${nPast ? `<button class="srch-back" onclick="_srchPastOpen=0;renderSearch()">접기 ▴</button>` : ''}`;
