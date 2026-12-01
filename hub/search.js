@@ -68,7 +68,7 @@
     const [y, m] = _myCalYM.split('-').map(Number);
     const first = new Date(y, m - 1, 1), lead = leadOf(first), last = new Date(y, m, 0).getDate();
     const ctx = cmp ? myDayCtx() : null, att = getAttended();
-    let cells = '<i></i>'.repeat(lead);
+    const cellA = Array(lead).fill('<i></i>');
     for (let d = 1; d <= last; d++) {
       const ds = `${_myCalYM}-${String(d).padStart(2, '0')}`, dow = new Date(y, m - 1, d).getDay();
       const ss = byDate.filter(x => x.s.date === ds);
@@ -82,14 +82,47 @@
       // 셋이면 작게, 넷부터는 앞 둘 + '+N' (시안 E1)
       const show = icons.length > 3 ? icons.slice(0, 2) : icons;
       const row = icons.length ? `<span class="mc-r${icons.length >= 3 ? ' n3' : ''}">${show.map(i => `<i>${i}</i>`).join('')}${icons.length > show.length ? `<small>+${icons.length - show.length}</small>` : ''}</span>` : '';
-      cells += `<button class="mc-day${ss.length ? ' on' : ''}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}" data-ds="${ds}"
-        onclick="myCalPick('${ds}')"><span class="mc-n">${d}</span>${row}</button>`;
+      cellA.push(`<button class="mc-day${ss.length ? ' on' : ''}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}" data-ds="${ds}"
+        onclick="myCalPick('${ds}')"><span class="mc-n">${d}</span>${row}</button>`);
     }
+    // 이벤트 기간 막대(12/1) — 주마다 숫자 줄 바로 밑. 기간 = 보이는 회차를 시간순으로 놓고 그 이벤트가 끊김 없이 이어진 회차 묶음(목록 요약과 같은 기준)
+    const bars = myCalBars(byDate, cellA.map((c, i) => i < lead ? '' : `${_myCalYM}-${String(i - lead + 1).padStart(2, '0')}`));
+    let cells = '';
+    for (let i = 0; i < cellA.length; i += 7) cells += cellA.slice(i, i + 7).join('') + (bars[i / 7] || '');
     return { btns, mode, sel: _myCalSel, box: `<div class="mycal${cmp ? ' cmp' : ''}">
       <div class="mc-hd"><div class="mc-nav"><button onclick="myCalMove(-1)">‹</button><span>${y}년 ${m}월</span><button onclick="myCalMove(1)">›</button></div>${btns}</div>
       <div class="mc-grid">${dowOrder().map(i => `<em>${DOW[i]}</em>`).join('')}${cells}</div>
       ${_myCalSel && _myCalSel.startsWith(_myCalYM) ? myCalDay(byDate, _myCalSel, cmp, ctx, withName) : ''}
     </div>` };
+  }
+  // 막대: 주(7칸)마다 [{시작 칸, 끝 칸, 이모지·이름}] → 줄(lane) 나눠 쌓기, 셋까지(넘치면 '+N'). 다음 주로 이어지면 이어지는 쪽은 이름 없이 모서리만 편다
+  function myCalBars(byDate, days) {
+    const runs = [], byW = new Map();
+    byDate.forEach(x => { if (!byW.has(x.w.id)) byW.set(x.w.id, []); byW.get(x.w.id).push(x); });
+    byW.forEach(xs => {
+      const w = xs[0].w, on = (e, s) => e.name && evAt(e, s.date, s.time);
+      [...new Set(xs.flatMap(({ s }) => eventsOf(w).filter(e => on(e, s)).map(e => e.name)))].forEach(name => {
+        let cur = null;
+        xs.forEach(({ s }) => {
+          if (eventsOf(w).some(e => e.name === name && on(e, s))) { if (!cur) runs.push(cur = { w, name, a: s.date, b: s.date }); cur.b = s.date; } else cur = null;
+        });
+      });
+    });
+    const out = [];
+    for (let k = 0; k * 7 < days.length; k++) {
+      const wk = days.slice(k * 7, k * 7 + 7), segs = [];
+      runs.forEach(r => {
+        let a = -1, b = -1; wk.forEach((d, i) => { if (d && d >= r.a && d <= r.b) { if (a < 0) a = i; b = i; } });
+        if (a >= 0) segs.push({ r, a, b, cl: wk[a] > r.a, cr: wk[b] < r.b });
+      });
+      if (!segs.length) continue;
+      segs.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
+      const lanes = []; segs.forEach(g => { let l = lanes.findIndex(e => e < g.a); if (l < 0) { l = lanes.length; lanes.push(-1); } lanes[l] = g.b; g.l = l; });
+      const nl = Math.min(lanes.length, 3), hid = segs.filter(g => g.l >= 3).length;
+      out[k] = `<div class="mc-evw" style="height:${nl * 16}px">${segs.filter(g => g.l < 3).map(g => `<div class="mc-bar${g.cl ? ' cl' : ''}${g.cr ? ' cr' : ''}" title="${escHtml(g.r.name)}"
+        style="left:calc(${g.a / 7 * 100}% + 2px);width:calc(${(g.b - g.a + 1) / 7 * 100}% - 4px);top:${g.l * 16}px">${g.cl ? '' : `${g.r.w.icon || ''} ${escHtml(evShort(g.r.name))}`}</div>`).join('')}${hid ? `<small class="mc-evm">+${hid}</small>` : ''}</div>`;
+    }
+    return out;
   }
   // 고른 날 상자 — 묶음 이름 없음(11/30 디자이너 안 B), 시안 D1: 줄마다 [시각(아래 내 표) | 아이콘(+이름) · 캐스팅 · 이벤트].
   // 비교 중엔 내 일정 줄 먼저 → 실선(.mg-cut) → 이 카드 회차 줄(시각 순). 달력만 볼 땐 회차 줄만. byDate: 시각 순 회차 [{w,s}]
@@ -123,11 +156,10 @@
       ${mineH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${workH || (mineH ? '' : '<div class="mg-none">없음</div>')}</div>`;
   }
   // 목록에서 보기 — 아래 전체 목록의 그날 첫 줄로 스크롤하고 잠깐 칠한다. 지난 날이면 접힌 지난 회차를 그만큼 펼친다
+  // 달력 모드엔 아래 목록이 없어서(12/1) 목록 모드로 바꾼 뒤 찾는다
   function myCalJump(ds) {
-    if (ds < todayStr) {
-      _srchPastOpen = Math.max(_srchPastOpen, ((_myCalT && _myCalT.shown) || []).filter(x => x.s.date >= ds && x.s.date < todayStr).length);
-      renderSearch();
-    }
+    if (ds < todayStr) _srchPastOpen = Math.max(_srchPastOpen, ((_myCalT && _myCalT.shown) || []).filter(x => x.s.date >= ds && x.s.date < todayStr).length);
+    setMyCal('');
     const el = document.querySelector(`.srch-sess > .srch-row[data-ds="${ds}"]`);
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }
   }
@@ -620,8 +652,10 @@
       const calOn = cal && cal.mode;
       const hd = calOn ? (pastBtns ? `<div class="srch-list-hd"><div class="srch-past-btns">${pastBtns}</div></div>` : '')
         : past.length || cal ? `<div class="srch-list-hd"><div class="srch-past-btns">${pastBtns || (cal ? `<span class="srch-list-cnt">회차 ${show.length}개</span>` : '')}</div>${cal ? cal.btns : ''}</div>` : '';
+      // 달력 모드(달력·+ 내 일정)는 달력과 그날 상자만 — 목록·지난 회차·이벤트 요약은 목록 모드에서(12/1, 이벤트는 달력 막대로)
+      if (calOn) return `<div class="srch-sess">${cal.box}</div>`;
       return `<div class="srch-sess">
-        ${calOn ? cal.box + hd : hd}
+        ${hd}
         ${groups.map(group).join('')}
       </div>`;
     };
