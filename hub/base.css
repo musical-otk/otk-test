@@ -8,7 +8,9 @@
       --border: #333340;
       --text1: #f0f0f0;
       --text2: #aaaaaa;
-      --text3: #666670;
+      --text3: #8a8a94;   /* 가장 연한 글자도 4.5:1 (12/1 가이드, hub/DESIGN.md) */
+      --sun: #e07070;
+      --text-dim: #72727c;   /* 흐린 날 숫자 전용 — 3:1 (구분 위한 예외) */
       --sat: #7aacff;
       --attended: #44aa66;
       --custom: #a78bfa;
@@ -23,7 +25,9 @@
       --border: #e0e0dc;
       --text1: #1a1a1a;
       --text2: #555550;
-      --text3: #999990;
+      --text3: #6b6b65;
+      --sun: #b04a4a;
+      --text-dim: #8a8a84;
       --sat: #2a5caa;
       --attended: #2a8a4a;
       --custom: #7c3aed;

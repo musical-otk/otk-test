@@ -13,7 +13,7 @@
     .wk-day { border-top: 1px solid var(--border); padding: 8px 0 6px; }
     .wk-day-hd { display: flex; align-items: center; gap: 6px; padding: 2px 2px 6px;
                  font-size: 13px; font-weight: 700; color: var(--text2); cursor: pointer; }
-    .wk-day-hd.sunday   { color: #c06060; }
+    .wk-day-hd.sunday   { color: var(--sun); }
     .wk-day-hd.saturday { color: var(--sat); }
     .wk-day-hd .wk-today { font-size: 11px; font-weight: 800; color: var(--text2); }
     .wk-empty { font-size: var(--fs-s); color: var(--text3); font-weight: 500; margin-left: 4px; }
@@ -75,7 +75,7 @@
     .cal-grid { padding: 0 10px 24px; }
     .cal-dow { display: grid; grid-template-columns: repeat(7,1fr); margin-bottom: 4px; }
     .dow-cell { text-align: center; font-size: 11px; color: var(--text3); padding: 4px 0; font-weight: 600; }
-    .dow-cell.sun { color: #c06060; }
+    .dow-cell.sun { color: var(--sun); }
     .dow-cell.sat { color: var(--sat); }
 
     .cal-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
@@ -89,7 +89,7 @@
 
     .date-wrap { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; margin-bottom: 3px; }
     .date-num  { font-size: 13px; color: var(--text2); font-weight: 500; line-height: 1; }
-    .cal-cell.sunday   .date-num { color: #c06060; }
+    .cal-cell.sunday   .date-num { color: var(--sun); }
     .cal-cell.saturday .date-num { color: var(--sat); }
     .cal-cell.today .date-wrap   { background: var(--text1); border-radius: 50%; }
     .cal-cell.today .date-num    { color: var(--bg1); font-weight: 700; }

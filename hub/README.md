@@ -1,5 +1,7 @@
 # hub/ — 허브 화면 코드 지도
 
+화면 규칙(색·대비·누르는 영역·달력 모양)은 `DESIGN.md`.
+
 예전 한 파일 index.html 을 빌드 없이 나눈 것(0.19.0o). index.html 에는 HTML 뼈대만 남고, 아래 파일을 **이 순서대로** 부른다.
 JS 는 type=module 이 아닌 일반 `<script src>` 라 전역(함수·const)을 같이 쓴다 — onclick 에서 부르는 이름은 그대로다.
 순서를 바꾸지 말 것(맨 위에서 바로 실행되는 코드가 앞 파일 것을 쓴다). 새 파일을 만들면 sw.js 의 PRECACHE_URLS 에도 넣는다(`_tests/lint.py` 가 확인).
