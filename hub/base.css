@@ -10,6 +10,7 @@
       --text2: #aaaaaa;
       --text3: #8a8a94;   /* 가장 연한 글자도 4.5:1 (12/1 가이드, hub/DESIGN.md) */
       --sun: #e07070;
+      --sel: #3a3a4a;   /* 작은 달력 고른 날 채움 — 막대(bg3)보다 진하게 */
       --text-dim: #72727c;   /* 흐린 날 숫자 전용 — 3:1 (구분 위한 예외) */
       --sat: #7aacff;
       --attended: #44aa66;
@@ -27,6 +28,7 @@
       --text2: #555550;
       --text3: #6b6b65;
       --sun: #b04a4a;
+      --sel: #dadad5;
       --text-dim: #8a8a84;
       --sat: #2a5caa;
       --attended: #2a8a4a;
