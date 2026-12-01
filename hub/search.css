@@ -182,6 +182,8 @@
     .fx-done { display: flex; align-items: center; gap: 4px; margin: 10px 2px 6px; font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--text3); background: none; border: none; padding: 2px 0; cursor: pointer; }
     /* 정보 검색 */
     .srch-card { padding: 4px 4px 0; margin-bottom: 6px; }   /* 상자 없이 바탕 위 (11/30 시안 B2·D1) */
+    .srch-card > .srch-sess { background: var(--bg2); border-radius: var(--r); padding: 4px 12px 8px; margin: 10px -4px 0; }   /* 12/1 3번: 이름·링크·배우는 바탕, 달력·목록만 테두리 없는 흰 상자(설정 창과 같은 방식) */
+    .srch-card > .srch-sess:empty { display: none; }
     .srch-card-hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
     .srch-name { font-size: var(--fs-b); font-weight: 700; color: var(--text1); }
     .srch-sub { font-size: var(--fs-s); color: var(--text3); line-height: 1.6; }
