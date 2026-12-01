@@ -2918,8 +2918,8 @@ function renderAllActorChips() {
       const cur = cfList(calFilter[roleData.key]);
       const chips =
         `<button class="cal-chip${!cur.length?' active':''}" onclick="setCalFilterFromTab('${roleData.key}',null)">전체</button>` +
-        roleActorsAll(roleData).map(a =>
-          `<button class="cal-chip${cur.includes(a)?' active':''}" onclick="setCalFilterFromTab('${roleData.key}','${a}')">${actorChipLabel(roleData, a)}</button>`
+        roleData.actors.map(a =>   // 캘린더 필터엔 특공 크로스 칩을 두지 않는다 (사용자 12/1)
+          `<button class="cal-chip${cur.includes(a)?' active':''}" onclick="setCalFilterFromTab('${roleData.key}','${a}')">${a}</button>`
         ).join('');
       return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);">
         <span style="font-size:11px;color:var(--accent);font-weight:700;min-width:44px;flex-shrink:0;">${roleData.label}</span>
@@ -4449,7 +4449,7 @@ function savePairFilter() {
 function restoreFilters() {
   // 캘린더 필터
   const savedCF = DB.get('calFilter', null);
-  if (savedCF && typeof savedCF === 'object') ROLES.forEach(role => { const v = cfList(savedCF[role.key]).filter(x => roleActorsAll(role).includes(x)); calFilter[role.key] = v.length ? v : null; });   // 명단에 없는 값은 버린다
+  if (savedCF && typeof savedCF === 'object') ROLES.forEach(role => { const v = cfList(savedCF[role.key]).filter(x => role.actors.includes(x)); calFilter[role.key] = v.length ? v : null; });   // 명단에 없는 값은 버린다
   const savedCE = DB.get('calExpandedRoles', []);
   savedCE.filter(role => ROLES.some(r => r.key === role)).forEach(role => calExpandedRoles.add(role));
   updateRoleTabIndicators();
