@@ -257,8 +257,8 @@
       <div class="section-title">화면</div>
       <div class="set-grp">
         <div class="set-btn set-row set-dow"><span>화면 모드</span><span class="seg-view" id="theme-seg"></span></div>
-        <button class="set-btn set-row" id="stats-row" role="switch" onclick="lsSet(STATS_BTN_KEY, localStorage.getItem(STATS_BTN_KEY) === 'show' ? 'hide' : 'show');applyStatsBtn()"><span>위쪽에 통계 버튼 보이기</span><span id="stats-seg"></span></button>
-        <div class="set-btn set-row set-dow"><span>작품 탭</span><span class="seg-view" id="tabfold-seg"></span></div>
+        <button class="set-btn set-row" id="stats-row" role="switch" onclick="lsSet(STATS_BTN_KEY, localStorage.getItem(STATS_BTN_KEY) === 'show' ? 'hide' : 'show');applyStatsBtn()"><span>통계 버튼 보이기</span><span id="stats-seg"></span></button>
+        <button class="set-btn set-row" id="tabfold-row" role="switch" onclick="setTabFold(tabFold() ? 'fixed' : 'fold')"><span>작품 탭 접어 두기</span><span id="tabfold-seg"></span></button>
         <div class="set-btn set-row set-dow"><span>월간 달력 시작</span><span class="seg-view" id="ws-month"></span></div>
         <div class="set-btn set-row set-dow"><span>주간 달력 시작</span><span class="seg-view" id="ws-week"></span></div>
         <div class="set-btn set-row set-chip-hd"><span>달력 모양</span></div>

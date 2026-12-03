@@ -68,8 +68,9 @@
   function renderTabFold() {
     const box = document.getElementById('tabfold-seg'); if (!box) return;
     const f = tabFold();
-    box.innerHTML = [['fixed', '고정'], ['fold', '접기·펼치기']].map(([v, t]) =>
-      `<button class="seg-btn${(v === 'fold') === f ? ' on' : ''}" onclick="setTabFold('${v}')">${t}</button>`).join('');
+    // 켜고 끄기라 스위치 — '작품 탭 접어 두기' (12/4, 두 칸 [고정|접기·펼치기] 문구가 이상하다는 사용자 말로)
+    box.innerHTML = `<span class="fx-sw${f ? ' on' : ''}" aria-hidden="true"><i></i></span>`;
+    const row = document.getElementById('tabfold-row'); if (row) row.setAttribute('aria-checked', f);
   }
   // 탭 줄 자리 정하기 — 한 줄로 놓고 재 본 뒤, 넘치면 둘째 줄로 (11/28)
   function fitTabs() {

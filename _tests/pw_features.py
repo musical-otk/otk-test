@@ -2183,10 +2183,10 @@ async def tabfold1203(b):
     check('다시 누르면 접힘(기억)', a == ['0', False], a)
     a = await ev("""()=>{const keep=localStorage.getItem(APPS_KEY); saveApps([]); renderTabs(); const h=document.getElementById('tabs-tog').hidden; localStorage.setItem(APPS_KEY,keep); renderTabs(); return h}""")
     check('탭이 없으면 접기 버튼도 없음', a is True, a)
-    a = await ev("""()=>{openSettings(); const on=()=>[...document.querySelectorAll('#tabfold-seg .seg-btn')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join('|');
-      const r=[on()]; document.querySelector('#tabfold-seg .seg-btn').click(); r.push(on(), document.getElementById('tabs-tog').hidden, localStorage.getItem(TAB_FOLD_KEY));
+    a = await ev("""()=>{openSettings(); const on=()=>document.querySelector('#tabfold-row span').textContent+(document.querySelector('#tabfold-seg .fx-sw.on')?'*':'')+':'+document.getElementById('tabfold-row').getAttribute('aria-checked');
+      const r=[on()]; document.getElementById('tabfold-row').click(); r.push(on(), document.getElementById('tabs-tog').hidden, localStorage.getItem(TAB_FOLD_KEY));
       r.push(backupKeys().includes(TAB_FOLD_KEY), HUB_KEEP.includes('tab_fold') && HUB_KEEP.includes('tabs_open')); closeSettings(); return r}""")
-    check('설정 화면 작품 탭 [고정|접기·펼치기], 고르면 바로 반영·백업 키', a == ['고정|접기·펼치기*', '고정*|접기·펼치기', True, 'fixed', True, True], a)
+    check("설정 화면 '작품 탭 접어 두기' 스위치, 누르면 바로 반영·백업 키", a == ['작품 탭 접어 두기*:true', '작품 탭 접어 두기:false', True, 'fixed', True, True], a)
     await ev("localStorage.clear()")
     check('페이지 오류 없음 (작품 탭 접기 12/3)', not errs, '; '.join(errs)[:200])
     await pg.close()
