@@ -2148,5 +2148,49 @@ async def mcalMine_1201(b):
     await pg.close()
 
 
+# 작품 탭 접기·펼치기 (12/3) — 기본 '고정'은 그대로, 접기면 첫 줄 ▾ N·둘째 줄 없음, 펼치면 한 줄 옆으로 밀기, 상태 기억, 펼친 줄에서 끌기
+async def tabfold1203(b):
+    pg, errs = await page(b)
+    ev = pg.evaluate
+    await ev("""()=>{const mk=i=>({id:'show_tf'+i,name:'가짜탭'+i,icon:'',color:'#888',scheduleUrl:'xtf'+i,appUrl:'',kind:'data',recordsKey:'ktf'+i});
+      localStorage.removeItem(HIDDEN_KEY); saveApps([0,1,2,3,4,5,6,7].map(mk)); renderTabs();}""")
+    ST = """()=>{const hd=document.querySelector('.header'), t=document.getElementById('tabs-tog'), s=document.getElementById('app-tabs'), heart=document.querySelector('.hbtn-heart');
+      const tops=[...s.children].map(x=>Math.round(x.getBoundingClientRect().top));
+      return [hd.classList.contains('tabs-wrap'), t.hidden?null:t.textContent, t.getAttribute('aria-expanded'), s.offsetParent?s.getBoundingClientRect().top>=heart.getBoundingClientRect().bottom:null,
+        s.offsetParent?new Set(tops).size===1 && s.scrollWidth>s.clientWidth:null, document.documentElement.scrollWidth<=innerWidth]}"""
+    a = await ev(ST)
+    check('작품 탭 고정(기본): 접기 버튼 없음, 넘치면 둘째 줄 그대로', a == [True, None, 'false', True, True, True], a)
+    await ev("setTabFold('fold')")
+    a = await ev(ST)
+    check('접기·펼치기 접힘: 첫 줄 ▾ 8, 둘째 줄 없음', a == [False, '▾ 8', 'false', None, None, True], a)
+    await ev("document.getElementById('tabs-tog').click()")
+    a = await ev(ST)
+    check('펼침: ▴ 8, 탭은 아이콘 아래 한 줄·옆으로 밀기', a == [True, '▴ 8', 'true', True, True, True], a)
+    await pg.reload(); await pg.wait_for_timeout(1500)
+    a = await ev(ST)
+    check('다시 열어도 접기·펼치기·펼침 상태 기억', a == [True, '▴ 8', 'true', True, True, True], a)
+    # 펼친 줄 끝으로 밀어 둔 채 길게 눌러 끌기 — 순서가 바뀌고 저장된다
+    await ev("const s=document.getElementById('app-tabs'); s.scrollLeft=s.scrollWidth")
+    box = await ev("""()=>{const r=document.getElementById('btn-show_tf7').getBoundingClientRect(), q=document.getElementById('btn-show_tf6').getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2, q.x+4]}""")
+    await pg.mouse.move(box[0], box[1]); await pg.mouse.down(); await pg.wait_for_timeout(600)
+    for k in range(1, 11):
+        await pg.mouse.move(box[0] + (box[2] - box[0]) * k / 10, box[1]); await pg.wait_for_timeout(30)
+    await pg.mouse.up(); await pg.wait_for_timeout(500)
+    order = await ev("getApps().map(a=>a.id.slice(7)).join('')")
+    check('펼친 줄에서 길게 눌러 끌기로 순서 바꾸기', order == '01234576', order)
+    await ev("document.getElementById('tabs-tog').click()")
+    a = await ev("[localStorage.getItem(TABS_OPEN_KEY), document.querySelector('.header').classList.contains('tabs-wrap')]")
+    check('다시 누르면 접힘(기억)', a == ['0', False], a)
+    a = await ev("""()=>{const keep=localStorage.getItem(APPS_KEY); saveApps([]); renderTabs(); const h=document.getElementById('tabs-tog').hidden; localStorage.setItem(APPS_KEY,keep); renderTabs(); return h}""")
+    check('탭이 없으면 접기 버튼도 없음', a is True, a)
+    a = await ev("""()=>{openSettings(); const on=()=>[...document.querySelectorAll('#tabfold-seg .seg-btn')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join('|');
+      const r=[on()]; document.querySelector('#tabfold-seg .seg-btn').click(); r.push(on(), document.getElementById('tabs-tog').hidden, localStorage.getItem(TAB_FOLD_KEY));
+      r.push(backupKeys().includes(TAB_FOLD_KEY), HUB_KEEP.includes('tab_fold') && HUB_KEEP.includes('tabs_open')); closeSettings(); return r}""")
+    check('설정 화면 작품 탭 [고정|접기·펼치기], 고르면 바로 반영·백업 키', a == ['고정|접기·펼치기*', '고정*|접기·펼치기', True, 'fixed', True, True], a)
+    await ev("localStorage.clear()")
+    check('페이지 오류 없음 (작품 탭 접기 12/3)', not errs, '; '.join(errs)[:200])
+    await pg.close()
+
+
 if __name__ == '__main__':
     asyncio.run(main())

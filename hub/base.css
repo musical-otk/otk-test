@@ -92,6 +92,14 @@
     }
     .header.tabs-wrap #app-tabs::-webkit-scrollbar { display: none; }
     .header.tabs-wrap #app-tabs.at-end { -webkit-mask-image: none; mask-image: none; }
+    /* 작품 탭 접기·펼치기 (12/3) — 접으면 둘째 줄 없음, 펼치면 위 tabs-wrap 모양(한 줄, 옆으로 밀기) */
+    .header.tabs-fold .hd-sep { display: none; }
+    .header.tabs-fold:not(.tabs-open) #app-tabs { display: none; }
+    .tabs-tog {
+      position: relative; font-size: var(--fs-s); font-weight: 700; font-family: inherit;
+      padding: 5px 9px; border-radius: var(--r-pill); background: var(--bg3); color: var(--text2);
+    }
+    .tabs-tog::after { content: ''; position: absolute; inset: -9px -3px; }   /* 누르는 영역 높이 44 (DESIGN 3절) */
     .app-btn {
       padding: 5px 10px; border-radius: var(--r-pill); font-size: var(--fs-c); font-weight: 700;
       white-space: nowrap; flex-shrink: 0; cursor: pointer;

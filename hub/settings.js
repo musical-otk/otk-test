@@ -1,7 +1,7 @@
   // 설정 창, 요청 폼, 공연 정보 새로 받기·비교, 백업 받기·복원 고르기 — index.html 에서 옮김. 순서: hub/README.md
   // ── 설정 ──
   function openSettings() {
-    renderShowDiff(); renderRestoreBox(); renderDowHead(); renderTabOrder(); renderChipPick();
+    renderShowDiff(); renderRestoreBox(); renderDowHead(); renderTabOrder(); renderChipPick(); renderTabFold();
     document.getElementById('ov-settings').classList.add('open');
     // 버전은 sw.js 의 CACHE_NAME 을 읽는다 — 올릴 때마다 손으로 맞출 일이 없게
     fetch('sw.js', { cache: 'no-cache' }).then(r => r.text())
@@ -165,7 +165,7 @@
     return u;
   }
   const localStamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  const HUB_KEEP = ['theme', 'prefs', 'filter', 'cal_mode', 'cal_view', 'tab_visibility', 'recent_q', 'extra_off'];   // 설정성 — 합치기에서 기기 값 유지
+  const HUB_KEEP = ['theme', 'prefs', 'filter', 'cal_mode', 'cal_view', 'tab_visibility', 'recent_q', 'extra_off', 'tab_fold', 'tabs_open'];   // 설정성 — 합치기에서 기기 값 유지
   function backupKeys() {
     return Object.keys(localStorage).filter(k => {
       if (k.startsWith(HUB_NS)) return !HUB_SKIP.includes(k.slice(HUB_NS.length));

@@ -59,16 +59,55 @@
       (hiddenCount ? `<button class="app-btn app-btn-more" onclick="openHiddenApps()" title="숨겨진 공연 열기">+${hiddenCount}</button>` : '');
     fitTabs();
   }
+  // 작품 탭 접기·펼치기 (12/3) — 설정 '고정'(기본, 지금 모양) / '접기·펼치기'(첫 줄 ▾ N, 펼치면 둘째 줄 한 줄로 옆으로 밀기)
+  const TAB_FOLD_KEY = HUB_NS + 'tab_fold', TABS_OPEN_KEY = HUB_NS + 'tabs_open';
+  const tabFold = () => localStorage.getItem(TAB_FOLD_KEY) === 'fold';
+  const tabsOpen = () => localStorage.getItem(TABS_OPEN_KEY) === '1';
+  function setTabFold(v) { lsSet(TAB_FOLD_KEY, v === 'fold' ? 'fold' : 'fixed'); fitTabs(); renderTabFold(); }
+  function toggleTabsOpen() { lsSet(TABS_OPEN_KEY, tabsOpen() ? '0' : '1'); fitTabs(); if (tabsOpen()) { showActiveTab(); tabsEdge(); } }
+  function renderTabFold() {
+    const box = document.getElementById('tabfold-seg'); if (!box) return;
+    const f = tabFold();
+    box.innerHTML = [['fixed', '고정'], ['fold', '접기·펼치기']].map(([v, t]) =>
+      `<button class="seg-btn${(v === 'fold') === f ? ' on' : ''}" onclick="setTabFold('${v}')">${t}</button>`).join('');
+  }
   // 탭 줄 자리 정하기 — 한 줄로 놓고 재 본 뒤, 넘치면 둘째 줄로 (11/28)
   function fitTabs() {
     const hd = document.querySelector('.header'), strip = document.getElementById('app-tabs');
     if (!hd || !strip) return;
     hd.classList.toggle('no-tabs', !strip.children.length);
     hd.classList.remove('tabs-wrap');
+    // 접기·펼치기: 탭은 늘 둘째 줄이라 N = 작품 탭 수 전부(숨긴 공연 +N 칸은 빼고). 펼친 줄은 tabs-wrap 모양 그대로 — 끌기의 scroller() 도 탭 줄을 민다
+    const fold = tabFold(), tog = document.getElementById('tabs-tog');
+    hd.classList.toggle('tabs-fold', fold);
+    if (tog) {
+      const n = strip.querySelectorAll('.app-btn[id^="btn-"]').length, open = tabsOpen();
+      tog.hidden = !fold || !strip.children.length;
+      tog.textContent = (open ? '▴ ' : '▾ ') + n;
+      tog.setAttribute('aria-expanded', open);
+      tog.setAttribute('aria-label', `작품 탭 ${n}개 ${open ? '접기' : '펼치기'}`);
+    }
+    if (fold) {
+      const open = tabsOpen() && !!strip.children.length;
+      hd.classList.toggle('tabs-open', open);
+      hd.classList.toggle('tabs-wrap', open);
+      hd.scrollLeft = 0;
+      tabsEdge();
+      return;
+    }
+    hd.classList.remove('tabs-open');
     const over = strip.children.length && hd.scrollWidth > hd.clientWidth + 1;
     hd.classList.toggle('tabs-wrap', !!over);
     if (!over) hd.scrollLeft = 0;
     tabsEdge();
+  }
+  // 펼칠 때 보고 있는 작품 탭이 줄 밖이면 보이게 민다
+  function showActiveTab() {
+    const strip = document.getElementById('app-tabs'), b = document.getElementById(`btn-${currentView}`);
+    if (!b || b.parentNode !== strip) return;
+    const l = b.offsetLeft, r = l + b.offsetWidth, pad = 36;
+    if (l < strip.scrollLeft) strip.scrollLeft = Math.max(0, l - 12);
+    else if (r > strip.scrollLeft + strip.clientWidth - pad) strip.scrollLeft = r - strip.clientWidth + pad;
   }
   // 끝까지 밀었으면 흐림을 뗀다
   function tabsEdge() {

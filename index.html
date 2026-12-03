@@ -25,6 +25,7 @@
     <button class="hbtn" id="stats-btn" onclick="openStats()" title="월별 통계" hidden><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></button>
     <button class="hbtn" onclick="openSearch()" title="공연·배우·날짜 찾기" aria-label="찾기"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
     <button class="hbtn hbtn-heart" onclick="openHearts()" title="관심함">❤️</button>
+    <button class="hbtn tabs-tog" id="tabs-tog" hidden aria-expanded="false" onclick="toggleTabsOpen()"></button>
     <span class="hd-sep"></span>
     <div id="app-tabs"></div>
   </div>
@@ -257,6 +258,7 @@
       <div class="set-grp">
         <div class="set-btn set-row set-dow"><span>화면 모드</span><span class="seg-view" id="theme-seg"></span></div>
         <button class="set-btn set-row" id="stats-row" role="switch" onclick="lsSet(STATS_BTN_KEY, localStorage.getItem(STATS_BTN_KEY) === 'show' ? 'hide' : 'show');applyStatsBtn()"><span>위쪽에 통계 버튼 보이기</span><span id="stats-seg"></span></button>
+        <div class="set-btn set-row set-dow"><span>작품 탭</span><span class="seg-view" id="tabfold-seg"></span></div>
         <div class="set-btn set-row set-dow"><span>월간 달력 시작</span><span class="seg-view" id="ws-month"></span></div>
         <div class="set-btn set-row set-dow"><span>주간 달력 시작</span><span class="seg-view" id="ws-week"></span></div>
         <div class="set-btn set-row set-chip-hd"><span>달력 모양</span></div>
