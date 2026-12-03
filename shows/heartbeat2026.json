@@ -569,6 +569,146 @@
       "jeyoung": "정우연",
       "sinae": "효은",
       "simjang": "전민지"
+    },
+    {
+      "date": "2026-12-21",
+      "time": "20:00",
+      "jeyoung": "김이후",
+      "sinae": "최수진",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2026-12-22",
+      "time": "20:00",
+      "jeyoung": "이한별",
+      "sinae": "최수진",
+      "simjang": "전민지"
+    },
+    {
+      "date": "2026-12-24",
+      "time": "16:00",
+      "jeyoung": "정우연",
+      "sinae": "효은",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2026-12-24",
+      "time": "20:00",
+      "jeyoung": "김이후",
+      "sinae": "효은",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2026-12-25",
+      "time": "14:00",
+      "jeyoung": "정우연",
+      "sinae": "한재아",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2026-12-25",
+      "time": "18:00",
+      "jeyoung": "이한별",
+      "sinae": "한재아",
+      "simjang": "전민지"
+    },
+    {
+      "date": "2026-12-26",
+      "time": "15:00",
+      "jeyoung": "김이후",
+      "sinae": "효은",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2026-12-26",
+      "time": "19:00",
+      "jeyoung": "김이후",
+      "sinae": "효은",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2026-12-27",
+      "time": "14:00",
+      "jeyoung": "이한별",
+      "sinae": "최수진",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2026-12-27",
+      "time": "18:00",
+      "jeyoung": "정우연",
+      "sinae": "최수진",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2026-12-28",
+      "time": "20:00",
+      "jeyoung": "정우연",
+      "sinae": "최수진",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2026-12-30",
+      "time": "20:00",
+      "jeyoung": "김이후",
+      "sinae": "최수진",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2026-12-31",
+      "time": "16:00",
+      "jeyoung": "이한별",
+      "sinae": "한재아",
+      "simjang": "전민지"
+    },
+    {
+      "date": "2026-12-31",
+      "time": "20:00",
+      "jeyoung": "정우연",
+      "sinae": "한재아",
+      "simjang": "임예진"
+    },
+    {
+      "date": "2027-01-01",
+      "time": "14:00",
+      "jeyoung": "김이후",
+      "sinae": "한재아",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2027-01-01",
+      "time": "18:00",
+      "jeyoung": "정우연",
+      "sinae": "최수진",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2027-01-02",
+      "time": "15:00",
+      "jeyoung": "김이후",
+      "sinae": "효은",
+      "simjang": "전민지"
+    },
+    {
+      "date": "2027-01-02",
+      "time": "19:00",
+      "jeyoung": "이한별",
+      "sinae": "최수진",
+      "simjang": "이채원"
+    },
+    {
+      "date": "2027-01-03",
+      "time": "14:00",
+      "jeyoung": "정우연",
+      "sinae": "한재아",
+      "simjang": "전민지"
+    },
+    {
+      "date": "2027-01-03",
+      "time": "18:00",
+      "jeyoung": "김이후",
+      "sinae": "효은",
+      "simjang": "임예진"
     }
   ],
   "events": [
@@ -1036,6 +1176,55 @@
       "color": "#9B1C1C",
       "description": "유료 티켓 1매당 멜로디 카드 1매 증정 (음원 감상 QR코드, 2027년 1월 3일까지 유효)",
       "url": "https://x.com/nangman_b20/status/2119777273863913479"
+    },
+    {
+      "name": "해피 크리스마스! - 럭키드로우 위크",
+      "startDate": "2026-12-21",
+      "endDate": "2026-12-27",
+      "color": "#9B1C1C",
+      "description": "유료 티켓 1매당 럭키드로우 추첨권 1회 제공 (럭키드로우 물품은 추후 공지)",
+      "url": "https://x.com/nangman_b20/status/2128482132356104453"
+    },
+    {
+      "name": "굿바이 카드 증정 위크",
+      "startDate": "2026-12-28",
+      "endDate": "2027-01-03",
+      "color": "#9B1C1C",
+      "description": "배우들의 비공개컷으로 구성된 굿바이 카드 증정 (당일 캐스트 3인 1세트, 티켓과 함께 수령)",
+      "url": "https://x.com/nangman_b20/status/2128482132356104453"
+    },
+    {
+      "name": "막공인사",
+      "startDate": "2027-01-02",
+      "endDate": "2027-01-02",
+      "color": "#9B1C1C",
+      "times": [
+        "19:00"
+      ],
+      "description": "공연 종료 후 막공인사 진행 (막공인사 시 촬영 가능, 기존 커튼콜은 촬영 불가, 자리 이동 불가)",
+      "url": "https://x.com/nangman_b20/status/2128482132356104453"
+    },
+    {
+      "name": "막공인사",
+      "startDate": "2027-01-03",
+      "endDate": "2027-01-03",
+      "color": "#9B1C1C",
+      "times": [
+        "14:00"
+      ],
+      "description": "공연 종료 후 막공인사 진행 (막공인사 시 촬영 가능, 기존 커튼콜은 촬영 불가, 자리 이동 불가)",
+      "url": "https://x.com/nangman_b20/status/2128482132356104453"
+    },
+    {
+      "name": "막공인사",
+      "startDate": "2027-01-03",
+      "endDate": "2027-01-03",
+      "color": "#9B1C1C",
+      "times": [
+        "18:00"
+      ],
+      "description": "공연 종료 후 막공인사 진행 (막공인사 시 촬영 가능, 기존 커튼콜은 촬영 불가, 자리 이동 불가)",
+      "url": "https://x.com/nangman_b20/status/2128482132356104453"
     }
   ]
 }
