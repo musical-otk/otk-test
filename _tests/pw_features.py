@@ -1208,7 +1208,7 @@ async def mcal1129(b):
       const cells=[...document.querySelectorAll('.mycal .mc-day')];
       cells.forEach(c=>{const ds=c.dataset.ds, n=c.querySelector('.mc-n'); if(!n){bad.push('no .mc-n');return;}
         const ws=T.shown.filter(x=>x.s.date===ds&&myTicketCls((att[ds]||[]).filter(r=>recHit(r,x.w.id,x.s)))), ic=[...c.querySelectorAll('.mc-r i:not(.g)')];
-        if(getComputedStyle(n).fontWeight!==(c.classList.contains('on')?'600':'400')) bad.push(ds+' w'+getComputedStyle(n).fontWeight); if(c.style.getPropertyValue('--c')) bad.push(ds+' --c');
+        if(getComputedStyle(n).fontWeight!==(c.classList.contains('on')?'700':'400')) bad.push(ds+' w'+getComputedStyle(n).fontWeight); if(c.style.getPropertyValue('--c')) bad.push(ds+' --c');
         if(ic.length!==ws.length) bad.push(ds+' icons '+ic.length+'/'+ws.length); if(c.querySelector('.mc-r i.g')) bad.push(ds+' grey');});
       return [cells.some(c=>c.classList.contains('on')), bad.slice(0,4)]})()""")
     check('작은 달력: 달력 보기 = 숫자는 작품색 없이 굵기는 회차 날 600·없는 날 400(12/1), 이모지는 내 표 회차만(표 없는 회차 날은 숫자만), 회색 이모지 없음', got == [True, []], got)
@@ -1598,7 +1598,7 @@ async def mcalB2D1_1130(b):
       if(!cells.length) bad.push('no cells');
       cells.forEach(c=>{const n=c.querySelector('.mc-n'); if(!n){bad.push('no .mc-n');return;} const cs=getComputedStyle(n);
         const k=c.classList.contains('today')?'today':c.classList.contains('sun')?'sun':c.classList.contains('sat')?'sat':'d';
-        const w=(k!=='today'&&!c.classList.contains('on'))?dimW[k]:want[k]; if(cs.color!==w) bad.push(c.dataset.ds+' '+k+' '+cs.color); if(cs.fontWeight!==(c.classList.contains('on')?'600':'400')) bad.push(c.dataset.ds+' w'+cs.fontWeight);});
+        const w=(k!=='today'&&!c.classList.contains('on'))?dimW[k]:want[k]; if(cs.color!==w) bad.push(c.dataset.ds+' '+k+' '+cs.color); if(cs.fontWeight!==(c.classList.contains('on')?'700':'400')) bad.push(c.dataset.ds+' w'+cs.fontWeight);});
       probe.remove(); out.push(bad.slice(0,4));} document.body.classList.remove('light'); return out})()""")
     check('B2 달력: 날짜 숫자에 작품색 없음(요일색만, 굵기는 회차 있는 날 600·없는 날 400 — 12/1, 라이트·다크)', num == [[], []], num)
     # 3. 칸(11/30 시안 E1 로 고침): 내 표 회차 = 그 작품 이모지(점 없음), 미정·표 없는 회차 = 이모지 없음(진한 숫자), 내 다른 일정 = 컬러 이모지('+ 내 일정'일 때만)

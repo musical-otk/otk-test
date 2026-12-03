@@ -63,7 +63,7 @@
     .mc-day:not(.on):not(.today) .mc-n { color: var(--text-dim); }   /* 흐린 날: 투명도 대신 --text-dim(3:1) — DESIGN.md 예외 */
     .mc-day.sun:not(.on):not(.today) .mc-n { color: color-mix(in srgb, var(--sun) 50%, var(--text-dim)); }
     .mc-day.sat:not(.on):not(.today) .mc-n { color: color-mix(in srgb, var(--sat) 50%, var(--text-dim)); }
-    .mc-day.on .mc-n { font-weight: 600; }   /* 회차 있는 날 한 단계 굵게(12/1) — 흐림과 함께 구분 */
+    .mc-day.on .mc-n { font-weight: 700; }   /* 회차 있는 날 굵게 — 600 은 폰 글꼴에서 400 과 거의 같아 700(12/3) */
     .mc-day:not(.on) .mc-r { opacity: .5; }
     /* 그날 상자 — 시안 D1: 흰 상자 없이 바탕 위, 위에 가는 선 하나. 머리 줄 'MM/DD(요일)' · 오른쪽 '목록에서 보기 ›' · ✕.
        줄은 목록과 같은 칸(시각 44px · 내용), 내 표(●/○)는 시각 아래. 줄 사이 점선 없음, 내 일정과 회차 사이만 실선.
