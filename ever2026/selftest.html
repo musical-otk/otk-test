@@ -564,6 +564,17 @@ t('D. 데이터', '특공 크로스 — 통계·필터는 레미 아래 (특공)
   const el = W.document.getElementById('rec-remy');
   W.fillRolesFromSchedule({ francis: '이승준', remy: '이준우', joy: '함태규' });
   eq(el.value, '이준우', '기록 창 레미 칸');
+  eq([...el.options].filter(o => o.value === '이준우').length, 1, '기록 창 레미 선택지 이준우 한 번');
+  ok([...el.options].some(o => o.value === '함태규'), '기록 창 레미 선택지 함태규');
+});
+t('D. 데이터', '캘린더 필터 레미 칩에 이준우·함태규 — 이름만', () => {
+  g('calExpandedRoles').add('remy');
+  W.renderAllActorChips();
+  const box = W.document.getElementById('cal-actor-chips');
+  const t2 = box ? box.textContent : '';
+  g('calExpandedRoles').clear(); W.renderAllActorChips();
+  ok(t2.includes('이준우') && t2.includes('함태규'), '레미 칩에 특공 배우');
+  ok(!t2.includes('특공'), '칩에 특공 글자 없음');
 });
 t('D. 데이터', '이벤트 5건 (쿠폰팩·포토카드·스페셜 커튼콜·더블 적립 WEEK·LUCKY DRAW WEEK) · X 링크 보유', () => {
   const e = W.getEvents();
