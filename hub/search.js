@@ -36,6 +36,11 @@
     _myCalYM = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; renderSearch();
   }
   function myCalPick(ds) { _myCalSel = _myCalSel === ds ? null : ds; renderSearch(); }
+  // 이벤트 막대를 눌러도 그 자리 날짜를 고른 것과 같게(12/4 사용자: 숫자만 눌러야 나온다) — 여러 날 막대면 손가락 아래 칸
+  function myCalBarPick(ev, el) {
+    const w = el.parentNode, r = w.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * 7);
+    const ds = (w.dataset.days || '').split(',')[i]; if (ds) myCalPick(ds);
+  }
   // 이벤트 줄임말 — 찾기 날짜 결과 줄에서만 쓴다(다른 곳은 원래 이름). 사용자와 정한 규칙 2026-11-11
   const EV_SHORT = [
     [/스페셜\s*커튼콜/g, '스콜'], [/커튼콜\s*(촬영\s*)?(위크|데이|WEEK)/g, '컷콜'],
@@ -137,7 +142,7 @@
       segs.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
       const lanes = []; segs.forEach(g => { let l = lanes.findIndex(e => e < g.a); if (l < 0) { l = lanes.length; lanes.push(-1); } lanes[l] = g.b; g.l = l; });
       const nl = Math.min(lanes.length, 3), hid = segs.filter(g => g.l >= 3).length;
-      out[k] = `<div class="mc-evw" style="height:${nl * 16}px">${segs.filter(g => g.l < 3).map(g => `<div class="mc-bar${g.cl ? ' cl' : ''}${g.cr ? ' cr' : ''}" title="${escHtml(g.r.name)}"
+      out[k] = `<div class="mc-evw" data-days="${wk.join(',')}" style="height:${nl * 16}px">${segs.filter(g => g.l < 3).map(g => `<div class="mc-bar${g.cl ? ' cl' : ''}${g.cr ? ' cr' : ''}" title="${escHtml(g.r.name)}" onclick="myCalBarPick(event,this)"
         style="left:calc(${g.a / 7 * 100}% + 2px);width:calc(${(g.b - g.a + 1) / 7 * 100}% - 4px);top:${g.l * 16}px">${g.cl ? '' : `${g.r.w.icon || ''} ${escHtml(evShort(g.r.name))}`}</div>`).join('')}${hid ? `<small class="mc-evm">+${hid}</small>` : ''}</div>`;
     }
     return out;
@@ -181,8 +186,11 @@
     const el = document.querySelector(`.srch-sess > .srch-row[data-ds="${ds}"]`);
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }
   }
+  // 배우 카드에서 끈 작품 id — 이 화면에서만(저장 안 함), 다른 것을 열면 다시 모두 켬(12/3)
+  const _srchOffWorks = new Set();
+  function toggleSrchWork(id) { if (_srchOffWorks.has(id)) _srchOffWorks.delete(id); else _srchOffWorks.add(id); renderSearch(); }
   function pickSearch(type, key) {
-    _srchSel = { type, key }; _srchPastOpen = 0; _srchActors.clear(); _myCalYM = null; _myCalSel = null;
+    _srchSel = { type, key }; _srchPastOpen = 0; _srchActors.clear(); _srchOffWorks.clear(); _myCalYM = null; _myCalSel = null;
     const q = document.getElementById('srch-q');
     _srchBackQ = q ? q.value : '';   // '‹ 목록'은 들어오기 전 화면으로 — 빈 칸에서 왔으면 전체 목록
     pushRecent({ t: type, k: key });
@@ -621,14 +629,14 @@
           ${g.names.map(n => `<button class="srch-chip${_srchActors.has(n) ? ' on' : ''}" onclick="toggleSrchActor('${jsq(n)}')">${n}</button>`).join('')}
         </div>`).join('')}${evl ? `<div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div>` : ''}</div>`;
     };
-    // 회차 목록 — 달력에 넣지 않아도 본다. 지난 회차는 접어 둔다. withIcon: 배우 카드(여러 작품) — 묶음 머리에 작품 아이콘·이름
+    // 회차 목록 — 달력에 넣지 않아도 본다. 지난 회차는 접어 둔다. withIcon: 배우 카드 — 켠 작품이 둘 이상이면 줄마다 작품 아이콘·이름
     // cal: myCalBox — 작은 달력(고른 날 상자 포함, 알약은 달력 머리줄 오른쪽). 목록은 날짜를 골라도 그대로.
     //   '목록'(달력 끔)이면 알약은 목록 위 한 줄 오른쪽, 그 줄 왼쪽은 지난 회차 단추 — 지난 회차가 없으면 '회차 N개'(12/1 시안 A·C).
-    //   달력을 켜면 지난 회차 단추 줄은 달력 아래·목록 첫 줄(배우 카드는 첫 작품 묶음 머리) 바로 위, 지난 회차가 없으면 줄째 없다.
-    // evOut: 작품 카드 — 여러 회차에 이어 걸린 이벤트 줄(.ml-evl)을 묶음 머리에 두지 않고 evOut.evl 로 돌려준다(배역 표 마지막 행, 12/1 시안 C)
-    // 줄 모양(11/30 디자이너 시안 B2): 작품별 묶음(묶음 순서 = 그 작품의 가장 이른 회차, 안은 날짜순).
-    // 묶음 머리 = 작품 아이콘·이름(작품 카드는 카드 제목이 있어 빼고) + 회색 한 줄에 여러 회차에 이어 걸린 이벤트와 기간.
-    // 줄 = [날짜(하루 한 번, 요일 회색) | 시각(아래 내 표) | 캐스팅(아래 그 회차에만 걸린 이벤트 회색)]. 구분선은 날짜 사이에만
+    //   달력을 켜면 지난 회차 단추 줄은 달력 아래·목록 첫 줄 바로 위, 지난 회차가 없으면 줄째 없다.
+    // evOut: 작품 카드 — 여러 회차에 이어 걸린 이벤트 줄(.ml-evl)을 목록 맨 위에 두지 않고 evOut.evl 로 돌려준다(배역 표 마지막 행, 12/1 시안 C)
+    // 줄 모양: 날짜순 한 목록(12/3 — 배우 카드의 작품별 묶음(11/30 시안 B2)을 없앰). 목록 맨 위(.ml-run) 회색 한 줄에 여러 회차에 이어 걸린 이벤트와 기간
+    // (작품마다 셈, 배우 카드에서 작품이 둘 이상이면 앞에 작품 아이콘).
+    // 줄 = [날짜(하루 한 번, 요일 회색) | 시각(아래 내 표) | (작품 아이콘·이름) 캐스팅(아래 그 회차 이벤트 회색)]. 구분선은 날짜 사이에만
     const sessList = (items, withIcon, cal, evOut) => {
       if (!items.length) return '';
       const att = getAttended();
@@ -639,11 +647,9 @@
       const show = past.slice(past.length - nPast).concat(sorted.filter(x => x.s.date >= todayStr));
       const evOn = (w, ds, time) => eventsOf(w).filter(e => e.name && evAt(e, ds, time)).map(e => e.name);
       const md = ds => +ds.slice(5, 7) + '/' + (+ds.slice(8));
-      // 작품별 묶음 — 처음 나오는 순(= 가장 이른 회차 순)
-      const groups = [];
-      show.forEach(x => { let g = groups.find(k => k.w.id === x.w.id); if (!g) groups.push(g = { w: x.w, xs: [] }); g.xs.push({ ...x, ev: evOn(x.w, x.s.date, x.s.time) }); });
-      const group = ({ w, xs }) => {
-        // 이벤트 구간 — 같은 이름이 이어진 회차(사이에 빠진 회차 없이) 둘 이상이면 머리 줄('이벤트' 행)에 기간으로 요약. 줄에는 늘 그 회차 이벤트 전부(12/1)
+      // 이벤트 구간 — 한 작품의 회차(날짜순)에서 같은 이름이 이어진 회차(사이에 빠진 회차 없이) 둘 이상이면 기간으로 요약. 줄에는 늘 그 회차 이벤트 전부(12/1)
+      // pre: 요약 칸 앞에 붙일 것 — 배우 카드에서 켠 작품이 둘 이상이면 작품 아이콘(12/3)
+      const evRuns = (xs, pre) => {
         const runs = [];
         [...new Set(xs.flatMap(x => x.ev))].forEach(name => {
           let cur = null;
@@ -657,23 +663,31 @@
           const k = a === b ? md(a) : md(a) + '–' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8) : md(b));
           if (!byRange.has(k)) byRange.set(k, []); if (!byRange.get(k).includes(r.name)) byRange.get(k).push(r.name);
         });
-        let evl = byRange.size ? `<div class="ml-evl">${[...byRange].map(([k, ns]) => `<span>${escHtml(ns.join(' · '))} <small>${k}</small></span>`).join('')}</div>` : '';
-        if (evOut && !withIcon) { evOut.evl = (evOut.evl || '') + evl; evl = ''; }
-        const head = withIcon || evl ? `<div class="ml-run">${withIcon ? `<div class="ml-run-n"><i>${w.icon || '•'}</i>${escHtml(w.name || '')}</div>` : ''}${evl}</div>` : '';
-        let prevD = '';
-        return head + xs.map(({ s, ev }, i) => mineAfter(sessRow(s, ev, i), xs, i)).join('');
-        function sessRow(s, ev, i) {
-          // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
-          const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s));
-          const one = ev, d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 머리 줄/'이벤트' 행에도 요약
-          return `<div class="srch-row ml-b${d1 ? ' ml-d1' : ''}" data-ds="${s.date}" data-w="${w.id}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
-            <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
-            <span class="ml-c srch-sub">${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
-          </div>`;
-        }
+        return [...byRange].map(([k, ns]) => `<span>${pre || ''}${escHtml(ns.join(' · '))} <small>${k}</small></span>`).join('');
+      };
+      // 한 목록, 날짜순(12/3 — 배우 카드도 작품별 묶음 대신). 이벤트 요약은 작품마다 그 작품 회차로 셈한다
+      const xsAll = show.map(x => ({ ...x, ev: evOn(x.w, x.s.date, x.s.time) }));
+      const byWork = [];
+      xsAll.forEach(x => { let g = byWork.find(k => k.w.id === x.w.id); if (!g) byWork.push(g = { w: x.w, xs: [] }); g.xs.push(x); });
+      // 배우 카드에서 (켠) 작품이 둘 이상이면 줄마다 작품 아이콘·이름, 요약 칸마다 작품 아이콘
+      const multi = withIcon && new Set(items.map(x => x.w.id)).size > 1;
+      let evl = byWork.map(({ w, xs }) => evRuns(xs, multi ? `<i>${w.icon || '•'}</i>` : '')).join('');
+      evl = evl ? `<div class="ml-evl">${evl}</div>` : '';
+      // 작품 카드 — 배역 표 마지막 행으로. 달력 모드엔 행 없음(이벤트는 달력 막대로, 12/1)
+      if (evOut && !withIcon) { if (!(cal && cal.mode)) evOut.evl = (evOut.evl || '') + evl; evl = ''; }
+      const head = evl ? `<div class="ml-run">${evl}</div>` : '';
+      let prevD = '';
+      const sessRow = ({ w, s, ev }) => {
+        // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
+        const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s));
+        const one = ev, d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 목록 맨 위/'이벤트' 행에도 요약
+        return `<div class="srch-row ml-b${d1 ? ' ml-d1' : ''}" data-ds="${s.date}" data-w="${w.id}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
+          <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
+          <span class="ml-c srch-sub">${multi ? `<span class="ml-mn"><i>${w.icon || '•'}</i>${escHtml(w.name || '')}</span>` : ''}${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
+        </div>`;
       };
       // 목록 + 내 일정(12/1): 그날 이 카드 회차 줄 밑에 내 일정 줄(시각 순) — 이 카드 회차 기록은 빼고, 다른 작품 표엔 ● 예매/○ 미정.
-      // 회차 없는 날의 내 일정은 넣지 않는다(겹치는지 보는 용도). 한 날이 두 묶음에 걸치면 처음 묶음에만
+      // 회차 없는 날의 내 일정은 넣지 않는다(겹치는지 보는 용도)
       const mineOn = cal && myMine(), mineCtx = mineOn ? myDayCtx() : null, mineDone = new Set();
       const mineAfter = (h, xs, i) => {
         const ds = xs[i].s.date;
@@ -698,16 +712,23 @@
       if (calOn) return `<div class="srch-sess">${cal.box}</div>`;
       return `<div class="srch-sess">
         ${hd}
-        ${groups.map(group).join('')}
+        ${head}${xsAll.map((x, i) => mineAfter(sessRow(x), xsAll, i)).join('')}
       </div>`;
     };
     // 배우 한 명 — 나오는 작품(아이콘)과 회차를 공연과 같은 목록으로
+    // 작품이 둘 이상이면 머리의 작품 이름이 켜고 끄는 칩(12/3) — 끄면 그 작품 회차가 목록·작은 달력·그날 상자에서 빠진다. 마지막 하나는 못 끈다
     const actorCard = (n, inWorks) => {
-      const items = inWorks.flatMap(w => rowsOf(w).filter(s => getActorFields(s).some(k => s[k] === n)).map(s => ({ w, s })));
+      const onWorks = inWorks.length > 1 ? inWorks.filter(w => !_srchOffWorks.has(w.id)) : inWorks;
+      const shownWorks = onWorks.length ? onWorks : inWorks;
+      const items = shownWorks.flatMap(w => rowsOf(w).filter(s => getActorFields(s).some(k => s[k] === n)).map(s => ({ w, s })));
       const on = getHearts().actors.includes(n);
+      const wkChip = w => {
+        const p = shownWorks.includes(w), last = p && shownWorks.length === 1;
+        return `<button class="srch-chip srch-wk" aria-pressed="${p}"${last ? ' aria-disabled="true"' : ` onclick="toggleSrchWork('${jsq(w.id)}')"`}><i>${w.icon || '•'}</i>${escHtml(w.name || '')}</button>`;
+      };
       return `<div class="srch-card">
         <div class="srch-card-hd"><span class="srch-name">${actorLabel(n)}</span>
-          <span class="srch-sub">${inWorks.map(w => `${w.icon || ''}${w.name}`).join(' · ')}</span>
+          ${inWorks.length > 1 ? inWorks.map(wkChip).join('') : `<span class="srch-sub">${inWorks.map(w => `${w.icon || ''}${w.name}`).join(' · ')}</span>`}
           <span class="srch-hd-right"><button class="srch-heart ln${on ? ' on' : ''}" title="${on ? '필터에서 빼기' : '필터에 넣기'}" aria-label="${on ? '필터에서 빼기' : '필터에 넣기'}"
             onclick="toggleActorHeart('${n.replace(/'/g, "\\'")}')">${HEART_SVG}</button></span></div>
         ${sessList(items, true, myCalBox(items, true)) || '<div class="srch-sub">앞으로 회차 없음</div>'}

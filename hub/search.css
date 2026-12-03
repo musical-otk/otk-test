@@ -34,8 +34,8 @@
     /* 목록 + 내 일정: 그날 회차 줄 밑 내 일정 줄 — 구분선 없이, 시각 회색·이모지+이름 */
     .srch-sess .srch-row.ml-mine { border-top: 0; padding-top: 0; }
     .ml-mine .ml-t { color: var(--text3); }
-    .ml-mine .ml-mn { margin-right: 6px; color: var(--text1); }
-    .ml-mine .ml-mn i { font-style: normal; margin-right: 4px; }
+    .ml-c .ml-mn { margin-right: 6px; color: var(--text1); }
+    .ml-c .ml-mn i { font-style: normal; margin-right: 4px; }
     .srch-list-cnt { font-size: var(--fs-b); color: var(--text2); padding: 0 2px; }
     /* 달력을 켰을 때 지난 회차 줄 — 달력 아래·목록 바로 위, 작고 흐리게 */
     .mycal + .srch-list-hd { margin-top: 2px; }
@@ -54,7 +54,7 @@
     /* 이벤트 기간 막대(12/1) — 주마다 숫자 줄 바로 밑, 회색 + 작품 이모지. 다음 주로 이어지면 이어지는 모서리는 편다 */
     .mc-evw { grid-column: 1 / -1; position: relative; margin: -7px 0 3px; pointer-events: none; }   /* 숫자 칸 아래 5px 을 덮어도 날짜 누르기는 칸으로 */
     .mc-bar { position: absolute; height: 14px; line-height: 14px; padding: 0 5px; border-radius: 4px; background: var(--bg3); color: var(--text2);
-      font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 달력 칸 안 예외: 하루 막대에 글자 한두 자 들어가게 */
+      font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; cursor: pointer; }   /* 막대는 눌러진다(그 자리 날짜) — 묶음 빈 곳은 그대로 칸으로. 달력 칸 안 예외: 하루 막대에 글자 한두 자 들어가게 */
     .mc-bar.cl { border-top-left-radius: 0; border-bottom-left-radius: 0; } .mc-bar.cr { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .mc-evm { position: absolute; right: 2px; bottom: -12px; font-size: var(--fs-c); color: var(--text3); }
     .mc-r i { font-style: normal; font-size: 12px; line-height: 1; width: 14px; text-align: center; }
@@ -206,6 +206,7 @@
     .ml-run-n i { font-style: normal; margin-right: 4px; }
     .ml-evl { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 2px; font-size: var(--fs-c); color: var(--text3); line-height: 1.6; }
     .ml-evl small { font-size: 10px; font-variant-numeric: tabular-nums; }
+    .ml-evl i { font-style: normal; margin-right: 3px; }
     .srch-sess .srch-row.ml-b { display: grid; grid-template-columns: 52px 44px 1fr; grid-template-rows: auto 1fr; gap: 0 4px; align-items: baseline;
       padding: 3px 2px; border-bottom: 0; font-size: var(--fs-b); }
     .srch-sess .srch-row.ml-b.ml-d1 { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 5px; }
@@ -227,6 +228,13 @@
     .srch-ev-row .ml-evl { margin-top: 0; flex: 1; min-width: 0; }
     .srch-chip { font-size: var(--fs-s); padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; }
     .srch-chip.on { background: var(--custom); border-color: var(--custom); color: #fff; }
+    /* 배우 카드 머리 작품 켜고 끄기(12/3) — 칩 모양 + '내 일정'과 같은 점 표시(켬: 보라 점·진한 글자 / 끔: 빈 점·회색). 마지막 하나는 못 끈다 */
+    .srch-chip.srch-wk { display: inline-flex; align-items: center; gap: 5px; color: var(--text3); font-family: inherit; }
+    .srch-chip.srch-wk::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text3); box-sizing: border-box; flex: none; }
+    .srch-chip.srch-wk[aria-pressed="true"] { color: var(--text1); }
+    .srch-chip.srch-wk[aria-pressed="true"]::before { background: var(--custom); border-color: var(--custom); }
+    .srch-chip.srch-wk[aria-disabled="true"] { cursor: default; }
+    .srch-wk i { font-style: normal; }
     .srch-sess .srch-row { flex-wrap: nowrap; align-items: flex-start; }
     /* 캐스팅과 이벤트는 한 줄에 이어 쓰고, 넘칠 때만 다음 줄로 */
     .srch-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
