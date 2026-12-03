@@ -232,6 +232,8 @@
     .srch-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
     .srch-body > .srch-sub { margin: 0; }
     .flt-hit-heart { color: #e0485a; font-size: var(--fs-c); }
+    /* 새 작품 N — 흔히 보는 '새 글' 빨강 배지. 10px 는 배지 안 예외 (DESIGN.md 1·4절) */
+    .flt-hit-new { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 5px; vertical-align: 1px; border-radius: 50%; background: var(--sun); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
     .srch-body > .srch-evs { display: contents; }
     .srch-hd-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
     .srch-heart { background: none; border: none; font-size: 22px; line-height: 1; color: var(--text3); cursor: pointer; padding: 0 2px; }

@@ -489,8 +489,9 @@
     // 공연 한 줄 — 검색 결과와 빈 칸일 때 전체 목록이 같이 쓴다
     // 목록은 한 장 판 안에 줄로만 나눈다 — 상자 29개가 쌓여 단조로웠다 (11/28, 보기 필터 창과 같은 모양)
     const fltList = a => a.length ? `<div class="flt-list">${a.join('')}</div>` : '';
+    const newIds = newWorkIds();
     const workHit = w => `<button class="flt-hit" onclick="pickSearch('work','${w.id}')">
-        <span class="flt-hit-name">${w.icon ? w.icon + ' ' : ''}${w.fullName || w.name}${getHearts().works.includes(w.id) ? ' <span class="flt-hit-heart">♥</span>' : ''}</span>
+        <span class="flt-hit-name">${w.icon ? w.icon + ' ' : ''}${w.fullName || w.name}${getHearts().works.includes(w.id) ? ' <span class="flt-hit-heart">♥</span>' : ''}${newIds.includes(w.id) ? '<span class="flt-hit-new" aria-label="새 작품">N</span>' : ''}</span>
         <span class="flt-hit-sub">${[kindTag(w), !live(w) && '종료'].filter(Boolean).join(' · ')}</span>
         ${bookedOnly(w) ? `<span class="flt-hit-bk">🎫 예매 <span class="n">${bookedOnly(w)}</span></span>` : ''}
       </button>`;

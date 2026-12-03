@@ -1,7 +1,7 @@
   // 설정 창, 요청 폼, 공연 정보 새로 받기·비교, 백업 받기·복원 고르기 — index.html 에서 옮김. 순서: hub/README.md
   // ── 설정 ──
   function openSettings() {
-    renderShowDiff(); renderNewWorks(); renderRestoreBox(); renderDowHead(); renderTabOrder(); renderChipPick();
+    renderShowDiff(); renderRestoreBox(); renderDowHead(); renderTabOrder(); renderChipPick();
     document.getElementById('ov-settings').classList.add('open');
     // 버전은 sw.js 의 CACHE_NAME 을 읽는다 — 올릴 때마다 손으로 맞출 일이 없게
     fetch('sw.js', { cache: 'no-cache' }).then(r => r.text())
@@ -103,7 +103,7 @@
         toast(d.works.length || d.newWorks.length ? `바뀐 작품 ${d.works.length}${d.newWorks.length ? ` · 새 작품 ${d.newWorks.length}` : ''}` : '바뀐 점이 없어요');
       }
     } finally { btn.classList.remove('spinning'); }
-    renderShowDiff(); renderNewWorks(); renderTabs(); renderCalendar();
+    renderShowDiff(); renderTabs(); renderCalendar();
   }
   function renderShowDiff() {
     const box = document.getElementById('set-diff'); if (!box) return;
@@ -128,25 +128,14 @@
         ${w.cast.map(c => `<div class="sd-line"><span class="sd-tag">캐스팅</span>${md(c.k)} ${c.t}</div>`).join('')}
         ${w.ev.length ? `<div class="sd-line"><span class="sd-tag">새 이벤트</span>${few(evNames(w.ev), x => x)}</div>` : ''}</div>`).join('');
   }
-  // 새로 올라온 작품 — 설정 안에서만. ♡ 하거나 7일 지나거나 [모두 지우기] 로 빠진다.
-  // 순회로 거의 매일 작품이 붙어 열 개 넘게 쌓였다 — 최신 5개만 펼치고 나머지는 접는다 (11/23)
-  let _newWorksOpen = false;
-  function clearNewWorks() { localStorage.setItem(NEWW_KEY, '{}'); _newWorksOpen = false; renderNewWorks(); }
-  function renderNewWorks() {
-    const box = document.getElementById('set-new'); if (!box) return;
+  // 새로 올라온 작품 — 찾기 첫 화면 목록 이름 옆 빨강 N 으로만 알린다 (12/3, 설정 맨 위 묶음은 뺌).
+  // ♡ 하거나 7일 지나면 빠진다
+  function newWorkIds() {
     const nw = jget(NEWW_KEY, {}), hearts = getHearts().works, now = Date.now();
     const ids = Object.keys(nw).filter(id => !hearts.includes(id) && now - nw[id] < 7 * 864e5);
     if (ids.length !== Object.keys(nw).length) localStorage.setItem(NEWW_KEY, JSON.stringify(Object.fromEntries(ids.map(id => [id, nw[id]]))));
-    const works = ids.sort((a, b) => nw[b] - nw[a]).map(id => catalog('all').works.find(w => w.id === id)).filter(Boolean);
-    const SHOW = 5, shown = _newWorksOpen ? works : works.slice(0, SHOW), more = works.length - shown.length;
-    box.innerHTML = works.length ? `<div class="section-title sd-new-hd" style="border-top:none;padding-top:2px"><span>새로 올라온 작품 ${works.length}</span><button onclick="clearNewWorks()">모두 지우기</button></div>` +
-      shown.map(w => `<div class="sd-new"><span>${w.icon || ''} ${w.fullName || w.name}</span>
-        <button onclick="closeSettings();showSearch();pickSearch('work','${w.id}')">보기</button>
-        <button onclick="heartNewWork('${w.id}')">♡</button></div>`).join('') +
-      (more ? `<button class="sd-new-more" onclick="_newWorksOpen=true;renderNewWorks()">외 ${more}개 보기 ▾</button>`
-        : _newWorksOpen && works.length > SHOW ? `<button class="sd-new-more" onclick="_newWorksOpen=false;renderNewWorks()">접기 ▴</button>` : '') : '';
+    return ids;
   }
-  async function heartNewWork(id) { await heartWork(id); renderNewWorks(); renderTabs(); renderCalendar(); toast('관심에 넣었어요'); }
 
   // ── 백업·복원 ──
   // 담는 것: 이 허브(hub_ 또는 test_hub_)의 키 + 같은 주소의 작품 앱 기록. 빼는 것: 다른 허브 이름공간, 스케줄·이벤트 캐시, 비교 지문

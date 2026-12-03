@@ -223,12 +223,6 @@
     .sd-work-hd { font-weight: 700; font-size: var(--fs-b); margin-bottom: 3px; }
     .sd-line { color: var(--text2); line-height: 1.6; }
     .sd-tag { display: inline-block; min-width: 64px; color: var(--text3); }
-    .sd-new { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid var(--border); font-size: var(--fs-b); }
-    .sd-new span { flex: 1; font-weight: 600; }
-    .sd-new button { background: none; border: 1px solid var(--border); border-radius: var(--r-pill); padding: 4px 10px; color: var(--text2); cursor: pointer; }
-    .sd-new-hd { display: flex; align-items: center; justify-content: space-between; }
-    .sd-new-hd button { background: none; border: 0; padding: 2px 0; font-size: var(--fs-s); font-weight: 600; color: var(--accent, var(--custom)); cursor: pointer; }
-    .sd-new-more { display: block; width: 100%; background: none; border: 0; padding: 10px 0 4px; font-size: var(--fs-b); color: var(--text2); cursor: pointer; }
 
     #sheet-custom, #sheet-app-form { max-height: 90vh; }
     .custom-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
