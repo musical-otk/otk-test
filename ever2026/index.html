@@ -2891,7 +2891,7 @@ let calFilter = { francis:null, remy:null, joy:null };
 const cfList = v => Array.isArray(v) ? v : (v ? [v] : []);
 const calExpandedRoles = new Set(); // 펼쳐진 배역 탭들 (복수 동시 가능)
 // 필터 방식 — 'actor'(배우 줄) / 'role'(배역 탭). 보이는 쪽 선택만 걸고, 안 보이는 쪽은 기억만 한다
-let calMode = 'actor';
+let calMode = 'role';   // 기본은 배역 — 원래 쓰던 방식 (사용자 12/3). 버튼 순서는 배우가 앞
 // 배우 모드 선택 — 배역 무관, 여러 명이면 한 명이라도 나오는 회차(OR). 특공 회차(레미)도 똑같이 센다 — 레미는 주인공이라 연하게 그리지 않음 (사용자 12/3)
 let calActors = [];
 function calActorNames() { return [...new Set(ROLES.flatMap(r => roleActorsAll(r)))]; }
@@ -4537,7 +4537,7 @@ function restoreFilters() {
   const names = calActorNames();
   const savedCA = DB.get('calActors', []);
   calActors = Array.isArray(savedCA) ? [...new Set(savedCA.filter(a => names.includes(a)))] : [];
-  calMode = DB.get('calMode', 'actor') === 'role' ? 'role' : 'actor';
+  calMode = DB.get('calMode', 'role') === 'actor' ? 'actor' : 'role';
   document.querySelectorAll('#cal-role-tabs .cal-role-tab').forEach(b => b.classList.toggle('expanded', calExpandedRoles.has(b.dataset.role)));
   renderCalMode();
   updateCalFilterHint();

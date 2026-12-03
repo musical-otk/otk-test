@@ -578,6 +578,8 @@ t('D. 데이터', '캘린더 필터 레미 칩에 이준우·함태규 — 이�
   ok(!t2.includes('특공'), '칩에 특공 글자 없음');
 });
 t('D. 데이터', '캘린더 배우 모드 — 이준우는 배역 상관없이 40회 (프란체스 38 · 레미 2)', () => {
+  g('DB').set('calMode', null); W.restoreFilters();
+  eq(g('calMode'), 'role', '저장값 없으면 배역 모드가 기본');
   eq(W.calActorNames().length, 9, '배우 줄 9명');
   W.setCalMode('actor');
   const rows = [...W.document.querySelectorAll('#cal-actor-line .cal-actor-row')].map(r => [...r.querySelectorAll('.cal-actor-name')].map(b => b.textContent));
