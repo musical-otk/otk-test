@@ -1607,7 +1607,7 @@ function crossActors(role) {
   return [...seen];
 }
 function roleActorsAll(role) { return [...role.actors, ...crossActors(role)]; }
-function actorChipLabel(role, a) { return role.actors.includes(a) ? a : a + ' (특공)'; }
+function actorChipLabel(role, a) { return a; }   // '(특공)' 글자 없이 이름만 (사용자 12/3)
 // 기록 창 배역 선택지에 없는 배우면 하나 더해 값을 지킨다
 function setRoleSelect(el, v) {
   if (!el) return;

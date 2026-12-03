@@ -556,11 +556,12 @@ t('D. 데이터', '특공 크로스 — 통계·필터는 레미 아래 (특공)
   const remy = g('ROLES').find(r => r.key === 'remy');
   eq(W.crossActors(remy), ['이준우', '함태규']);
   eq(W.roleActorsAll(remy), ['박경호', '권태하', '정단비', '이준우', '함태규']);
-  eq(W.actorChipLabel(remy, '함태규'), '함태규 (특공)');
+  eq(W.actorChipLabel(remy, '함태규'), '함태규');
   eq(W.crossActors(g('ROLES').find(r => r.key === 'francis')), []);
   W.renderStats();
   const txt = W.document.getElementById('stats-actors').textContent;
-  ok(txt.includes('이준우 (특공)') && txt.includes('함태규 (특공)'), '배우별 표에 특공 줄');
+  ok(txt.includes('이준우') && txt.includes('함태규'), '배우별 표에 이준우·함태규 줄');
+  ok(!txt.includes('특공'), '배우별 표에 특공 글자 없음');
   const el = W.document.getElementById('rec-remy');
   W.fillRolesFromSchedule({ francis: '이승준', remy: '이준우', joy: '함태규' });
   eq(el.value, '이준우', '기록 창 레미 칸');
