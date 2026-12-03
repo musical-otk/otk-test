@@ -587,7 +587,7 @@
           <span class="srch-name">${w.icon || ''} ${w.fullName || w.name}</span>${kindTag(w) === '전용 페이지' ? `<button class="srch-tag go" onclick="openAppFromSearch('${w.id}')">전용 페이지 ›</button>` : kindTag(w) ? `<span class="srch-tag">${kindTag(w)}</span>` : ''}
           <span class="srch-hd-right">${getHearts().works.includes(w.id) ? `<button class="srch-open" onclick="closeSearch();switchView('${w.id}')">탭 열기 ›</button>` : ''}${heart(w)}</span></div>
         <div class="srch-sub">${[info.venue || ai.venue, period].filter(Boolean).join(' · ')}</div>
-        ${links ? `<div class="srch-links">${links}</div>` : ''}
+        ${links ? `<div class="srch-links">${links}</div>` : ''}${rewatchRow(info, ai)}
         ${(() => { const shown = rows.filter(castPick(rows, { roles: info.roles || ai.roles })), ev = {};
           // 이벤트 줄은 배역 표 마지막 행으로(12/1 시안 C) — 목록을 먼저 만들어 거기서 셈한 이벤트(배우 칩으로 거른 회차·펼친 지난 회차 기준)를 받는다
           const list = sessList(shown.map(s => ({ w, s })), false, myCalBox(shown.map(s => ({ w, s }))), ev);
@@ -714,6 +714,22 @@
         ${hd}
         ${head}${xsAll.map((x, i) => mineAfter(sessRow(x), xsAll, i)).join('')}
       </div>`;
+    };
+    // 재관람 혜택(12/4) — 공식 계정 줄 바로 아래, 이벤트 행과 같은 모양. 한 번 정해지면 안 바뀌는 정보라 링크 옆에(배역 표는 바뀌는 캐스팅·이벤트만).
+    // 정보만 작품: show 파일 rewatch { card:[{count,reward}], discount:'30%', images:['…'] } / 앱 작품: show-info rewatchCard.milestones + discounts '재관람 할인' rate
+    // '공식 안내'는 공식 안내 이미지(사진 뷰어) — 링크로 나가지 않는다. 이미지 경로는 그 파일 기준(정보만 = shows/, 앱 = 앱 폴더)
+    const rewatchRow = (info, ai) => {
+      const rw = info.rewatch || {}, rc = ai.rewatchCard || {};
+      const ms = rw.card || rc.milestones || [];
+      const dc = (ai.discounts || []).find(d => (d.name || '').replace(/\s/g, '') === '재관람할인');
+      const disc = rw.discount || (dc && dc.rate ? dc.rate + '%' : '');
+      const base = rw.card ? 'shows/' : ((getApps().find(a => a.id === _srchSel.key) || allPresets().find(p => p.id === _srchSel.key)) || {}).appUrl || '';
+      const imgs = (rw.images || rc.images || []).map(u => /^(https?:)?\//.test(u) ? u : base + u);
+      if (!ms.length && !disc && !imgs.length) return '';
+      window._rwImgs = imgs;
+      return `<div class="srch-cast srch-rw"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">재관람</span><div class="ml-evl">${
+        disc ? `<span><b>할인</b> ${escHtml(disc)}</span>` : ''}${ms.map(m => `<span><b>${m.count}회</b> ${escHtml(m.short || m.reward || '')}</span>`).join('')}${
+        imgs.length ? `<button class="srch-rw-img" onclick="openPhotoViewer(window._rwImgs,0)">공식 안내</button>` : ''}</div></div></div>`;
     };
     // 배우 한 명 — 나오는 작품(아이콘)과 회차를 공연과 같은 목록으로
     // 작품이 둘 이상이면 머리의 작품 이름이 켜고 끄는 칩(12/3) — 끄면 그 작품 회차가 목록·작은 달력·그날 상자에서 빠진다. 마지막 하나는 못 끈다
