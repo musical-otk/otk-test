@@ -127,6 +127,14 @@
   .cal-role-tab.has-filter{color:var(--accent);font-weight:600;}
   .cal-role-tab.expanded.has-filter{color:var(--accent);font-weight:700;}
   .cal-role-sep{color:var(--text3);font-size:11px;user-select:none;padding:0 1px;}
+  .cal-mode{display:flex;justify-content:center;gap:0;padding:2px 0 8px;margin-bottom:4px;border-bottom:1px solid var(--border);}
+  .cal-mode-btn{background:var(--bg2);border:1px solid var(--border);color:var(--text3);font-size:12px;font-family:inherit;padding:3px 14px;cursor:pointer;}
+  .cal-mode-btn:first-child{border-radius:8px 0 0 8px;border-right:none;}
+  .cal-mode-btn:last-child{border-radius:0 8px 8px 0;}
+  .cal-mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+  .cal-actor-line{display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:center;padding:6px 0 10px;}
+  .cal-actor-name{background:none;border:none;cursor:pointer;font-size:13px;color:var(--text2);padding:2px 2px;font-family:inherit;white-space:nowrap;transition:color 0.15s;}
+  .cal-actor-name.active{color:var(--accent);font-weight:700;}
   .cal-actor-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0 4px;border-top:1px solid var(--border);}
   .cal-chip{padding:4px 10px;border-radius:12px;font-size:12px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);cursor:pointer;white-space:nowrap;}
   .cal-chip.active{background:var(--accent);color:#fff;border-color:var(--accent);}
@@ -360,7 +368,15 @@
     <button class="btn btn-primary btn-sm" onclick="openAddRecord()">+ 기록</button>
   </div>
   <div class="cal-filter">
-    <!-- 배역 탭 -->
+    <!-- 필터 방식 — 배우 / 배역 중 하나만. 보이는 쪽 선택만 걸린다 (안 보이는 쪽은 기억만).
+         특공 크로스로 이준우·함태규가 레미에도 나와, 배역 상관없이 한 배우의 회차를 보려면 배우 모드 (사용자 12/3) -->
+    <div class="cal-mode" id="cal-mode">
+      <button class="cal-mode-btn" data-mode="actor" onclick="setCalMode('actor')">배우</button>
+      <button class="cal-mode-btn" data-mode="role"  onclick="setCalMode('role')">배역</button>
+    </div>
+    <!-- 배우 모드 — 여러 명 고르면 한 명이라도 나오는 회차 -->
+    <div class="cal-actor-line" id="cal-actor-line"></div>
+    <!-- 배역 모드 — 배역 탭 -->
     <div class="cal-role-tabs" id="cal-role-tabs">
       <button class="cal-role-tab" data-role="francis"   onclick="selectCalRole('francis',this)">프란체스</button>
       <span class="cal-role-sep">·</span>
@@ -2873,6 +2889,57 @@ let calFilter = { francis:null, remy:null, joy:null };
 // 예전에 저장된 값은 배우 이름 하나라 배열로 읽는다.
 const cfList = v => Array.isArray(v) ? v : (v ? [v] : []);
 const calExpandedRoles = new Set(); // 펼쳐진 배역 탭들 (복수 동시 가능)
+// 필터 방식 — 'actor'(배우 줄) / 'role'(배역 탭). 보이는 쪽 선택만 걸고, 안 보이는 쪽은 기억만 한다
+let calMode = 'actor';
+// 배우 모드 선택 — 배역 무관, 여러 명이면 한 명이라도 나오는 회차(OR). 특공 회차(레미)도 똑같이 센다 — 레미는 주인공이라 연하게 그리지 않음 (사용자 12/3)
+let calActors = [];
+function calActorNames() { return [...new Set(ROLES.flatMap(r => roleActorsAll(r)))]; }
+function castOf(s) { return ROLES.map(r => s[r.key]).filter(Boolean); }
+function setCalMode(mode) {
+  calMode = mode === 'role' ? 'role' : 'actor';
+  renderCalMode();
+  updateCalFilterHint();
+  renderCalendar();
+  saveCalFilter();
+}
+function renderCalMode() {
+  const isActor = calMode === 'actor';
+  document.querySelectorAll('.cal-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === calMode));
+  const line = document.getElementById('cal-actor-line');
+  const tabs = document.getElementById('cal-role-tabs');
+  if (line) line.style.display = isActor ? '' : 'none';
+  if (tabs) tabs.style.display = isActor ? 'none' : '';
+  if (isActor) {
+    renderActorLine();
+    const chips = document.getElementById('cal-actor-chips');
+    if (chips) { chips.style.display = 'none'; chips.innerHTML = ''; }
+  } else {
+    updateRoleTabIndicators();
+    renderAllActorChips();
+  }
+}
+// 배우 줄 — 9명 이름(프란체스·레미·조이 순). '전체'는 두지 않는다 — 고른 이름을 다시 누르면 풀린다
+function renderActorLine() {
+  const el = document.getElementById('cal-actor-line');
+  if (!el) return;
+  el.innerHTML = calActorNames().map(name =>
+    `<button class="cal-actor-name${calActors.includes(name) ? ' active' : ''}" onclick="toggleCalActor('${name}')">${name}</button>`
+  ).join('<span class="cal-role-sep">·</span>');
+}
+function toggleCalActor(actor) {
+  if (actor === null) calActors = [];
+  else if (calActors.includes(actor)) calActors = calActors.filter(a => a !== actor);
+  else calActors = [...calActors, actor];
+  renderActorLine();
+  updateCalFilterHint();
+  renderCalendar();
+  saveCalFilter();
+}
+// 배우 모드: 고른 배우 중 한 명이라도 (배역 무관) / 배역 모드: 배역마다 그 배우와 일치 (배역 사이 AND)
+function matchCalFilter(s) {
+  if (calMode === 'actor') return !calActors.length || calActors.some(a => castOf(s).includes(a));
+  return ROLES.every(r => !calFilter[r.key] || cfList(calFilter[r.key]).includes(s[r.key]));
+}
 
 function initCal() {
   const today = localDate();
@@ -2953,10 +3020,20 @@ function updateRoleTabIndicators() {
 function updateCalFilterHint() {
   const el = document.getElementById('cal-filter-hint');
   if (!el) return;
-  const active = Object.entries(calFilter).filter(([,v]) => v).map(([k,v]) => {
-    const role = ROLES.find(r => r.key === k);
-    return `${role?.label||k} ${cfList(v).join('·')}`;
-  });
+  const active = [];
+  if (calMode === 'role') {
+    ROLES.filter(r => calFilter[r.key]).forEach(r => active.push(`${r.label} ${cfList(calFilter[r.key]).join('·')}`));
+  } else if (calActors.length) {
+    // 회차 수는 시즌 전체 스케줄 기준. 한 명이면 배역별로 나눠 적는다 (예: 이준우 40회 (프란체스 38 · 레미 2))
+    const hits = getSchedule().filter(matchCalFilter);
+    if (calActors.length === 1) {
+      const a = calActors[0];
+      const by = ROLES.map(r => [r.label, hits.filter(s => s[r.key] === a).length]).filter(([,n]) => n);
+      active.push(`${a} ${hits.length}회 (${by.map(([l,n]) => `${l} ${n}`).join(' · ')})`);
+    } else {
+      active.push(`${calActors.join('·')} 중 1명 이상 ${hits.length}회`);
+    }
+  }
   el.textContent = active.length ? '· ' + active.join(' · ') + ' 필터 중' : '· 전체 회차 표시 중';
 }
 
@@ -3021,9 +3098,7 @@ function renderCalendar() {
       const ds      = `${monthStr}-${String(day).padStart(2,'0')}`;
       const dow2    = new Date(calYear, calMonth, day).getDay();
       const daySch  = schByDate[ds] || [];
-      const filtered = daySch.filter(s =>
-        Object.entries(calFilter).every(([k,v]) => !v || cfList(v).includes(s[k]))
-      );
+      const filtered = daySch.filter(matchCalFilter);
       let cls = 'cal-day';
       if (ds === todayStr)      cls += ' today';
       if (dow2 === 0)           cls += ' sun';
@@ -4441,6 +4516,8 @@ function deleteStampHistoryItemFromPanel(boardId, origIdx) {
 function saveCalFilter() {
   DB.set('calFilter', calFilter);
   DB.set('calExpandedRoles', [...calExpandedRoles]);
+  DB.set('calActors', calActors);
+  DB.set('calMode', calMode);
 }
 function savePairFilter() {
   DB.set('pairSelectedActors', pairSelectedActors);
@@ -4452,8 +4529,13 @@ function restoreFilters() {
   if (savedCF && typeof savedCF === 'object') ROLES.forEach(role => { const v = cfList(savedCF[role.key]).filter(x => roleActorsAll(role).includes(x)); calFilter[role.key] = v.length ? v : null; });   // 명단에 없는 값은 버린다
   const savedCE = DB.get('calExpandedRoles', []);
   savedCE.filter(role => ROLES.some(r => r.key === role)).forEach(role => calExpandedRoles.add(role));
-  updateRoleTabIndicators();
-  if (calExpandedRoles.size > 0) renderAllActorChips();
+  // 배우 필터 — 명단에 없는 이름·잘못된 저장값은 버린다
+  const names = calActorNames();
+  const savedCA = DB.get('calActors', []);
+  calActors = Array.isArray(savedCA) ? [...new Set(savedCA.filter(a => names.includes(a)))] : [];
+  calMode = DB.get('calMode', 'actor') === 'role' ? 'role' : 'actor';
+  document.querySelectorAll('#cal-role-tabs .cal-role-tab').forEach(b => b.classList.toggle('expanded', calExpandedRoles.has(b.dataset.role)));
+  renderCalMode();
   updateCalFilterHint();
   // 페어 통계 필터
   const savedPA = DB.get('pairSelectedActors', null);

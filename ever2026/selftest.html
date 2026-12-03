@@ -577,6 +577,20 @@ t('D. 데이터', '캘린더 필터 레미 칩에 이준우·함태규 — 이�
   ok(t2.includes('이준우') && t2.includes('함태규'), '레미 칩에 특공 배우');
   ok(!t2.includes('특공'), '칩에 특공 글자 없음');
 });
+t('D. 데이터', '캘린더 배우 모드 — 이준우는 배역 상관없이 40회 (프란체스 38 · 레미 2)', () => {
+  eq(W.calActorNames().length, 9, '배우 줄 9명');
+  W.setCalMode('actor');
+  W.toggleCalActor('이준우');
+  const hits = W.getSchedule().filter(W.matchCalFilter);
+  eq(hits.length, 40, '이준우 회차');
+  ok(hits.some(s => s.remy === '이준우'), '레미 특공 회차 포함');
+  const hint = W.document.getElementById('cal-filter-hint').textContent;
+  ok(hint.includes('이준우 40회') && hint.includes('레미 2'), '안내 문구: ' + hint);
+  W.toggleCalActor(null);
+  W.setCalMode('role');
+  eq(W.getSchedule().filter(W.matchCalFilter).length, W.getSchedule().length, '배역 모드 필터 없음 = 전체');
+  W.setCalMode('actor');
+});
 t('D. 데이터', '이벤트 5건 (쿠폰팩·포토카드·스페셜 커튼콜·더블 적립 WEEK·LUCKY DRAW WEEK) · X 링크 보유', () => {
   const e = W.getEvents();
   eq(e.map(x => x.name), ['쿠폰팩 증정', '포토카드 증정', '스페셜 커튼콜', '더블 적립 WEEK', 'LUCKY DRAW WEEK']);
