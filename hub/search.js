@@ -725,7 +725,7 @@
       const imgs = (rw.images || rc.images || []).map(u => /^(https?:)?\//.test(u) ? u : base + u);
       if (!ms.length && !imgs.length) return '';
       window._rwImgs = imgs;
-      return `<div class="srch-cast srch-rw"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">재관람</span><div class="ml-evl">${
+      return `<div class="srch-cast srch-rw"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">재관람 혜택</span><div class="ml-evl">${
         ms.map(m => `<span><b>${m.count}회</b> ${escHtml(m.short || m.reward || '')}</span>`).join('')}${
         imgs.length ? `<button class="srch-rw-img" onclick="openPhotoViewer(window._rwImgs,0)">공식 안내</button>` : ''}</div></div></div>`;
     };
