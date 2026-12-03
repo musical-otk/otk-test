@@ -132,7 +132,8 @@
   .cal-mode-btn:first-child{border-radius:8px 0 0 8px;border-right:none;}
   .cal-mode-btn:last-child{border-radius:0 8px 8px 0;}
   .cal-mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
-  .cal-actor-line{display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:center;padding:6px 0 10px;}
+  .cal-actor-line{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 10px;}
+  .cal-actor-row{display:flex;align-items:center;gap:2px;justify-content:center;}
   .cal-actor-name{background:none;border:none;cursor:pointer;font-size:13px;color:var(--text2);padding:2px 2px;font-family:inherit;white-space:nowrap;transition:color 0.15s;}
   .cal-actor-name.active{color:var(--accent);font-weight:700;}
   .cal-actor-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0 4px;border-top:1px solid var(--border);}
@@ -2918,13 +2919,16 @@ function renderCalMode() {
     renderAllActorChips();
   }
 }
-// 배우 줄 — 9명 이름(프란체스·레미·조이 순). '전체'는 두지 않는다 — 고른 이름을 다시 누르면 풀린다
+// 배우 줄 — 원래 배역대로 세 줄(프란체스·레미·조이). 특공 크로스 배우는 원래 배역 줄에만 (사용자 12/3)
+// '전체'는 두지 않는다 — 고른 이름을 다시 누르면 풀린다
 function renderActorLine() {
   const el = document.getElementById('cal-actor-line');
   if (!el) return;
-  el.innerHTML = calActorNames().map(name =>
-    `<button class="cal-actor-name${calActors.includes(name) ? ' active' : ''}" onclick="toggleCalActor('${name}')">${name}</button>`
-  ).join('<span class="cal-role-sep">·</span>');
+  el.innerHTML = ROLES.map(r =>
+    `<div class="cal-actor-row">` + r.actors.map(name =>
+      `<button class="cal-actor-name${calActors.includes(name) ? ' active' : ''}" onclick="toggleCalActor('${name}')">${name}</button>`
+    ).join('<span class="cal-role-sep">·</span>') + `</div>`
+  ).join('');
 }
 function toggleCalActor(actor) {
   if (actor === null) calActors = [];

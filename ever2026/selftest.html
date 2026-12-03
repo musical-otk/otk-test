@@ -580,6 +580,8 @@ t('D. 데이터', '캘린더 필터 레미 칩에 이준우·함태규 — 이�
 t('D. 데이터', '캘린더 배우 모드 — 이준우는 배역 상관없이 40회 (프란체스 38 · 레미 2)', () => {
   eq(W.calActorNames().length, 9, '배우 줄 9명');
   W.setCalMode('actor');
+  const rows = [...W.document.querySelectorAll('#cal-actor-line .cal-actor-row')].map(r => [...r.querySelectorAll('.cal-actor-name')].map(b => b.textContent));
+  eq(rows, g('ROLES').map(r => r.actors), '배우 줄 세 줄 — 원래 배역대로');
   W.toggleCalActor('이준우');
   const hits = W.getSchedule().filter(W.matchCalFilter);
   eq(hits.length, 40, '이준우 회차');
