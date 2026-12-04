@@ -337,6 +337,49 @@
       "endDate": "2026-12-28",
       "color": "#B59A2E",
       "url": "https://x.com/tank_of_fire/status/2118569063270261139"
+    },
+    {
+      "name": "트리플 적립 위크",
+      "startDate": "2026-12-29",
+      "endDate": "2027-01-03",
+      "color": "#B59A2E",
+      "description": "유료 티켓 1매당 '<FINISHERCERTIFICATE>카드' 도장 3개 적립 · 이 기간에만 다른 카드에 1~2개씩 나눠 적립 가능, 기존 카드 마지막 칸이면 새 카드에 이어 적립",
+      "url": "https://x.com/tank_of_fire/status/2128700825673572818"
+    },
+    {
+      "name": "생명나눔 기부위크",
+      "startDate": "2027-01-05",
+      "endDate": "2027-01-10",
+      "color": "#B59A2E",
+      "description": "상세는 관련 공지글 참고",
+      "url": "https://x.com/tank_of_fire/status/2128700825673572818"
+    },
+    {
+      "name": "커튼콜 위크",
+      "startDate": "2027-01-05",
+      "endDate": "2027-01-10",
+      "color": "#B59A2E",
+      "description": "플래시 없는 사진·영상 촬영만 가능, 촬영을 위한 이동 불가",
+      "url": "https://x.com/tank_of_fire/status/2128700825673572818"
+    },
+    {
+      "name": "랜덤 페어 폴라 위크",
+      "startDate": "2027-01-12",
+      "endDate": "2027-01-17",
+      "color": "#B59A2E",
+      "description": "당일 회차 유료 관객 티켓 1매당 1회, 당일 캐스트 1인 이상 포함 페어 폴라로이드 랜덤 증정(MD부스 운영 시간 수령, 잔여 부족 시 교환권) · 1/17 18시 관객과의 대화 회차 제외",
+      "url": "https://x.com/tank_of_fire/status/2128700825673572818"
+    },
+    {
+      "name": "관객과의 대화",
+      "startDate": "2027-01-17",
+      "endDate": "2027-01-17",
+      "color": "#B59A2E",
+      "times": [
+        "18:00"
+      ],
+      "description": "공연 종료 후 장내 정리 뒤 약 30~40분, 사전 구글폼 질문 일부 채택(현장 추가 질문 없음) · 촬영·녹음 불가, 이후 별도 포토타임 · 해당 회차 관람자만",
+      "url": "https://x.com/tank_of_fire/status/2128700825673572818"
     }
   ]
 }
