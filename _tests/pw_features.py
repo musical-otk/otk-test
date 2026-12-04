@@ -1858,7 +1858,7 @@ async def mcalC_1201(b):
       window._eC=window._eC||eventsOf; const r1=fut[0], r2=fut[1], r3=fut.find(s=>s.date>r2.date);
       eventsOf=w=>w.id!==W.id?_eC(w):_eC(w).concat([{name:'시험 위크',startDate:r1.date,endDate:r2.date},{name:'시험 단독',startDate:r3.date,endDate:r3.date,times:[r3.time||'']}]);
       renderSearch(); return [W.id, r1.date, r2.date, r3.date]})()""")
-    ev = """(()=>{const card=document.querySelector('#srch-results .srch-card'), cast=card&&card.querySelector('.srch-cast'); if(!cast) return 'no cast';
+    ev = """(()=>{const card=document.querySelector('#srch-results .srch-card'), cast=card&&card.querySelector('.srch-cast:not(.srch-rw)'); if(!cast) return 'no cast';
       const rows=[...cast.querySelectorAll('.srch-cast-row')], last=rows[rows.length-1], lbl=last&&last.querySelector('.srch-cast-lbl'), role=rows[0].querySelector('.srch-cast-lbl');
       const sess=card.querySelector('.srch-sess'), evl=last&&last.querySelector('.ml-evl'), chip=rows[0].querySelector('.srch-chip');
       return [!!last&&last.classList.contains('srch-ev-row'), lbl?lbl.textContent.trim():null, !!lbl&&!!role&&Math.abs(lbl.getBoundingClientRect().left-role.getBoundingClientRect().left)<1,

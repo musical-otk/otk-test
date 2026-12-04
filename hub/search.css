@@ -226,8 +226,8 @@
     .srch-cast-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .srch-cast-lbl { font-size: var(--fs-c); color: var(--text3); min-width: 52px; }
     /* 작품 카드 이벤트 — 배역 표 마지막 행(12/1 시안 C). 이름표는 배역 이름과 같은 열, 오른쪽은 목록 머리 줄과 같은 회색 이벤트 줄 */
-    .srch-cast-row.srch-ev-row { align-items: baseline; flex-wrap: nowrap; }
-    .srch-ev-row .ml-evl { margin-top: 0; flex: 1; min-width: 0; }
+    .srch-cast-row.srch-ev-row, .srch-cast-row.srch-rw-row { align-items: baseline; flex-wrap: nowrap; }
+    .srch-ev-row .ml-evl, .srch-rw-row .ml-evl { margin-top: 0; flex: 1; min-width: 0; }
     .srch-chip { font-size: var(--fs-s); padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; }
     .srch-chip.on { background: var(--custom); border-color: var(--custom); color: #fff; }
     /* 배우 카드 머리 작품 켜고 끄기(12/3) — 칩 모양 + '내 일정'과 같은 점 표시(켬: 보라 점·진한 글자 / 끔: 빈 점·회색). 마지막 하나는 못 끈다 */
