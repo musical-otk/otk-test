@@ -18,6 +18,7 @@
       --custom-bg: rgba(167,139,250,0.16);
       --today-band: rgba(255,255,255,0.07);
       --custom-bd: rgba(167,139,250,0.36);
+      --on-custom: #111118;   /* 보라 채움 위 글자 — 다크는 연보라(#a78bfa)라 흰 글자가 2.7:1 이었다. 어두운 글자 7.4:1 (12/5) */
     }
     body.light {
       --bg1: #f8f8f6;
@@ -36,6 +37,7 @@
       --custom-bg: rgba(124,58,237,0.08);
       --today-band: rgba(0,0,0,0.055);
       --custom-bd: rgba(124,58,237,0.28);
+      --on-custom: #fff;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -163,7 +165,10 @@
     .hbtn-heart { color: #e0485a; font-size: 18px; }
     .hp-vis { font-size: var(--fs-c); padding: 3px 8px; border-radius: var(--r); border: 1px solid var(--border); background: none; color: var(--text3); cursor: pointer; flex-shrink: 0; white-space: nowrap; }
     .hp-vis { min-width: 40px; font-weight: 700; }
-    .hp-vis.on { background: var(--custom); border-color: var(--custom); color: #fff; }
+    .hp-vis.on { background: var(--custom); border-color: var(--custom); color: var(--on-custom); }
+    /* 관심함 '위쪽 줄에 보이기' — ON/OFF 알약 대신 설정 창과 같은 스위치(12/5). 누르는 영역 48×44 */
+    .hp-sw { flex-shrink: 0; position: relative; }
+    .hp-sw::after { content: ''; position: absolute; inset: -10px -4px; }
     .hp-link { display: block; margin: 16px auto 0; background: none; border: none; font-size: var(--fs-s); color: var(--text3); cursor: pointer; }
     .hp-row { display: flex; align-items: center; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
     .hp-name { font-size: var(--fs-b); font-weight: 700; flex-shrink: 0; }

@@ -52,12 +52,14 @@
   }
 
   let _toastTimer = null;
-  function toast(msg) {
+  // detail: 알림 아래 작은 글(복사한 내용 등) — 있으면 읽을 시간만큼 조금 더 오래 (12/5)
+  function toast(msg, detail) {
     const el = document.getElementById('toast');
     el.textContent = msg;
+    if (detail) { const d = document.createElement('div'); d.className = 'toast-detail'; d.textContent = detail; el.appendChild(d); }
     el.classList.add('show');
     clearTimeout(_toastTimer);
-    _toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    _toastTimer = setTimeout(() => el.classList.remove('show'), detail ? 4000 : 2200);
   }
 
   // ── 동기화 ──

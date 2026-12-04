@@ -35,7 +35,18 @@
     const [y, m] = _myCalYM.split('-').map(Number), t = new Date(y, m - 1 + d, 1);
     _myCalYM = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; renderSearch();
   }
-  function myCalPick(ds) { _myCalSel = _myCalSel === ds ? null : ds; renderSearch(); }
+  function myCalPick(ds) {
+    _myCalSel = _myCalSel === ds ? null : ds; renderSearch();
+    // 날짜를 고르면 그날 상자가 다 보이게 올린다(12/5) — 고정 머리 아래로. 상자가 이미 화면 안이면 움직이지 않고,
+    // 페이지가 짧아 더 못 올라가면 갈 수 있는 데까지만(브라우저가 알아서 멈춘다)
+    const day = _myCalSel && document.querySelector('.srch-sess .mg-day');
+    if (!day) return;
+    const hd = document.querySelector('.header'), top = (hd ? hd.offsetHeight : 0) + 8, r = day.getBoundingClientRect();
+    if (r.top >= top && r.bottom <= innerHeight) return;
+    const box = document.querySelector('.srch-sess');
+    box.style.scrollMarginTop = top + 'px';
+    box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
   // 이벤트 막대를 눌러도 그 자리 날짜를 고른 것과 같게(12/4 사용자: 숫자만 눌러야 나온다) — 여러 날 막대면 손가락 아래 칸
   function myCalBarPick(ev, el) {
     const w = el.parentNode, r = w.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * 7);
@@ -169,14 +180,14 @@
         const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
         const go = x.customId !== undefined ? `openCustomForm('${ds}',${cfIdArg(x.customId)})` : `openEvSess('${jsq(x.appId)}','${ds}','${jsq(x.time)}','${jsq(x.showId)}',-1)`;
         return `<div class="mg-row mine${myTicketCls(x.rs)}" onclick="${go}"><span class="mg-t">${escHtml(x.time)}</span>
-          <span class="mg-b"><span class="mg-n"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) + evTxt(w, s) : ''}</span>${x.rs ? sessMarkBox(x.rs, past) : ''}</div>`;
+          <span class="mg-b"><span class="mg-n"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? '<span class="mg-c">' + castNW(w, s) + '</span>' + evTxt(w, s) : ''}</span>${x.rs ? sessMarkBox(x.rs, past) : ''}</div>`;
       }).join('');
     }
     const workH = ss.map(({ w, s }) => {
       const nm = withName ? `<span class="mg-n"><i>${escHtml(w.icon || '')}</i>${escHtml(w.name || '')}</span>` : `<span class="mg-n ico"><i>${escHtml(w.icon || '')}</i></span>`;
       const rs = (att[ds] || []).filter(r => recHit(r, w.id, s));
       return `<div class="mg-row${myTicketCls(rs)}" data-w="${w.id}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)"><span class="mg-t">${s.time || ''}</span>
-        <span class="mg-b">${nm}${castNW(w, s)}${evTxt(w, s)}</span>${sessMarkBox(rs, past)}</div>`; }).join('');
+        <span class="mg-b">${nm}<span class="mg-c">${castNW(w, s)}</span>${evTxt(w, s)}</span>${sessMarkBox(rs, past)}</div>`; }).join('');
     return `<div class="mg-day"><div class="mg-hd">${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})${ss.length ? `<button class="mg-go" onclick="myCalJump('${ds}')">목록에서 보기 ›</button>` : ''}<button class="mg-x" onclick="myCalPick(null)" aria-label="고른 날 풀기">✕</button></div>
       ${workH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${mineH}${workH || mineH ? '' : '<div class="mg-none">없음</div>'}</div>`;
   }

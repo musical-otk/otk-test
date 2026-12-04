@@ -203,7 +203,7 @@
       return `<div class="hp-row" onclick="closeHearts();showSearch();pickSearch('work','${id}')">
         <span class="hp-name">${escHtml(w.icon || '')} ${escHtml(w.fullName || w.name)}</span>
         <span class="hp-sub">${[kind(w), dates.length && `~${dates[dates.length - 1].slice(5).replace('-', '/')}`, state.replace(/^ · /, '')].filter(Boolean).join(' · ')}</span>
-        <button class="hp-vis${on ? ' on' : ''}" title="위쪽 작품 버튼 줄에 보이기" onclick="event.stopPropagation();cycleVisibility('${id}');renderHearts()">${on ? 'ON' : 'OFF'}</button>
+        <button class="fx-swbtn hp-sw" role="switch" aria-checked="${on}" aria-label="위쪽 작품 버튼 줄에 보이기" title="위쪽 작품 버튼 줄에 보이기" onclick="event.stopPropagation();cycleVisibility('${id}');renderHearts()">${fxSw(on)}</button>
         <button class="srch-heart on" title="관심 빼기" onclick="event.stopPropagation();unheartFromBox('work','${id}')">♥</button>
       </div>`;
     };

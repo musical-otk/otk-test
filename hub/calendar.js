@@ -284,15 +284,15 @@
         const extra = [(note.photoIds || []).length ? '📷' : '', note.memo || recs.some(r => r.memo) ? '📝' : ''].filter(Boolean).join(' ');
         const evs = eventsOn(app.id, ds, s.time).map(e => {
           const c = e.color || app.color;
-          return `<span class="wk-ev" style="${appStyle(c)}" ${e.description ? `title="${e.description.replace(/"/g, '&quot;')}"` : ''}>${e.name}</span>`;
+          return `<span class="wk-ev" style="--c:${c}" ${e.description ? `title="${e.description.replace(/"/g, '&quot;')}"` : ''}>${e.name}</span>`;
         }).join('');
         return `<div class="wk-sess${mine ? ' mine' : ' plain'}${trans ? ' transferred' : ''}${tent ? ' tentative' : ''}"
              ${mine ? `style="${mineStyle(app.color)}"` : ''} onclick="openDay('${ds}')">
-          <div class="wk-bar" style="background:${app.color}"></div>
+          <div class="wk-bar" style="--c:${app.color}"></div>
           <div class="wk-time">${s.time || '—'}</div>
           <div class="wk-body">
             <div class="wk-line1">
-              <span class="wk-app" style="color:${app.color}">${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(sessName(app, s))}</span>
+              <span class="wk-app" style="--c:${app.color}">${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(sessName(app, s))}</span>
               ${mark}${seat ? `<span class="wk-seat">${seat}</span>` : ''}
               ${extra ? `<span class="wk-note">${extra}</span>` : ''}
             </div>

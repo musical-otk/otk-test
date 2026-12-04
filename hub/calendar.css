@@ -36,10 +36,23 @@
     .wk-dot { font-size: var(--fs-c); color: var(--text3); margin: 0 -3px; }
     .wk-seat { font-size: var(--fs-c); color: var(--text2); }
     .wk-note { font-size: var(--fs-c); color: var(--text3); }
-    .wk-cast { font-size: var(--fs-s); color: var(--text2); margin-top: 3px; line-height: 1.5; }
+    .wk-cast { font-size: var(--fs-s); color: var(--text2); margin-top: 3px; line-height: 1.5; word-break: keep-all; }
     .wk-cast b { color: var(--text1); }
     .wk-evs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
     .wk-ev { font-size: var(--fs-c); font-weight: 700; padding: 2px 7px; border-radius: var(--r-s); line-height: 1.4; }
+    /* 주간 작품색 — 작품색은 --c 로 받고, 다크에선 어두운 작품색(FATED·스위니토드·V에버애프터)을 밝혀 이름·이벤트 칩이 읽히게 (12/5).
+       color-mix 식을 먼저 두고 상대 색 oklch(from …) 을 아는 브라우저는 @supports 로 덮는다(달력 칩과 같은 방식) */
+    .wk-app { color: var(--c); }
+    .wk-bar { background: var(--c); }
+    .wk-ev { --cc: var(--c); background: color-mix(in srgb, var(--cc) 16%, transparent); color: var(--cc); border: 1px solid color-mix(in srgb, var(--cc) 36%, transparent); }
+    body:not(.light) .wk-app { color: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    body:not(.light) .wk-bar { background: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    body:not(.light) .wk-ev { --cc: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    @supports (color: oklch(from red l c h)) {
+      body:not(.light) .wk-app { color: oklch(from var(--c) max(l, .66) c h); }
+      body:not(.light) .wk-bar { background: oklch(from var(--c) max(l, .66) c h); }
+      body:not(.light) .wk-ev { --cc: oklch(from var(--c) max(l, .66) c h); }
+    }
     /* 오늘 — 칸 전체를 띄워 한눈에 찾게 한다 */
     /* 오늘 — 카드 대신 가로 회색 띠. 내 예매 카드(작품 색)가 그 위에서 잘 보이게 */
     .wk-day.today { background: var(--today-band); box-shadow: 0 0 0 100vmax var(--today-band); clip-path: inset(0 -100vmax); }
@@ -151,7 +164,7 @@
       position: fixed; right: max(16px, calc(50% - 240px + 16px));
       bottom: calc(20px + env(safe-area-inset-bottom));
       width: 44px; height: 44px; border-radius: 50%;
-      background: var(--custom); color: #fff;
+      background: var(--custom); color: var(--on-custom);
       border: none; font-size: 22px; cursor: pointer; line-height: 1;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 3px 14px rgba(0,0,0,0.35);
@@ -174,7 +187,7 @@
     .seg-filter svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; }
     .cal-cell.has-schedule { background: transparent; }
     .cal-cell.today .date-wrap { background: var(--custom); }
-    .cal-cell.today .date-num { color: #fff; }
+    .cal-cell.today .date-num { color: var(--on-custom); }
     /* 달력 모양 (11/29) — 설정 '달력 모양'. 기본 '색 글씨': 회색 칩에 시각만 작품색, 이름은 회색.
        '색 바탕'(.chip-fill 아래): 작품색 옅은 바탕 + 같은 색 글씨. 칩 color(=currentColor)는 시각 색이라 여러 장 점·사진 점·미정 점선도 작품색.
        상대 색 oklch(from …) 은 var() 를 품어 모르는 브라우저에서도 선언이 버려지지 않고 '없음'이 된다 — 그래서 color-mix 식을 먼저 두고 @supports 로 덮는다 */
@@ -195,8 +208,9 @@
     .loading { text-align: center; padding: 48px 16px; color: var(--text3); font-size: var(--fs-b); }
 
     .toast {
-      position: fixed; left: 50%; transform: translateX(-50%) translateY(12px);
-      bottom: calc(24px + env(safe-area-inset-bottom));
+      /* 위에서 내려온다(12/5) — 아래 버튼 줄(저장·회차 자세히 버튼)을 가리지 않게. 머리 아이콘 위에 떠도 pointer-events:none 이라 누르는 데 지장 없음 */
+      position: fixed; left: 50%; transform: translateX(-50%) translateY(-12px);
+      top: calc(10px + env(safe-area-inset-top)); bottom: auto;
       background: var(--text1); color: var(--bg1); border: none;
       padding: 10px 16px; border-radius: var(--r); font-size: var(--fs-b); font-weight: 600; line-height: 1.45;
       width: max-content; max-width: min(88vw, 420px); text-align: center; word-break: keep-all; overflow-wrap: anywhere;
@@ -205,6 +219,9 @@
       opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-detail { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--bg1) 30%, transparent);
+      font-size: var(--fs-c); font-weight: 400; line-height: 1.45; text-align: left; white-space: pre-line;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 
     /* 이모지 🔄 는 색이 제멋대로라 옆의 ☀️ ⚙️ 와 따로 놀았다. currentColor 를 따르는 선 아이콘. */
     .hbtn-icon { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }

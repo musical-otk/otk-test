@@ -190,7 +190,7 @@
     return lines.filter(Boolean).join('\n');
   }
   function copyTransferText(text, msg) {
-    const done = () => toast(msg || '📋 정보가 복사됐어요');
+    const done = () => toast(msg || '📋 정보가 복사됐어요', msg ? '' : text);   // 정보 복사는 복사한 글을 알림에 보여 준다(12/5) — 예시 복사 같은 긴 글은 빼고
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done, () => toast('복사하지 못했어요'));
       return;

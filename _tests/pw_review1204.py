@@ -499,11 +499,155 @@ async def day1204(b):
     await pg.context.close()
 
 
+# ── 12/5 시안 B~H 반영 (알림 위·복사 글, 관심함 스위치, 회차 자세히 버튼 줄 고정, 이름 안 끊기·다크 주간 작품색,
+#    다크 보라 채움 위 글자, 그날 상자, 누르는 영역·날짜 상세 머리 고정) ──
+CONTRAST = """([fg, bg]) => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d', {willReadFrequently: true});
+  const px = col => { x.clearRect(0, 0, 1, 1); x.fillStyle = '#000'; x.fillStyle = col; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+  const L = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  const a = L(px(fg)), b = L(px(bg)); return Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 100) / 100; }"""
+
+
+async def fix1205(b):
+    pg, errs = await page(b)
+    st = await es(pg, """async()=>{await addPresetById('app_ikkisup',true);
+      for (const id of ['app_fated','show_sweeney2026','app_ever2026']) { try { await heartWork(id) } catch(e) {} }
+      renderFrames();
+      const a=getApps().find(x=>x.id==='app_ikkisup');const rows=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr);
+      const w=evWorkOf('app_ikkisup'); const R=rows.find(r=>eventsOf(w).some(e=>e.name&&evAt(e,r.date,r.time)))||rows[0]; window._R=R;
+      localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:true,status:'',seatFloor:'1층',seatZone:'B',seatNumber:5}]));
+      renderCalendar(); return R.date}""")
+    if not isinstance(st, str):
+        check('[12/5] 준비: 이끼숲 기록', False, st); await pg.context.close(); return
+    await pg.wait_for_timeout(1500)
+    # B 알림: 위쪽, 누르는 것 안 막음, 정보 복사는 복사한 글을 보여 줌
+    await es(pg, "navigator.clipboard && (navigator.clipboard.writeText = t => (window.__clip = t, Promise.resolve()))")
+    await es(pg, "copyEvTransfer('app_ikkisup', _R.date, _R.time || '', '', 'e1')"); await pg.wait_for_timeout(400)
+    tb = await es(pg, """(()=>{const t=document.getElementById('toast'), r=t.getBoundingClientRect(), d=t.querySelector('.toast-detail'), cs=getComputedStyle(t);
+      return {top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, pe: cs.pointerEvents, show: t.classList.contains('show'),
+        detail: d ? d.textContent : null, clip: window.__clip || null}})()""")
+    check('[12/5 B] 알림이 화면 위쪽(top<40)에 뜨고 pointer-events:none', isinstance(tb, dict) and tb['show'] and tb['top'] < 40 and tb['bottom'] < tb['h'] / 2 and tb['pe'] == 'none', tb)
+    check("[12/5 B] '정보 복사' 알림에 복사한 글이 그대로 보임", isinstance(tb, dict) and tb['detail'] and tb['detail'] == tb['clip'] and '1층' in tb['detail'], tb)
+    await es(pg, "toast('보통 알림')")
+    tp = await es(pg, "[document.getElementById('toast').textContent, !!document.querySelector('#toast .toast-detail')]")
+    check('[12/5 B] 보통 알림엔 아래 글 없음(앞 알림 글이 남지 않음)', tp == ['보통 알림', False], tp)
+    # C 관심함: ON/OFF 알약 대신 스위치
+    await es(pg, "closeOverlays(); openHearts()"); await pg.wait_for_timeout(800)
+    sw = await es(pg, """(()=>{const s=document.querySelector('.hp-row .hp-sw[role=switch]'); if(!s) return [document.querySelectorAll('.hp-vis').length];
+      const a=s.getAttribute('aria-checked'), r=s.getBoundingClientRect(), af=getComputedStyle(s,'::after'), hh=Math.round(r.height - parseFloat(af.top) - parseFloat(af.bottom));
+      s.click(); const s2=document.querySelector('.hp-row .hp-sw[role=switch]'); const b=s2.getAttribute('aria-checked'); s2.click();
+      return [document.querySelectorAll('.hp-vis').length, !!s.querySelector('.fx-sw'), a, b, hh]})()""")
+    check('[12/5 C] 관심함 보이기 켬/끔 = 스위치(role=switch, .fx-sw), ON/OFF 알약 없음, 눌러서 바뀜, 누르는 높이 ≥40',
+          isinstance(sw, list) and len(sw) == 5 and sw[0] == 0 and sw[1] and sw[2] != sw[3] and sw[4] >= 40, sw)
+    await es(pg, "closeHearts()")
+    # D 회차 자세히: 버튼 줄이 창 바닥에 붙음(스크롤해도 보임)
+    await es(pg, "closeOverlays(); openEvSess('app_ikkisup', _R.date, _R.time || '', '', 0)"); await pg.wait_for_timeout(600)
+    ft = await es(pg, """(()=>{const sh=document.querySelector('#ov-ev .sheet'), f=sh.querySelector('.ev-foot'); if(!f) return 'no foot';
+      const cs=getComputedStyle(f); sh.scrollTo(0,0); const r0=f.getBoundingClientRect(), s0=sh.getBoundingClientRect();
+      return {pos: cs.position, bottom: cs.bottom, btns: f.querySelectorAll('button').length, scrollable: sh.scrollHeight > sh.clientHeight + 4,
+        gap: Math.round(s0.bottom - r0.bottom), inView: r0.bottom <= innerHeight + 1}})()""")
+    check('[12/5 D] 회차 자세히 버튼 줄 position:sticky·bottom:0, 맨 위에서도 창 바닥에 보임',
+          isinstance(ft, dict) and ft['pos'] == 'sticky' and ft['bottom'] == '0px' and ft['btns'] >= 1 and abs(ft['gap']) <= 1 and ft['inView'], ft)
+    await es(pg, "closeEvSheet()")
+    # E 이름 중간에서 안 끊기: keep-all
+    await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(700)
+    wb = await es(pg, """(()=>{const g=sel=>{const e=document.querySelector(sel); return e?getComputedStyle(e).wordBreak:'none'};
+      const t=document.createElement('div'); t.innerHTML='<span class="ev-sess-cast">a</span><div class="ev-cast">a</div>'; document.body.appendChild(t);
+      const r=[g('#ov-detail .session-cast'), g('.ev-sess-cast'), g('.ev-cast')]; t.remove(); return r})()""")
+    await es(pg, "closeOverlays(); setCalView('week')"); await pg.wait_for_timeout(600)
+    wk = await es(pg, "(()=>{const e=document.querySelector('.wk-cast'); return e?getComputedStyle(e).wordBreak:'none'})()")
+    check("[12/5 E] 캐스팅 이름 word-break:keep-all — 날짜 상세·주간·회차 자세히·이벤트 회차 줄",
+          isinstance(wb, list) and wb + [wk] == ['keep-all'] * 4, [wb, wk])
+    # E 다크 주간: 작품 이름·이벤트 칩 글자가 바탕과 4.5 이상 (어두운 작품색 FATED 등)
+    await es(pg, "setTheme('dark'); setCalView('week')"); await pg.wait_for_timeout(500)
+    cols = await es(pg, """(()=>{const bg=getComputedStyle(document.body).backgroundColor;
+      return [...document.querySelectorAll('.wk-sess .wk-app, .wk-ev')].filter(e=>e.offsetParent && e.closest('.wk-sess') && !e.closest('.wk-sess.custom')).slice(0,40)
+        .map(e=>[e.textContent.trim().slice(0,12), getComputedStyle(e).color, bg])})()""")
+    bad = []
+    for name, fg, bg in (cols if isinstance(cols, list) else []):
+        c = await es(pg, CONTRAST, [fg, bg])
+        if not isinstance(c, (int, float)) or c < 4.5: bad.append([name, fg, c])
+    check('[12/5 E] 다크 주간 작품 이름·이벤트 칩 글자 대비 ≥4.5 (어두운 작품색 밝힘)', isinstance(cols, list) and len(cols) > 0 and not bad, [len(cols) if isinstance(cols, list) else cols, bad[:5]])
+    # F 보라 채움 위 글자: 라이트·다크 모두 4.5 이상
+    await es(pg, "setCalView('month')"); await pg.wait_for_timeout(300)
+    for th in ['dark', 'light']:
+        await es(pg, f"setTheme('{th}')"); await pg.wait_for_timeout(300)
+        pairs = await es(pg, """(()=>{const t=document.createElement('div'); t.id='__oc';
+          t.innerHTML='<button class="fab" style="position:static">+</button><button class="btn-primary">저장</button><div class="rs-btns"><button class="pri">저장</button></div>'+
+            '<button class="srch-btn on">a</button><button class="srch-chip on">a</button><button class="ev-btn mine">수정</button><div class="mc-day today"><span class="mc-n">5</span></div>';
+          document.body.appendChild(t);
+          const out=[...t.querySelectorAll('button, .mc-n')].map(e=>{const cs=getComputedStyle(e); return [e.className, cs.color, cs.backgroundColor]});
+          t.remove();
+          const d=document.querySelector('.cal-cell.today .date-num'), w=document.querySelector('.cal-cell.today .date-wrap');
+          if (d && w) out.push(['today', getComputedStyle(d).color, getComputedStyle(w).backgroundColor]);
+          return out})()""")
+        low = []
+        for name, fg, bg in (pairs if isinstance(pairs, list) else []):
+            c = await es(pg, CONTRAST, [fg, bg])
+            if not isinstance(c, (int, float)) or c < 4.5: low.append([name, fg, bg, c])
+        check(f'[12/5 F] {th}: 보라 채움 위 글자(오늘·＋·저장·켠 버튼) 대비 ≥4.5', isinstance(pairs, list) and len(pairs) >= 8 and not low, [len(pairs) if isinstance(pairs, list) else pairs, low])
+    # H 날짜 상세 머리(날짜·✕) 고정
+    await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(700)
+    hd = await es(pg, """(()=>{const sh=document.getElementById('sheet-detail'), h=sh.querySelector('.sheet-date-row'); sh.scrollTo(0, 99999);
+      return {pos: getComputedStyle(h).position, scrolled: sh.scrollTop, dy: Math.round(h.getBoundingClientRect().top - sh.getBoundingClientRect().top),
+        bg: getComputedStyle(h).backgroundColor !== 'rgba(0, 0, 0, 0)'}})()""")
+    check('[12/5 H] 날짜 상세 머리 sticky — 내려도 창 맨 위에 남고 바탕이 있음',
+          isinstance(hd, dict) and hd['pos'] == 'sticky' and abs(hd['dy']) <= 1 and hd['bg'], hd)
+    # H 누르는 영역: 이벤트 꼬리표·카드 링크·관심함 ♥ — 겉모습 그대로(투명) 높이 ≥32
+    hit = """(sel)=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent).slice(0,6).map(e=>{const r=e.getBoundingClientRect(), a=getComputedStyle(e,'::after');
+      return [e.className.split(' ')[0], Math.round(r.width - parseFloat(a.left||0) - parseFloat(a.right||0)), Math.round(r.height - parseFloat(a.top||0) - parseFloat(a.bottom||0)),
+        a.content !== 'none' && a.content !== 'normal', a.backgroundColor]})"""
+    hs = await es(pg, hit, '#ov-detail .session-evs .ev-tap')
+    await es(pg, "closeOverlays(); showSearch()"); await pg.wait_for_timeout(500)
+    await es(pg, "pickSearch('work','app_ikkisup')"); await pg.wait_for_timeout(800)
+    hs2 = await es(pg, hit, '.srch-link, .srch-open, .srch-tag.go')
+    await es(pg, "closeSearch(); openHearts()"); await pg.wait_for_timeout(700)
+    hs3 = await es(pg, hit, '.hp-row .srch-heart')
+    allh = [x for l in (hs, hs2, hs3) if isinstance(l, list) for x in l]
+    small = [x for x in allh if not (x[3] and x[2] >= 32 and x[4] in ('rgba(0, 0, 0, 0)', 'transparent'))]
+    check('[12/5 H] 누르는 영역 ≥32 높이(투명 ::after) — 날짜 상세 이벤트·카드 링크·관심함 ♥',
+          isinstance(hs, list) and hs and isinstance(hs2, list) and hs2 and isinstance(hs3, list) and hs3 and not small, [allh[:2], small[:4]])
+    check('[12/5] 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+    # F 360 폭: 작은 달력 머리 '2026년 12월' 한 줄 / G 그날 상자 — 날짜를 누르면 상자 전체가 보이게
+    for W, H in [(360, 640), (390, 700)]:
+        pg, errs = await page(b)
+        await pg.set_viewport_size({'width': W, 'height': H})
+        await es(pg, "async()=>{await addPresetById('app_ikkisup',true); renderFrames()}"); await pg.wait_for_timeout(800)
+        await es(pg, "setTheme('dark'); showSearch()"); await pg.wait_for_timeout(500)
+        await es(pg, "pickSearch('work','app_ikkisup')"); await pg.wait_for_timeout(800)
+        await es(pg, "setMyCal('cal')"); await pg.wait_for_timeout(500)
+        one = await es(pg, """(()=>{const s=document.querySelector('.mc-nav span'); return s ? [s.textContent.trim(), s.getClientRects().length, document.documentElement.scrollWidth] : null})()""")
+        check(f'[12/5 F] {W}폭: 작은 달력 머리 월 제목 한 줄, 가로 스크롤 없음', isinstance(one, list) and one[1] == 1 and one[2] <= W, one)
+        await es(pg, "_myCalSel = null; renderSearch(); scrollTo(0,0)"); await pg.wait_for_timeout(300)
+        # 회차 있는 날 중 화면 아래쪽 칸을 사람처럼 눌러 본다
+        await es(pg, "document.querySelector('.mc-hd').scrollIntoView({block:'end'})"); await pg.wait_for_timeout(300)
+        ds = await es(pg, "(()=>{const d=[...document.querySelectorAll('.mc-day.on[data-ds]')]; const e=d[d.length-1]; return e?e.dataset.ds:null})()")
+        if ds:
+            await pg.click(f".mc-day[data-ds='{ds}']"); await pg.wait_for_timeout(1000)
+        gv = await es(pg, """(()=>{const d=document.querySelector('.srch-sess .mg-day'); if(!d) return null; const r=d.getBoundingClientRect(), hd=document.querySelector('.header');
+          const maxY=document.documentElement.scrollHeight-innerHeight;
+          return {top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, hdH: hd ? hd.offsetHeight : 0, atMax: scrollY >= maxY - 1}})()""")
+        check(f'[12/5 G] {W}×{H}: 작은 달력 날짜를 누르면 그날 상자가 화면 안(머리 아래)에 다 보임',
+              isinstance(gv, dict) and gv['bottom'] <= gv['h'] + 1 and (gv['top'] >= gv['hdH'] - 1 or gv['atMax']), [ds, gv])
+        # G 그날 상자 줄: 캐스팅 둘째 줄이 첫 줄 이름 시작에 맞고, 이벤트는 다음 줄 회색
+        await es(pg, "(()=>{for (const e of [...document.querySelectorAll('.mc-day.on[data-ds]')].reverse()) { _myCalSel=null; myCalPick(e.dataset.ds); if (document.querySelector('.srch-sess .mg-ev')) return e.dataset.ds } })()")
+        ev = await es(pg, """(()=>{const rows=[...document.querySelectorAll('.srch-sess .mg-day .mg-row')]; const r=rows.find(x=>x.querySelector('.mg-ev'))||rows[0]; if(!r) return null;
+          const c=r.querySelector('.mg-c'), e=r.querySelector('.mg-ev'), b=r.querySelector('.mg-b');
+          const text3=getComputedStyle(document.body).getPropertyValue('--text3').trim();
+          const probe=document.createElement('i'); probe.style.color=text3; document.body.appendChild(probe); const t3=getComputedStyle(probe).color; probe.remove();
+          return {grid: getComputedStyle(b).display, cLeft: c && Math.round(c.getBoundingClientRect().left), eLeft: e && Math.round(e.getBoundingClientRect().left),
+            eBelow: !!(c && e && e.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 2), eColor: e && getComputedStyle(e).color, t3}})()""")
+        check(f'[12/5 G] {W}: 그날 상자 — 캐스팅 칸(.mg-c) 한 칸 격자, 이벤트는 캐스팅 아래 같은 시작선·회색(--text3)',
+              isinstance(ev, dict) and ev['grid'] == 'grid' and ev['eLeft'] is not None and abs(ev['cLeft'] - ev['eLeft']) <= 1 and ev['eBelow'] and ev['eColor'] == ev['t3'], ev)
+        check(f'[12/5] {W} 검사 중 페이지 오류 없음', not errs, errs[:3])
+        await pg.context.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         only = os.environ.get('RV_ONLY')   # 예: RV_ONLY=fixes — 몇 개만 다시 돌릴 때
-        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204):
+        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205):
             if only and f.__name__ not in only.split(','): continue
             try: await f(b)
             except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])

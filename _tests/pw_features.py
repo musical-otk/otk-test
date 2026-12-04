@@ -121,10 +121,10 @@ async def main():
         # ── 관심함 ON/OFF ──
         await ev("heartWork('show_turing2026')"); await pg.wait_for_timeout(2000)
         await ev("openHearts()"); await pg.wait_for_timeout(400)
-        btn = '.hp-vis >> nth=0'
-        t0 = await pg.inner_text(btn); await pg.click(btn); await pg.wait_for_timeout(200)
-        t1 = await pg.inner_text(btn); await pg.click(btn); await pg.wait_for_timeout(200); t2 = await pg.inner_text(btn)
-        check('관심함 ON/OFF 토글', (t0, t1, t2) == ('ON', 'OFF', 'ON'), f'{t0} {t1} {t2}')
+        btn = '.hp-sw >> nth=0'   # 12/5 ON/OFF 알약 → 스위치(aria-checked)
+        t0 = await pg.get_attribute(btn, 'aria-checked'); await pg.click(btn); await pg.wait_for_timeout(200)
+        t1 = await pg.get_attribute(btn, 'aria-checked'); await pg.click(btn); await pg.wait_for_timeout(200); t2 = await pg.get_attribute(btn, 'aria-checked')
+        check('관심함 ON/OFF 토글', (t0, t1, t2) == ('true', 'false', 'true'), f'{t0} {t1} {t2}')
         check('같은 값이면 자동으로 되돌림(저장 없음)', await ev("Object.keys(getVisibility()).length") == 0)
         check('막공 3일 뒤 자동 OFF (3일째까지는 보임)', await ev("""(()=>{const o=schedules['show_turing2026'];const ago=n=>{const d=new Date(todayStr+'T00:00:00');d.setDate(d.getDate()-n);return ymd(d)};
           const at=n=>{schedules['show_turing2026']=[{date:ago(n),time:'20:00'}];return autoHidden('show_turing2026')};
@@ -1605,10 +1605,10 @@ async def mcalB2D1_1130(b):
       eventsOf=w=>w.id!==W.id?_eB(w):_eB(w).concat([{name:'시험 위크',startDate:r1.s.date,endDate:r2.s.date},{name:'시험 단독 무대인사',startDate:r3.s.date,endDate:r3.s.date,times:[r3.s.time||'']}]);
       window._B={W:W.id,D2,t1:dup[0].s.time||'',t2:dup[1].s.time||'',r1:r1.s.date,r2:r2.s.date,r3:r3.s.date,t3:r3.s.time||'',tn:tn.s.date,tnW:tn.w.id,X};
       _myCalYM=D2.slice(0,7); renderSearch(); return window._B})()""")
-    # 2. 날짜 숫자에 작품색 없음 — 보통 굵기, 일 #c06060·토 --sat·나머지 --text1(11/30 시안 E1, 예전 --text2 — 회차 없는 날은 투명도로 흐림) (오늘은 흰 글자), 라이트·다크
+    # 2. 날짜 숫자에 작품색 없음 — 보통 굵기, 일 #c06060·토 --sat·나머지 --text1(11/30 시안 E1, 예전 --text2 — 회차 없는 날은 투명도로 흐림) (오늘은 --on-custom: 라이트 흰·다크 진한 글자, 12/5), 라이트·다크
     num = await es("""(()=>{const out=[]; for(const light of [true,false]){ document.body.classList.toggle('light',light);
       const probe=document.createElement('span'); document.body.appendChild(probe); const col=c=>{probe.style.color='';probe.style.color=c;return getComputedStyle(probe).color};
-      const want={sun:col('var(--sun)'), sat:col('var(--sat)'), d:col('var(--text1)'), today:col('#fff')}; const dimW={sun:col('color-mix(in srgb, var(--sun) 50%, var(--text-dim))'), sat:col('color-mix(in srgb, var(--sat) 50%, var(--text-dim))'), d:col('var(--text-dim)')}; const bad=[]; const cells=[...document.querySelectorAll('.mycal .mc-day')];
+      const want={sun:col('var(--sun)'), sat:col('var(--sat)'), d:col('var(--text1)'), today:col('var(--on-custom)')}; const dimW={sun:col('color-mix(in srgb, var(--sun) 50%, var(--text-dim))'), sat:col('color-mix(in srgb, var(--sat) 50%, var(--text-dim))'), d:col('var(--text-dim)')}; const bad=[]; const cells=[...document.querySelectorAll('.mycal .mc-day')];
       if(!cells.length) bad.push('no cells');
       cells.forEach(c=>{const n=c.querySelector('.mc-n'); if(!n){bad.push('no .mc-n');return;} const cs=getComputedStyle(n);
         const k=c.classList.contains('today')?'today':c.classList.contains('sun')?'sun':c.classList.contains('sat')?'sat':'d';

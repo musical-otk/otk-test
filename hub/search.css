@@ -20,8 +20,10 @@
     .mycal { margin: 4px 0 6px; }
     .mc-hd { display: flex; align-items: center; height: 36px; margin-top: 6px; font-size: var(--fs-s); font-weight: 700; }
     .mc-nav { display: flex; align-items: center; }
+    .mc-nav span { white-space: nowrap; }   /* 360 폭에서 '2026년 12월'이 두 줄로 갈라지던 것 (12/5) */
     .mc-nav button { background: none; border: none; color: var(--text2); font-size: 14px; width: 40px; height: 36px; cursor: pointer; }
     .mc-nav button:first-child { margin-left: -8px; }
+    @media (max-width: 370px) { .mc-nav button { width: 36px; } }   /* 한 줄로 두면 360 폭에서 오른쪽 '내 일정·알약'이 1px 넘쳐서 화살표 칸만 조금 좁힘 */
     .mc-hd .mc-seg { flex: none; }
     /* 12/1: '내 일정' 켜고 끄기(점 + 글자, 알약과 다른 모양 — 끄면 빈 점·회색, 켜면 보라 점·진한 글자) + 알약 [목록 | 달력] */
     .mc-ctl { margin-left: auto; display: flex; align-items: center; gap: 14px; flex: none; }
@@ -51,7 +53,7 @@
     .mc-n { min-width: 16px; height: 20px; padding: 0 2px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
       font-size: 13px; font-weight: 400; line-height: 1; color: var(--text1); font-variant-numeric: tabular-nums; }
     .mc-day.sun .mc-n { color: var(--sun); } .mc-day.sat .mc-n { color: var(--sat); }
-    .mc-day.today .mc-n { background: var(--custom); color: #fff; min-width: 20px; }
+    .mc-day.today .mc-n { background: var(--custom); color: var(--on-custom); min-width: 20px; }
     .mc-r { display: inline-flex; align-items: center; }
     /* 이벤트 기간 막대(12/1) — 주마다 숫자 줄 바로 밑, 회색 + 작품 이모지. 다음 주로 이어지면 이어지는 모서리는 편다 */
     .mc-evw { grid-column: 1 / -1; position: relative; margin: -7px 0 3px; pointer-events: none; }   /* 숫자 칸 아래 5px 을 덮어도 날짜 누르기는 칸으로 */
@@ -92,6 +94,10 @@
     .mg-row.sh-book + .mg-row.sh-book { margin-top: 4px; }
     .cn { white-space: nowrap; }   /* 캐스팅 이름 중간에서 안 꺾이게 (castNW) */
     .mg-ev { font-size: var(--fs-c); color: var(--custom); margin-left: 6px; white-space: nowrap; }
+    /* 그날 상자 줄: [아이콘|캐스팅] 두 칸 — 캐스팅 둘째 줄이 첫 줄 이름 시작에 맞고, 이벤트는 다음 줄 회색 (12/5) */
+    .mg-b { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+    .mg-b > .mg-c, .mg-b > .mg-ev { grid-column: 2; }
+    .mg-b > .mg-ev { margin-left: 0; color: var(--text3); white-space: normal; }
     .mg-none { font-size: var(--fs-c); color: var(--text3); padding: 2px 0 4px; }
     .srch-row.flash { background: var(--custom-bg); transition: background .3s; }
     /* 내 표 — 점 + 글자(예매 ● / 미정·양도 예정 ○ / 양도 회색 ○). 찾기 카드 목록·그날 상자에선 .ml-mk 로 묶어 시각 아래 세로로 */
@@ -192,7 +198,7 @@
     .srch-tag { font-size: var(--fs-c); color: var(--text3); border: 1px solid var(--border); border-radius: var(--r-s); padding: 1px 6px; white-space: nowrap; }
     .srch-acts { display: flex; gap: 6px; margin-top: 6px; }
     .srch-btn { font-size: var(--fs-s); font-weight: 700; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg2); color: var(--text1); cursor: pointer; }
-    .srch-btn.on { background: var(--custom); border-color: var(--custom); color: #fff; }
+    .srch-btn.on { background: var(--custom); border-color: var(--custom); color: var(--on-custom); }
     .srch-btn.sub { font-weight: 500; color: var(--text3); }
     .srch-row { display: flex; align-items: baseline; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--border); font-size: var(--fs-b); cursor: pointer; flex-wrap: wrap; }
     .srch-time { font-weight: 700; min-width: 42px; }
@@ -221,7 +227,8 @@
     .ml-b > .ml-mk { grid-column: 2; grid-row: 2; }
     .srch-icon { font-size: 13px; }
     .srch-links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
-    .srch-link { font-size: var(--fs-s); font-weight: 700; color: var(--text2); text-decoration: none; }
+    .srch-link { font-size: var(--fs-s); font-weight: 700; color: var(--text2); text-decoration: none; position: relative; }
+    .srch-link::after { content: ''; position: absolute; inset: -12px -7px; }   /* 누르는 영역 넓히기 — 링크 사이 14px 절반 (12/5) */
     .srch-cast { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
     .srch-cast-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .srch-cast-lbl { font-size: var(--fs-c); color: var(--text3); min-width: 52px; }
@@ -229,7 +236,7 @@
     .srch-cast-row.srch-ev-row, .srch-cast-row.srch-rw-row { align-items: baseline; flex-wrap: nowrap; }
     .srch-ev-row .ml-evl, .srch-rw-row .ml-evl { margin-top: 0; flex: 1; min-width: 0; }
     .srch-chip { font-size: var(--fs-s); padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; }
-    .srch-chip.on { background: var(--custom); border-color: var(--custom); color: #fff; }
+    .srch-chip.on { background: var(--custom); border-color: var(--custom); color: var(--on-custom); }
     /* 배우 카드 머리 작품 켜고 끄기(12/3) — 칩 모양 + '내 일정'과 같은 점 표시(켬: 보라 점·진한 글자 / 끔: 빈 점·회색). 마지막 하나는 못 끈다 */
     .srch-chip.srch-wk { display: inline-flex; align-items: center; gap: 5px; color: var(--text3); font-family: inherit; }
     .srch-chip.srch-wk::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text3); box-sizing: border-box; flex: none; }
@@ -248,16 +255,19 @@
     .srch-hd-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
     .srch-heart { background: none; border: none; font-size: 22px; line-height: 1; color: var(--text3); cursor: pointer; padding: 0 2px; }
     .srch-heart.on { color: #e0485a; }
+    .hp-row .srch-heart { position: relative; }
+    .hp-row .srch-heart::after { content: ''; position: absolute; inset: -11px -12px; }   /* 관심함 ♥ 17×22 → 41×44 (12/5) */
     /* 찾기 카드 하트 — 머리 아이콘과 같은 선 그림, 켜면 채움 (11/30 시안) */
     .srch-heart.ln { position: relative; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
     .srch-heart.ln svg { width: 20px; height: 20px; fill: none; stroke: var(--text2); stroke-width: 1.8; stroke-linejoin: round; }
     .srch-heart.ln::after { content: ''; position: absolute; inset: -8px 0 -8px -12px; }   /* 누르는 영역 40×44 — 오른쪽으로는 안 넓힘(상자 밖 넘침) */
     .srch-heart.ln.on svg { fill: #e0485a; stroke: #e0485a; }
-    .srch-open { background: none; border: none; font-size: var(--fs-s); color: var(--text2); cursor: pointer; }
+    .srch-open { background: none; border: none; font-size: var(--fs-s); color: var(--text2); cursor: pointer; position: relative; }
+    .srch-open::after, .srch-tag.go::after { content: ''; position: absolute; inset: -10px -4px; }
     .srch-time.sat { color: var(--sat); }
     .srch-time.sun { color: var(--sun); }
     .srch-tag.ev { cursor: pointer; }
-    .srch-tag.go { cursor: pointer; background: none; font-family: inherit; color: var(--text2); }
+    .srch-tag.go { cursor: pointer; background: none; font-family: inherit; color: var(--text2); position: relative; }
     .ev-item { padding: 10px 16px; border-top: 1px solid var(--border); }
     .ev-item:first-child { border-top: none; }
     .ev-item-hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -267,14 +277,14 @@
     .ev-link { display: inline-block; margin-top: 6px; font-size: var(--fs-s); color: var(--custom); text-decoration: none; }
     .ev-sess { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--border); font-size: var(--fs-b); }
     .ev-sess-when { flex: none; font-weight: 600; min-width: 92px; }
-    .ev-sess-cast { flex: 1; color: var(--text2); font-size: var(--fs-s); min-width: 0; }
+    .ev-sess-cast { flex: 1; color: var(--text2); font-size: var(--fs-s); min-width: 0; word-break: keep-all; }
     /* 그 회차가 첫공·막공인 배우 */
     .ev-sess-cast b, .srch-sub b, .mc-cast b, .mg-b b, .xp-sess b, .ev-cast b { color: var(--text1); font-weight: 800; }
     .ev-sess-note { display: block; color: var(--custom); font-size: var(--fs-c); margin-top: 2px; }
     .ev-sess.past { opacity: .55; }
     .ev-btn { flex: none; font-size: var(--fs-s); padding: 5px 10px; border-radius: var(--r-pill); border: 1px solid var(--custom); background: none; color: var(--custom); cursor: pointer; }
-    .ev-btn.mine { background: var(--custom); color: #fff; }
-    .ev-cast { padding: 10px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: var(--fs-b); align-items: baseline; }
+    .ev-btn.mine { background: var(--custom); color: var(--on-custom); }
+    .ev-cast { padding: 10px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: var(--fs-b); align-items: baseline; word-break: keep-all; }
     .ev-cast-row { display: contents; }
     .ev-cast-row > span:only-child { grid-column: 1 / -1; }
     .ev-cast-lbl { color: var(--text3); font-size: var(--fs-s); }
@@ -284,6 +294,10 @@
     .ev-rec-hd { color: var(--text3); font-size: var(--fs-s); }
     .ev-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px 16px; border-top: 1px solid var(--border); }
     .ev-foot:empty { display: none; }
+    /* 아래 버튼 줄은 창 바닥에 붙인다(12/5) — 설명이 길어도 정보 복사·예매 기록이 스크롤 없이 보이게. 버튼 줄이 있을 때만 창 아래 여백을 줄에 넘긴다 */
+    #ov-ev .sheet:has(.ev-foot:not(:empty)) { padding-bottom: 0; }
+    #ov-ev .ev-foot { position: sticky; bottom: 0; z-index: 1; background: var(--bg2);
+      padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
     .ev-foot .ev-btn { font-size: var(--fs-b); padding: 7px 14px; }
     .ev-foot .ev-plain { border-color: var(--border); color: var(--text2); }
     .srch-recent { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 2px 10px; }
