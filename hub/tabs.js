@@ -54,7 +54,7 @@
     const hiddenCount = mine.filter(a => !isTabVisible(a)).length;
     document.getElementById('app-tabs').innerHTML =
       visible.map(app =>
-        `<button class="app-btn" id="btn-${app.id}" onclick="switchView('${app.id}')">${app.icon ? app.icon + ' ' : ''}${app.name}</button>`
+        `<button class="app-btn" id="btn-${app.id}" onclick="switchView('${app.id}')">${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(app.name)}</button>`
       ).join('') +
       (hiddenCount ? `<button class="app-btn app-btn-more" onclick="openHiddenApps()" title="숨겨진 공연 열기">+${hiddenCount}</button>` : '');
     fitTabs();
@@ -82,11 +82,12 @@
     const fold = tabFold(), tog = document.getElementById('tabs-tog');
     hd.classList.toggle('tabs-fold', fold);
     if (tog) {
-      const n = strip.querySelectorAll('.app-btn[id^="btn-"]').length, open = tabsOpen();
+      // 잠깐 열어 본 작품(_peekApp)은 세지 않는다 — 0 이면 숫자 없이 ▾ 만 (12/4)
+      const n = [...strip.querySelectorAll('.app-btn[id^="btn-"]')].filter(b => !_peekApp || b.id !== 'btn-' + _peekApp).length, open = tabsOpen();
       tog.hidden = !fold || !strip.children.length;
-      tog.textContent = (open ? '▴ ' : '▾ ') + n;
+      tog.textContent = (open ? '▴' : '▾') + (n ? ' ' + n : '');
       tog.setAttribute('aria-expanded', open);
-      tog.setAttribute('aria-label', `작품 탭 ${n}개 ${open ? '접기' : '펼치기'}`);
+      tog.setAttribute('aria-label', n ? `작품 탭 ${n}개 ${open ? '접기' : '펼치기'}` : `작품 탭 ${open ? '접기' : '펼치기'}`);
     }
     if (fold) {
       const open = tabsOpen() && !!strip.children.length;
@@ -146,7 +147,7 @@
     const box = document.getElementById('set-taborder'); if (!box) return;
     const list = tabApps().filter(isTabVisible);   // OFF(막공 뒤 자동으로 꺼진 작품 등)는 탭에 없으니 순서 목록에서도 뺀다 (11/23)
     box.innerHTML = list.length ? list.map(a => `<div class="tab-order-row" data-id="${a.id}">
-        <span class="to-name">${a.icon ? a.icon + ' ' : ''}${a.name}</span>
+        <span class="to-name">${a.icon ? escHtml(a.icon) + ' ' : ''}${escHtml(a.name)}</span>
         <span class="to-grip" aria-label="끌어서 순서 바꾸기">≡</span>
       </div>`).join('') : '<div class="hint" style="padding:6px 0">탭이 있는 작품이 없어요</div>';
   }

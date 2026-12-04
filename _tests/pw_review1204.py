@@ -1,0 +1,401 @@
+# mu:di 허브 — 12/4 코드 리뷰 검사. 실행: PYTHONIOENCODING=utf-8 python _tests/pw_review1204.py <캡처 폴더>
+# 로컬 서버가 먼저 떠 있어야 한다: D:\workspace 에서 python -m http.server 8765 --bind 127.0.0.1
+# [버그] 로 시작하는 검사는 리뷰에서 찾은 고장 — 고치기 전엔 FAIL 이 정상, 고친 뒤 PASS 로 확인한다.
+# [흐름] 은 다시 깨지기 쉬운 사용자 흐름(기록 저장·백업 왕복·주 시작 요일·월 경계·탭 접기·배우 카드 작품 토글·설정 바뀐 점).
+import sys, os, asyncio, json
+from playwright.async_api import async_playwright
+OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+os.makedirs(OUT, exist_ok=True)
+BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')
+R = []
+
+
+def check(name, ok, info=''):
+    R.append((name, bool(ok), info)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if info else ''), flush=True)
+
+
+async def page(b, prep=None):
+    ctx = await b.new_context(viewport={'width': 390, 'height': 900}, service_workers='block', accept_downloads=True)
+    pg = await ctx.new_page()
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    await pg.goto(BASE); await pg.wait_for_timeout(1200)
+    if prep:
+        await pg.evaluate(prep); await pg.reload(); await pg.wait_for_timeout(1200)
+    await pg.evaluate("ensureCatalog()"); await pg.wait_for_timeout(1500)
+    return pg, errs
+
+
+async def es(pg, js, arg=None):
+    try: return await (pg.evaluate(js, arg) if arg is not None else pg.evaluate(js))
+    except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:200]
+
+
+# 앞으로 회차가 있는 작품 하나(이벤트 기간이 여러 날인 것 우선)
+FIND_WORK = """(()=>{const ws=catalog('all').works.filter(w=>rowsOf(w).filter(s=>s.date>=todayStr).length>=5);
+  const ev=ws.find(w=>eventsOf(w).some(e=>e.name&&e.endDate&&e.endDate>e.startDate&&e.endDate>=todayStr)); return (ev||ws[0]||{}).id||null})()"""
+
+
+# ── 1. 리뷰에서 찾은 고장 ──
+async def bugs(b):
+    pg, errs = await page(b)
+    wid = await es(pg, FIND_WORK)
+    ds = await es(pg, "id=>rowsOf(catalog('all').works.find(w=>w.id===id)).find(s=>s.date>=todayStr).date", wid)
+    # 남의 백업(또는 가져오기)으로 들어온 내 일정 — 아이콘·시각·id 에 태그/따옴표
+    await es(pg, """([ds])=>{localStorage.setItem(HUB_NS+'custom',JSON.stringify([
+        {id:'1);window.__xid=1;//',date:ds,time:'<b id=xtm>19:00</b>',name:'n',kind:'etc',icon:'<img src=x onerror="window.__xic=(window.__xic||0)+1">'}]));
+      localStorage.setItem(HUB_NS+'mycal_open','cmp'); localStorage.setItem(HUB_NS+'mycal_mine','1');}""", [ds])
+    await es(pg, "openSearch()"); await es(pg, f"pickSearch('work','{wid}')"); await pg.wait_for_timeout(500)
+    await es(pg, "ds=>{_myCalYM=ds.slice(0,7); _myCalSel=null; myCalPick(ds)}", ds); await pg.wait_for_timeout(500)
+    await pg.screenshot(path=os.path.join(OUT, 'rv_xss_cal.png'))
+    check('[버그] 작은 달력·그날 상자: 내 일정 아이콘 태그가 실행되지 않음(escHtml) — search.js myCalBox/myCalDay x.icon',
+          await es(pg, "window.__xic||0") == 0, await es(pg, "window.__xic||0"))
+    check('[버그] 그날 상자: 내 일정 시각 태그가 글자로 보임 — search.js myCalDay x.time',
+          await es(pg, "!document.getElementById('xtm')"))
+    await es(pg, "(()=>{const r=document.querySelector('.mg-row.mine'); if(r) r.click(); try{closeCustom&&closeCustom()}catch(e){} })()")
+    await pg.wait_for_timeout(300)
+    check("[버그] 그날 상자: 내 일정 id 가 글자여도 onclick 코드가 되지 않음 — search.js openCustomForm('ds',${x.customId})",
+          await es(pg, "window.__xid||0") == 0)
+    await es(pg, "window.__xic=0; setMyView('list')"); await pg.wait_for_timeout(500)
+    check('[버그] 목록 + 내 일정 줄(.ml-mine): 내 일정 아이콘 태그가 실행되지 않음 — search.js sessList mineAfter',
+          await es(pg, "document.querySelectorAll('.ml-mine').length") > 0 and await es(pg, "window.__xic||0") == 0,
+          await es(pg, "[document.querySelectorAll('.ml-mine').length, window.__xic||0]"))
+    # 재관람 혜택: 정보만 작품이 공식 안내 이미지만 두고 card 가 없으면 이미지 경로 앞이 shows/ 가 아니다
+    dw = await es(pg, "(()=>{const w=catalog('all').works.find(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).length); return w&&w.id})()")
+    rw = await es(pg, """id=>{const o=infoOf; infoOf=w=>w.id===id?{...(o(w)||{}),rewatch:{images:['rw.png']}}:o(w);
+      window._rwImgs=null; pickSearch('work',id); const r=window._rwImgs; infoOf=o; return r}""", dw)
+    check('[버그·낮음] 재관람 혜택: 정보만 작품 rewatch.images 만 있어도 경로는 shows/ 기준 — search.js rewatchRow base',
+          isinstance(rw, list) and rw and rw[0] == 'shows/rw.png', [dw, rw])
+    check('버그 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+# ── 2. 기록 저장 → 다시 열기, 백업 → 복원 왕복 ──
+async def records(b):
+    pg, errs = await page(b)
+    w = await es(pg, """(()=>{const w=catalog('all').works.find(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).some(s=>s.date>todayStr));
+      const s=rowsOf(w).find(s=>s.date>todayStr); return {id:w.id, ds:s.date, time:s.time||'', sid:s._showId||''}})()""")
+    if not isinstance(w, dict):
+        check('[흐름] 기록: 정보만 작품 찾기', False, w); await pg.context.close(); return
+    # 한 장 예매(좌석·메모·가격), 같은 회차 한 장 더 양도 완료(받은 사람)
+    await es(pg, """w=>{openExtraRec(w.ds,w.time,w.id,w.sid); document.getElementById('xr-zone').value='B'; document.getElementById('xr-num').value='7';
+      document.getElementById('xr-memo').value='첫 표 메모'; document.getElementById('xr-price').value='77000'; setXrState('book'); return xrSave()}""", w)
+    await es(pg, """w=>{openExtraRec(w.ds,w.time,w.id,w.sid,'new'); document.getElementById('xr-zone').value='C'; document.getElementById('xr-num').value='9';
+      setXrState('sold'); document.getElementById('xr-trans-to').value='친구'; return xrSave()}""", w)
+    await pg.reload(); await pg.wait_for_timeout(1500)
+    got = await es(pg, """w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>[r.seatZone,r.seatNumber,r.memo,r.price,r.transferred,r.transferTo])""", w)
+    check('[흐름] 기록 저장 → 다시 열기: 같은 회차 두 장(예매 B7 메모·가격 / 양도 완료 C9 받은 사람) 그대로', got == [['B', 7, '첫 표 메모', 77000, False, ''], ['C', 9, '', None, True, '친구']], got)
+    # 수정 후 다시 열기 — 첫 장 좌석만 바꾸면 메모는 남는다
+    await es(pg, """w=>{const r=(getAttended()[w.ds]||[]).find(r=>r.appId===w.id&&!r.transferred); openExtraRec(w.ds,w.time,w.id,w.sid,r.rid);
+      document.getElementById('xr-num').value='8'; return xrSave()}""", w)
+    await pg.reload(); await pg.wait_for_timeout(1500)
+    got = await es(pg, "w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>[r.seatNumber,r.memo,r.transferred])", w)
+    check('[흐름] 기록 고치기 → 다시 열기: 고친 칸만 바뀌고 메모·둘째 장은 그대로', got == [[8, '첫 표 메모', False], [9, '', True]], got)
+
+    # 백업 왕복 — 예매·미정·양도 예정·양도 완료·여러 장 + 회차 메모 + 내 일정
+    key = await es(pg, "id=>recKeyOf(id)", w['id'])
+    recs = [
+        {'id': 'xa', 'date': w['ds'], 'time': w['time'], 'seatZone': 'B', 'seatNumber': 8, 'memo': '첫 표 메모', 'price': 77000, 'status': ''},
+        {'id': 'xb', 'date': w['ds'], 'time': w['time'], 'seatZone': 'C', 'seatNumber': 9, 'status': '양도', 'transferTo': '친구'},
+        {'id': 'xc', 'date': w['ds'], 'time': w['time'], 'seatZone': 'D', 'seatNumber': 1, 'status': '', 'selling': True, 'salePrice': 60000},
+        {'id': 'xd', 'date': w['ds'], 'time': w['time'], 'status': '', 'tentative': True},
+    ]
+    await es(pg, """([k,recs])=>{localStorage.setItem(k,JSON.stringify(recs));
+      localStorage.setItem(HUB_NS+'notes',JSON.stringify({'rv|k':{memo:'회차 메모'}}));
+      localStorage.setItem(HUB_NS+'custom',JSON.stringify([{id:4242,date:todayStr,name:'점심',time:'12:00',kind:'etc',icon:'📌'}]));}""", [key, recs])
+    before = await es(pg, "k=>[localStorage.getItem(k), localStorage.getItem(HUB_NS+'notes'), localStorage.getItem(HUB_NS+'custom')]", key)
+    st0 = await es(pg, "w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>tkState(r))", w)
+    await es(pg, "openSettings()"); await pg.wait_for_timeout(300)
+    async with pg.expect_download() as di:
+        await es(pg, "downloadBackup(false)")
+    dl = await di.value; bpath = os.path.join(OUT, 'rv_backup.json'); await dl.save_as(bpath)
+    # 기기에서 지운 뒤 덮어쓰기 복원
+    await es(pg, "k=>{localStorage.removeItem(k); localStorage.removeItem(HUB_NS+'notes'); localStorage.removeItem(HUB_NS+'custom')}", key)
+    await es(pg, "openSettings()"); await pg.wait_for_timeout(300)
+    await pg.set_input_files('#restore-file', bpath); await pg.wait_for_timeout(500)
+    await pg.click('#set-restore button:has-text("덮어쓰기")'); await pg.wait_for_timeout(2500)
+    after = await es(pg, "k=>[localStorage.getItem(k), localStorage.getItem(HUB_NS+'notes'), localStorage.getItem(HUB_NS+'custom')]", key)
+    st1 = await es(pg, "w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>tkState(r))", w)
+    check('[흐름] 백업 → 지움 → 덮어쓰기 복원: 기록·회차 메모·내 일정 글자 그대로', after == before, [before, after] if after != before else '')
+    check('[흐름] 백업 왕복: 여러 장 상태(예매·양도 완료·양도 예정·미정) 그대로', st0 == st1 == ['book', 'sold', 'selling', 'tent'], [st0, st1])
+    # 합치기 — 기기에 한 장 고친 상태에서 같은 백업을 합치면 기기 쪽(고친 것)이 남고 장 수는 늘지 않는다
+    await es(pg, "k=>{const l=JSON.parse(localStorage.getItem(k)); l[0].memo='기기에서 고침'; localStorage.setItem(k,JSON.stringify(l))}", key)
+    await es(pg, "openSettings()"); await pg.wait_for_timeout(300)
+    await pg.set_input_files('#restore-file', bpath); await pg.wait_for_timeout(500)
+    await pg.click('#set-restore button:has-text("합치기")'); await pg.wait_for_timeout(2500)
+    m = await es(pg, "k=>JSON.parse(localStorage.getItem(k)).map(r=>[r.id,r.memo||''])", key)
+    check('[흐름] 백업 합치기: 같은 표는 기기 값 유지·장 수 그대로', m == [['xa', '기기에서 고침'], ['xb', ''], ['xc', ''], ['xd', '']], m)
+    check('기록·백업 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+# ── 3. 주 시작 요일(일/월) — 작은 달력 칸·막대·고른 날 테두리 자리, 막대 누르기 ──
+GEOM = """(()=>{const out={}; const cells=[...document.querySelectorAll('.mycal .mc-day')]; const grid=document.querySelector('.mycal .mc-grid');
+  if(!cells.length) return 'no cells'; const g=grid.getBoundingClientRect(), cw=g.width/7;
+  const head=[...grid.querySelectorAll('em')].map(e=>e.textContent);
+  const colOf=c=>Math.round((c.getBoundingClientRect().left-g.left)/cw);
+  const wantCol=ds=>{const d=new Date(ds+'T00:00:00').getDay(); return sunFirst()?d:(d+6)%7};
+  out.head0=head[0]; out.colBad=cells.filter(c=>colOf(c)!==wantCol(c.dataset.ds)).map(c=>c.dataset.ds).slice(0,3);
+  out.dowBad=cells.filter(c=>head[colOf(c)]!==DOW[new Date(c.dataset.ds+'T00:00:00').getDay()]).length;
+  // 막대: 시작 칸 왼쪽과 막대 왼쪽, 끝 칸 오른쪽과 막대 오른쪽(±3px)
+  out.barBad=[]; document.querySelectorAll('.mycal .mc-bar').forEach(bar=>{const w=bar.parentNode, days=w.dataset.days.split(','), br=bar.getBoundingClientRect();
+    const i0=Math.round((br.left-2-g.left)/cw), i1=Math.round((br.right+2-g.left)/cw)-1; const a=cells.find(c=>c.dataset.ds===days[i0]), z=cells.find(c=>c.dataset.ds===days[i1]);
+    if(!a||!z||Math.abs(a.getBoundingClientRect().left-br.left)>4||Math.abs(z.getBoundingClientRect().right-br.right)>4) out.barBad.push(bar.textContent.trim()+' '+days[i0]+'~'+days[i1]);});
+  out.nbar=document.querySelectorAll('.mycal .mc-bar').length; return out})()"""
+
+
+async def weekstart(b):
+    for ws in ['sun', 'mon']:
+        pg, errs = await page(b, f"localStorage.setItem(HUB_NS+'week_start','{ws}'); localStorage.setItem(HUB_NS+'mycal_open','cal'); localStorage.setItem(HUB_NS+'mycal_mine','')")
+        wid = await es(pg, FIND_WORK)
+        await es(pg, "openSearch()"); await es(pg, f"pickSearch('work','{wid}')"); await pg.wait_for_timeout(500)
+        for _ in range(4):
+            if await es(pg, "document.querySelectorAll('.mycal .mc-bar').length"): break
+            await es(pg, "myCalMove(1)"); await pg.wait_for_timeout(150)
+        gm = await es(pg, GEOM)
+        ok = isinstance(gm, dict) and gm['head0'] == ('일' if ws == 'sun' else '월') and not gm['colBad'] and gm['dowBad'] == 0
+        check(f'[흐름] 주 시작 {ws}: 작은 달력 머리 첫 요일·칸 요일 자리 맞음', ok, gm)
+        check(f'[흐름] 주 시작 {ws}: 이벤트 막대가 시작~끝 칸 위에 놓임', isinstance(gm, dict) and gm['nbar'] > 0 and not gm['barBad'], gm)
+        # 막대 오른쪽 끝을 누르면 그 아래 칸 날짜가 골라지고, 고른 날 테두리(.mc-selbg)가 그 칸 좌우에 맞음
+        xy = await es(pg, "(()=>{const bars=[...document.querySelectorAll('.mycal .mc-bar')]; const bar=bars.find(b=>b.getBoundingClientRect().width>60)||bars[0]; const r=bar.getBoundingClientRect(); return [r.right-4, r.top+r.height/2]})()")
+        if isinstance(xy, list):
+            await pg.mouse.click(xy[0], xy[1]); await pg.wait_for_timeout(300)
+        sel = await es(pg, """x=>{const c=document.querySelector(`.mycal .mc-day[data-ds="${_myCalSel}"]`); if(!c) return 'no sel '+_myCalSel; const r=c.getBoundingClientRect();
+          const bg=document.querySelector('.mycal .mc-selbg'); const b=bg&&bg.getBoundingClientRect();
+          return [r.left<=x&&x<=r.right+1, !!b&&Math.abs(b.left-r.left)<2&&Math.abs(b.right-r.right)<2, !!document.querySelector('.mycal .mg-day')]}""", xy[0] if isinstance(xy, list) else 0)
+        check(f'[흐름] 주 시작 {ws}: 막대 누르면 그 아래 칸 날짜 고름·테두리 자리 맞음·그날 상자', sel == [True, True, True], sel)
+        await pg.screenshot(path=os.path.join(OUT, f'rv_ws_{ws}.png'))
+        check(f'주 시작 {ws} 중 페이지 오류 없음', not errs, errs[:3])
+        await pg.context.close()
+
+
+# ── 4. 월 경계(12월 → 1월) — 이동, 1/1 칸 자리, 해를 넘는 이벤트 막대 모서리 ──
+async def monthedge(b):
+    pg, errs = await page(b, "localStorage.setItem(HUB_NS+'mycal_open','cal'); localStorage.setItem(HUB_NS+'mycal_mine','')")
+    w = await es(pg, """(()=>{const w=catalog('all').works.find(w=>{const r=rowsOf(w); return r.some(s=>s.date.startsWith('2026-12')&&s.date>=todayStr)&&r.some(s=>s.date.startsWith('2027-01'))});
+      if(!w) return null; const r=rowsOf(w).map(s=>s.date).sort(); return {id:w.id, a:r.filter(d=>d.startsWith('2026-12')).pop(), z:r.find(d=>d.startsWith('2027-01'))}})()""")
+    if not isinstance(w, dict):
+        check('[흐름] 월 경계: 12월·1월 회차가 다 있는 작품', False, w); await pg.context.close(); return
+    # 12월 마지막 회차 ~ 1월 첫 회차에 걸친 이벤트를 꾸며 넣는다
+    await es(pg, """w=>{window._eR=eventsOf; eventsOf=x=>x.id!==w.id?_eR(x):_eR(x).concat([{name:'해넘이 위크',startDate:w.a,endDate:w.z}]);
+      openSearch(); pickSearch('work',w.id); _myCalYM='2026-12'; renderSearch()}""", w)
+    lab = "document.querySelector('.mycal .mc-nav span').textContent"
+    l0 = await es(pg, lab)
+    dec = await es(pg, "[...document.querySelectorAll('.mycal .mc-bar')].filter(b=>b.title==='해넘이 위크').map(b=>[b.classList.contains('cl'),b.classList.contains('cr')])")
+    await es(pg, "myCalMove(1)"); l1 = await es(pg, lab)
+    jan = await es(pg, "[...document.querySelectorAll('.mycal .mc-bar')].filter(b=>b.title==='해넘이 위크').map(b=>[b.classList.contains('cl'),b.classList.contains('cr')])")
+    first = await es(pg, "(()=>{const g=document.querySelector('.mycal .mc-grid').getBoundingClientRect(), c=document.querySelector('.mycal .mc-day[data-ds=\"2027-01-01\"]'); return c?Math.round((c.getBoundingClientRect().left-g.left)/(g.width/7)):-1})()")
+    want1 = await es(pg, "sunFirst()?5:4")   # 2027-01-01 은 금요일
+    await es(pg, "myCalMove(-1)"); l2 = await es(pg, lab)
+    check('[흐름] 월 경계: 12월 › → 2027년 1월, ‹ → 2026년 12월', [l0, l1, l2] == ['2026년 12월', '2027년 1월', '2026년 12월'], [l0, l1, l2])
+    check('[흐름] 월 경계: 1/1 칸이 금요일 자리', first == want1, [first, want1])
+    check('[흐름] 월 경계: 해를 넘는 이벤트 막대 — 12월 끝은 오른쪽 모서리 펴짐(cr), 1월 첫 주는 왼쪽(cl)',
+          bool(dec) and dec[-1][1] is True and bool(jan) and jan[0][0] is True, [w, dec, jan])
+    check('월 경계 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+# ── 5. 작품 탭 접기 — 작품을 바꿔도·다시 열어도 유지 ──
+async def tabfold(b):
+    pg, errs = await page(b)
+    ids = await es(pg, """(async()=>{const ws=catalog('all').works.filter(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).some(s=>s.date>=todayStr)).slice(0,2);
+      for(const w of ws) await heartWork(w.id); renderTabs(); return ws.map(w=>w.id)})()""")
+    await pg.wait_for_timeout(800)
+    st = "(()=>{const h=document.querySelector('.header'), t=document.getElementById('tabs-tog'); return [h.classList.contains('tabs-fold'), h.classList.contains('tabs-open'), !t.hidden, getComputedStyle(document.getElementById('app-tabs')).display!=='none']})()"
+    await es(pg, "setTabFold('fold')"); s0 = await es(pg, st)
+    await es(pg, "toggleTabsOpen()"); s1 = await es(pg, st)
+    if isinstance(ids, list) and len(ids) == 2:
+        await es(pg, f"switchView('{ids[0]}')"); await pg.wait_for_timeout(300); await es(pg, f"switchView('{ids[1]}')"); await pg.wait_for_timeout(300)
+    s2 = await es(pg, st)
+    await es(pg, "switchView('cal')"); await pg.wait_for_timeout(200)
+    await pg.reload(); await pg.wait_for_timeout(1800); s3 = await es(pg, st)
+    await es(pg, "toggleTabsOpen()"); await pg.reload(); await pg.wait_for_timeout(1800); s4 = await es(pg, st)
+    check('[흐름] 탭 접기: 접음 → 펼침 → 작품 두 번 바꿔도 펼친 채 → 다시 열어도 펼친 채 → 접고 다시 열면 접힌 채',
+          [s0, s1, s2, s3, s4] == [[True, False, True, False], [True, True, True, True], [True, True, True, True], [True, True, True, True], [True, False, True, False]],
+          [ids, s0, s1, s2, s3, s4])
+    await es(pg, "setTabFold('fixed')"); s5 = await es(pg, st)
+    check('[흐름] 탭 접기 끄면 단추 숨고 탭 줄 보임', s5[:1] == [False] and s5[2] is False and s5[3] is True, s5)
+    check('탭 접기 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+# ── 6. 배우 카드 작품 토글 — 다른 배우로 가면 모두 켬, 마지막 하나는 못 끔 ──
+async def actorworks(b):
+    pg, errs = await page(b)
+    # 찾기 화면과 같은 배우 목록(catalog.actors) 중 앞으로 회차가 있는 작품이 둘 이상인 배우
+    acts = await es(pg, """[...catalog('all').actors.entries()].filter(([n,ws])=>ws.filter(w=>rowsOf(w).some(s=>s.date>=todayStr&&getActorFields(s).some(k=>s[k]===n))).length>=2)
+      .map(([n])=>n).slice(0,2)""")
+    if not isinstance(acts, list) or len(acts) < 2:
+        check('[흐름] 배우 카드: 작품 둘 이상 배우 둘', False, acts); await pg.context.close(); return
+    chips = "[...document.querySelectorAll('.srch-card-hd .srch-wk')].map(c=>c.getAttribute('aria-pressed'))"
+    await es(pg, "openSearch()"); await es(pg, "n=>pickSearch('actor',n)", acts[0]); await pg.wait_for_timeout(400)
+    c0 = await es(pg, chips)
+    await es(pg, "document.querySelector('.srch-card-hd .srch-wk').click()"); await pg.wait_for_timeout(300)
+    c1 = await es(pg, chips)
+    rowsOff = await es(pg, "(()=>{const off=[..._srchOffWorks]; return [...document.querySelectorAll('.srch-sess [data-w]')].filter(r=>off.includes(r.dataset.w)).length})()")
+    await es(pg, "n=>pickSearch('actor',n)", acts[1]); await pg.wait_for_timeout(300); c2 = await es(pg, chips)
+    await es(pg, "n=>pickSearch('actor',n)", acts[0]); await pg.wait_for_timeout(300); c3 = await es(pg, chips)
+    check('[흐름] 배우 카드 작품 토글: 끈 작품 회차가 빠지고, 다른 배우로 가면·돌아와도 모두 켬',
+          isinstance(c0, list) and all(x == 'true' for x in c0) and c1[0] == 'false' and rowsOff == 0 and all(x == 'true' for x in c2) and all(x == 'true' for x in c3),
+          [acts, c0, c1, rowsOff, c2, c3])
+    # 하나만 남기면 그 칩은 못 끔
+    last = await es(pg, """(()=>{const cs=[...document.querySelectorAll('.srch-card-hd .srch-wk')]; for(let i=1;i<cs.length;i++) document.querySelectorAll('.srch-card-hd .srch-wk')[i].click();
+      const c=document.querySelectorAll('.srch-card-hd .srch-wk')[0]; const d=c.getAttribute('aria-disabled'); c.click(); return [d, document.querySelectorAll('.srch-card-hd .srch-wk')[0].getAttribute('aria-pressed')]})()""")
+    check('[흐름] 배우 카드: 마지막 남은 작품 칩은 못 끔', last == ['true', 'true'], last)
+    check('배우 카드 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+# ── 7. 설정 '바뀐 점' — ♥ 작품만 펼치고 나머지 접기 ──
+async def showdiff(b):
+    pg, errs = await page(b)
+    ids = await es(pg, "catalog('all').works.filter(w=>w.kind!=='extra').slice(0,3).map(w=>w.id)")
+    diff = lambda: es(pg, """ids=>{localStorage.setItem(HUB_NS+'last_diff',JSON.stringify({at:Date.now(),works:ids.map((id,i)=>({id,name:'작품'+i,icon:'🎭',added:['2027-01-0'+(i+1)+' 19:30'],gone:[],cast:[],ev:[]}))}));
+      openSettings(); const box=document.getElementById('set-diff'); const det=box.querySelector('details.sd-more');
+      return [[...box.querySelectorAll(':scope > .sd-work .sd-work-hd')].map(h=>h.textContent.trim()), det?det.querySelector('summary').textContent.replace(/\\s+/g,' ').trim():null, det?det.querySelectorAll('.sd-work').length:0, det?det.open:null]}""", ids)
+    d0 = await diff()
+    check("[흐름] 설정 바뀐 점: ♥ 작품이 없으면 모두 펼침(접는 줄 없음)", isinstance(d0, list) and len(d0[0]) == 3 and d0[1] is None, d0)
+    await es(pg, "id=>heartWork(id)", ids[1]); await pg.wait_for_timeout(800)
+    d1 = await diff()
+    check("[흐름] 설정 바뀐 점: ♥ 작품만 펼치고 나머지는 '다른 작품 2개'로 접힘",
+          isinstance(d1, list) and d1[0] == ['🎭 작품1 ♥'] and d1[1] and d1[1].startswith('다른 작품 2개') and d1[2] == 2 and d1[3] is False, d1)
+    check('바뀐 점 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+# ── 8. 12/4 고친 것 — 다시 깨지지 않게 ──
+XIMG = '<img src=x onerror="window.__xic=(window.__xic||0)+1">'
+
+
+async def fixes(b):
+    # (1) 사용자 글이 태그로 들어가지 않음 — 날짜 상세·달력·탭·설정 작품 목록·숨긴 공연·통계(백업 복원으로 들어온 값 전제)
+    pg, errs = await page(b)
+    ds = await es(pg, "todayStr")
+    await es(pg, """([ds,X])=>{
+      localStorage.setItem(HUB_NS+'custom',JSON.stringify([
+        {id:'2);window.__xid=1;//',date:ds,time:'<b class=xinj>19:00</b>',name:'<b class=xinj>n</b>',kind:'show',icon:X,place:'<b class=xinj>p</b>',
+         color:'red" onmouseover="window.__xid=1',comment:'<b class=xinj>c</b>',cast:'<b class=xinj>a</b>',seatZone:'<b class=xinj>A</b>'},
+        {id:'3);window.__xid=1;//',date:ds,time:'<b class=xinj>9:00</b>',name:'<b class=xinj>e</b>',kind:'etc',icon:X}]));
+      const apps=JSON.parse(localStorage.getItem(HUB_NS+'apps')||'[]');
+      apps.push({id:'app_xss',name:X,icon:X,scheduleUrl:'x.json',appUrl:'',color:'#123456',recordsKey:HUB_NS+'xrec'});
+      localStorage.setItem(HUB_NS+'apps',JSON.stringify(apps));
+      localStorage.setItem(HUB_NS+'xrec',JSON.stringify([{id:'r1',date:ds,time:X,seatZone:X,memo:X,status:'양도',transferTo:X}]));
+      localStorage.setItem(HUB_NS+'tab_fold','fixed');}""", [ds, XIMG])
+    await pg.reload(); await pg.wait_for_timeout(1500)
+    await es(pg, "renderTabs(); renderCalendar(); setCalView('week'); renderCalendar(); setCalView('month'); renderCalendar()")
+    await es(pg, "ds=>openDay(ds)", ds); await pg.wait_for_timeout(600)
+    await pg.screenshot(path=os.path.join(OUT, 'rv_fix_xss_day.png'))
+    await es(pg, "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정'); if(b) b.click()})()"); await pg.wait_for_timeout(400)
+    await es(pg, "closeCustomForm(); openSettings()"); await pg.wait_for_timeout(300)
+    await es(pg, "openHiddenApps()"); await pg.wait_for_timeout(300)
+    await es(pg, "openStats()"); await pg.wait_for_timeout(300)
+    await es(pg, "closeOverlays(); openSearch(); renderSearch()"); await pg.wait_for_timeout(300)
+    got = await es(pg, "[window.__xic||0, window.__xid||0, document.querySelectorAll('.xinj').length]")
+    check('[고침1] 내 일정·직접 추가 작품·기록의 글/아이콘/시각/id/색이 날짜 상세·달력·탭·설정·숨긴 공연·통계에서 태그·코드로 안 들어감', got == [0, 0, 0], got)
+    check('고침1 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+    # (3) 탭 접기 단추 N — 잠깐 열어 본 작품(_peekApp)은 빼고, 0 이면 숫자 없이
+    pg, errs = await page(b)
+    ids = await es(pg, """(async()=>{const ws=catalog('all').works.filter(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).some(s=>s.date>=todayStr)).slice(0,2);
+      for(const w of ws) await heartWork(w.id); setTabFold('fold'); renderTabs(); return ws.map(w=>w.id)})()""")
+    await pg.wait_for_timeout(800)
+    tog = "(()=>{const t=document.getElementById('tabs-tog'); return [t.textContent, t.hidden]})()"
+    t0 = t1 = t2 = None
+    if isinstance(ids, list) and len(ids) == 2:
+        t0 = await es(pg, tog)
+        await es(pg, f"setVisibility('{ids[1]}','hide'); switchView('{ids[1]}')"); await pg.wait_for_timeout(300)
+        t1 = await es(pg, tog)
+        await es(pg, f"switchView('cal'); setVisibility('{ids[0]}','hide'); switchView('{ids[0]}')"); await pg.wait_for_timeout(300)
+        t2 = await es(pg, tog)
+    check("[고침3] 탭 접기 단추: 두 탭 '▾ 2' → 숨긴 작품 잠깐 열면 '▾ 1'(잠깐 연 탭 안 셈) → 보이는 탭 없이 잠깐 연 것만이면 '▾'(0 없음)",
+          t0 == ['▾ 2', False] and t1 == ['▾ 1', False] and t2 == ['▾', False], [ids, t0, t1, t2])
+    check('고침3 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+    # (4) 날짜 상세 → 메모 → 취소/✕/바깥 → 날짜 상세는 남음. 저장은 날짜 상세 다시 그림
+    pg, errs = await page(b)
+    w = await es(pg, """(async()=>{const w=catalog('all').works.find(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).some(s=>s.date>=todayStr));
+      await heartWork(w.id); const s=rowsOf(w).find(s=>s.date>=todayStr); return {id:w.id, ds:s.date}})()""")
+    await pg.wait_for_timeout(800)
+    memo_btn = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-act')].find(x=>x.textContent.trim()==='메모'); if(!b) return false; b.click(); return true})()"
+    opened = lambda: es(pg, "[document.getElementById('ov-note').classList.contains('open'), document.getElementById('ov-detail').classList.contains('open')]")
+    res = []
+    if isinstance(w, dict):
+        for how in ['cancel', 'x', 'bg']:
+            await es(pg, "ds=>openDay(ds)", w['ds']); await pg.wait_for_timeout(400)
+            ok = await es(pg, memo_btn); await pg.wait_for_timeout(300)
+            a = await opened()
+            if how == 'cancel': await pg.click('#ov-note .btn-cancel')
+            elif how == 'x': await pg.click('#ov-note .custom-close')
+            else: await pg.mouse.click(195, 15)
+            await pg.wait_for_timeout(300)
+            res.append([how, ok, a, await opened()])
+        await pg.screenshot(path=os.path.join(OUT, 'rv_fix_memo_cancel.png'))
+    check('[고침4] 날짜 상세 → 메모 → 취소·✕·바깥: 메모 창만 닫히고 날짜 상세는 남음',
+          len(res) == 3 and all(r[1] is True and r[2] == [True, False] and r[3] == [False, True] for r in res), [w, res])
+    if isinstance(w, dict):
+        await es(pg, memo_btn); await pg.wait_for_timeout(300)
+        await es(pg, "document.getElementById('note-memo-input').value='고침4 메모'"); await pg.click('#ov-note .btn-primary'); await pg.wait_for_timeout(600)
+        sv = [await opened(), await es(pg, "[...document.querySelectorAll('#ov-detail .ds-memo p')].some(p=>p.textContent.includes('고침4 메모'))")]
+    else: sv = None
+    check('[고침4] 메모 저장하면 날짜 상세가 메모와 함께 다시 열림', sv == [[False, True], True], sv)
+    check('고침4 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+    # (5) 보기 필터 — 바깥(어두운 배경) 누르면 닫힘, 창 안을 누르면 안 닫힘
+    pg, errs = await page(b)
+    await es(pg, "openFilter()"); await pg.wait_for_timeout(400)
+    await pg.click('#ov-filter .settings-title'); await pg.wait_for_timeout(200)
+    f0 = await es(pg, "document.getElementById('ov-filter').classList.contains('open')")
+    await pg.mouse.click(195, 15); await pg.wait_for_timeout(300)
+    f1 = await es(pg, "document.getElementById('ov-filter').classList.contains('open')")
+    check('[고침5] 보기 필터: 창 안 누르면 그대로, 바깥 누르면 닫힘', [f0, f1] == [True, False], [f0, f1])
+    check('고침5 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+    # (6) 날짜 상세 → 내 일정 '수정' — 폼은 맨 위(제목 보임)에서 열림. 앞서 아래로 내려 둔 채 닫았어도
+    pg, errs = await page(b, """localStorage.setItem(HUB_NS+'custom',JSON.stringify([{id:5151,kind:'show',date:todayStr,time:'19:30',name:'고침6 공연',place:'어딘가',
+      seatZone:'A',seatNumber:3,price:50000,vendor:'인터파크',cast:'가, 나',comment:'메모'}]))""")
+    await es(pg, "openCustomForm(todayStr)"); await pg.wait_for_timeout(400)
+    await es(pg, "(()=>{const s=document.getElementById('sheet-custom'); s.scrollTop=s.scrollHeight})()")
+    await es(pg, "closeCustomForm(); openDay(todayStr)"); await pg.wait_for_timeout(400)
+    await es(pg, "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정'); if(b) b.click()})()")
+    await pg.wait_for_timeout(700)
+    sc = await es(pg, """(()=>{const s=document.getElementById('sheet-custom'), t=document.getElementById('custom-form-title').getBoundingClientRect(), r=s.getBoundingClientRect();
+      return [document.getElementById('ov-custom').classList.contains('open'), document.getElementById('custom-form-title').textContent, s.scrollTop, t.top>=r.top-1&&t.bottom<=innerHeight]})()""")
+    await pg.screenshot(path=os.path.join(OUT, 'rv_fix_custom_top.png'))
+    check("[고침6] 날짜 상세 → 내 일정 '수정': 폼이 맨 위(scrollTop 0)·제목 보임", sc == [True, '내 일정 수정', 0, True], sc)
+    check('고침6 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+    # (7) 그날 상자 '목록에서 보기' — 바로 뒤 renderSearch 가 다시 그려도(늦게 온 공연 정보) 그날 줄 깜빡임 유지, 1.2초 뒤엔 꺼짐
+    pg, errs = await page(b, "localStorage.setItem(HUB_NS+'mycal_open','cmp'); localStorage.setItem(HUB_NS+'mycal_mine','1')")
+    wid = await es(pg, FIND_WORK)
+    await es(pg, "openSearch()"); await es(pg, f"pickSearch('work','{wid}')"); await pg.wait_for_timeout(500)
+    fl = await es(pg, """async()=>{const ds=[...new Set(_myCalT.shown.map(x=>x.s.date).filter(d=>d>=todayStr))].sort()[3]; _myCalYM=ds.slice(0,7); _myCalSel=ds; renderSearch();
+      const go=document.querySelector('.mycal .mg-go'); if(!go) return 'no go'; go.click();
+      const has=()=>{const el=document.querySelector(`.srch-sess > .srch-row[data-ds="${ds}"]`); return !!el&&el.classList.contains('flash')};
+      const a=has(); renderSearch(); const b=has(); await new Promise(r=>setTimeout(r,400)); renderSearch(); const c=has();
+      await new Promise(r=>setTimeout(r,1200)); renderSearch(); return [a,b,c,has()]}""")
+    check("[고침7] 목록에서 보기 → 다시 그려도 그날 줄 깜빡임 유지(바로·0.4초 뒤), 1.2초 지나면 꺼짐", fl == [True, True, True, False], fl)
+    check('고침7 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(channel='chrome')
+        only = os.environ.get('RV_ONLY')   # 예: RV_ONLY=fixes — 몇 개만 다시 돌릴 때
+        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes):
+            if only and f.__name__ not in only.split(','): continue
+            try: await f(b)
+            except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])
+        await b.close()
+    n = sum(1 for _, ok, _ in R if ok)
+    print(f'\nSUMMARY {n} / {len(R)}')
+    for name, ok, info in R:
+        if not ok: print('  FAIL', name)
+
+
+asyncio.run(main())

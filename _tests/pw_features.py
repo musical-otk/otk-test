@@ -482,7 +482,13 @@ async def main():
         # 메모는 그 표의 표 메모로 (11/29 — 예전엔 회차 메모 notes)
         check('내 일정 공연 → 작품 회차로 옮기기 (메모는 표 메모)', got == [0, ['14:00','D',9,55000,'첫 관람 · 예매처 NOL'], None, ['m2']], got)
         # 출연 자동완성: 쉼표 뒤 이름만 찾고, 고른 동명이인은 castIds 로
-        await e2("openCustomForm('2026-12-01')"); await pg2.wait_for_timeout(5000)
+        # 카탈로그(작품 50여 개 + 원격 프리셋)가 다 와야 동명이인 후보가 뜬다 — 5초 고정 대기는 망이 느리면 모자랐다(12/4): 다 받을 때까지(최대 20초) 기다린 뒤 후보가 뜰 때까지
+        await e2("openCustomForm('2026-12-01')")
+        await e2("Promise.race([ensureCatalog(), new Promise(r=>setTimeout(r,20000))])")
+        try:
+            await pg2.wait_for_function("""(()=>{const el=document.getElementById('cf-cast');el.value='최호승, 김도';cfCastInput();
+              return [...document.querySelectorAll('#cf-cast-sugg button')].some(x=>x.textContent.startsWith('김도현')&&x.querySelector('small'))})""", timeout=10000, polling=300)
+        except Exception: pass
         got = await e2("""(()=>{const el=document.getElementById('cf-cast');el.value='최호승, 김도';cfCastInput();
           const btns=[...document.querySelectorAll('#cf-cast-sugg button')];const b=btns.find(x=>x.textContent.startsWith('김도현')&&x.querySelector('small'));
           if(!b) return 'no-btn';b.click();const v=el.value;const ids=cfCastIdsKept(v);closeCustomForm();return [v, Object.keys(ids.castIds||{})]})()""")
@@ -1636,7 +1642,7 @@ async def mcalB2D1_1130(b):
       return [d(rs[0]).startsWith(_B.D2.slice(5).replace('-','/')), d(rs[1])==='', bt(rs[0])!=='0px', bt(rs[1])==='0px']})()""")
     check('B2 목록: 같은 날 둘째 회차는 날짜 칸 비움, 구분선은 날짜 사이에만', d2 == [True, True, True, True], d2)
     # 6. 이 회차만 이벤트(캐스팅 아래 회색 글)가 있어도 ●는 시각 바로 아래
-    mk = await es("""(()=>{const r=[...document.querySelectorAll(`.srch-sess > .srch-row[data-ds="${_B.r3}"]`)].find(x=>x.dataset.w===_B.W); if(!r) return 'no row';
+    mk = await es("""(()=>{const r=[...document.querySelectorAll(`.srch-sess > .srch-row[data-ds="${_B.r3}"]`)].find(x=>x.dataset.w===_B.W&&(x.querySelector('.ml-t')||{}).textContent===_B.t3); if(!r) return 'no row';
       const tt=r.querySelector('.ml-t'), m=r.querySelector('.ml-mark'), em=r.querySelector('.ml-c em'); if(!m||!tt) return 'no mark/time'; const t=tt.getBoundingClientRect(), k=m.getBoundingClientRect();
       return [!!em&&em.textContent.includes('시험 단독 무대인사'), Math.round(k.top-t.bottom), Math.abs(k.left-t.left)<1.5, !!em&&getComputedStyle(em).color!==getComputedStyle(tt).color]})()""")
     check('B2 목록: 이 회차만 이벤트는 캐스팅 아래 회색 글, 그래도 ●는 시각 바로 아래(0~4px)', isinstance(mk, list) and mk[0] and 0 <= mk[1] <= 4 and mk[2] and mk[3], mk)
@@ -1758,7 +1764,7 @@ async def mcalE1_1130(b):
       getAttended=()=>{const a={..._gE()}; [A,B,Tn,S,X,C,E].forEach(d=>{a[d]=R[d]||[]}); return a;};
       const cs=[[A,'송년회','23:30','etc','🍽️'],[C,'콘서트','12:00','show','🎤'],[C,'병원','13:00','etc','📌'],[E,'점심','12:00','etc','🕊️']];
       getCustom=()=>_cE().filter(e=>![A,B,Tn,S,X,C,E].some(d=>customOn([e],d).length)).concat(cs.map(([d,n,t,k,i],j)=>({id:987700+j,date:d,name:n,time:t,kind:k,icon:i})));
-      window._E={A,B,T:Tn,S,X,C,E,ym,wi:first(A).w.icon,oi:other.icon}; _myCalYM=ym; _myCalSel=null; renderSearch(); return window._E})()""")
+      window._E={A,B,T:Tn,S,X,C,E,ym,wi:first(A).w.icon,si:first(S).w.icon,oi:other.icon}; _myCalYM=ym; _myCalSel=null; renderSearch(); return window._E})()""")
     # 칸 하나 읽기 — 이모지 수(+N 포함), 보이는 이모지, +N 글, 숫자 투명도, 이모지 줄 투명도, 회색·점, 이모지 크기
     cell = """(ds=>{const c=document.querySelector(`.mycal .mc-day[data-ds="${ds}"]`); if(!c) return 'no cell '+ds; const n=c.querySelector('.mc-n'), r=c.querySelector('.mc-r');
       const ic=r?[...r.querySelectorAll('i')]:[], sm=r&&r.querySelector('small'), more=sm?+sm.textContent.replace('+',''):0;
@@ -1777,7 +1783,7 @@ async def mcalE1_1130(b):
     # 3. 표 없는 회차 날(B)·미정(T)·양도 완료(X)는 이모지 없이 진한 숫자
     check('E1 칸: 표 없는 회차 날은 이모지 없이 진한 숫자(미정·양도 완료도 이모지 없음)', ok and all(cm[k]['cnt'] == 0 and cm[k]['no'] == 1 for k in 'BTX'), ok and {k: cm[k] for k in 'BTX'})
     # 4. 내 표 날·내 다른 일정은 컬러 이모지(회색 없음) — A: 카드 작품·다른 작품·🍽️, S: 양도 예정도 내 표, E: 🕊️
-    col = ok and isinstance(seed, dict) and cm['A']['ic'] == [seed['wi'], seed['oi'], '🍽️'] and cm['S']['ic'] == [seed['wi']] and cm['E']['ic'] == ['🕊️'] and not any(v['grey'] for v in cm.values())
+    col = ok and isinstance(seed, dict) and cm['A']['ic'] == [seed['wi'], seed['oi'], '🍽️'] and cm['S']['ic'] == [seed['si']] and cm['E']['ic'] == ['🕊️'] and not any(v['grey'] for v in cm.values())
     check('E1 칸: 내 표 날·내 다른 일정은 컬러 이모지(회색 없음, 양도 예정 포함)', col, ok and {k: cm[k]['ic'] for k in 'ASE'})
     # 5. 보라 점 없음
     dots = await es("[document.querySelectorAll('.mycal .mc-grid u').length, /[●○]/.test(document.querySelector('.mycal .mc-grid').textContent)]")

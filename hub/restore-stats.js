@@ -156,7 +156,7 @@
     const top = Object.entries(actors).sort((a, b) => b[1] - a[1] || bareName(a[0]).localeCompare(bareName(b[0]), 'ko')).slice(0, 8);
     const trans = mon.filter(x => x.skip === 'trans').length, tent = mon.filter(x => x.skip === 'tent').length;
     const skipTxt = [trans && '양도 ' + trans, tent && '미정 ' + tent].filter(Boolean).join(' · ');
-    const fmtD = x => { const d = new Date(x.ds + 'T00:00:00'); return `${+x.ds.slice(5, 7)}/${+x.ds.slice(8)}(${DOW[d.getDay()]}) ${x.time}`; };
+    const fmtD = x => { const d = new Date(x.ds + 'T00:00:00'); return `${+x.ds.slice(5, 7)}/${+x.ds.slice(8)}(${DOW[d.getDay()]}) ${escHtml(x.time)}`; };
     // 최근 6개월 — 고른 달이 맨 오른쪽
     const months = [...Array(6)].map((_, i) => { const t = new Date(y, m - 6 + i, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); });
     const cnt = months.map(k => all.filter(x => !x.skip && x.ds.slice(0, 7) === k).length), cmax = Math.max(1, ...cnt);
@@ -166,8 +166,8 @@
       ${skipTxt ? `<div class="st-sub">${skipTxt}</div>` : ''}
       <div class="section-title">작품별</div>
       ${works.map(g => `<div class="st-row" onclick="stToggle('${jsq(g.key)}')">
-          <span class="st-name">${g.icon} ${escHtml(g.name)}</span>
-          <span class="st-bar"><span class="st-fill" style="width:${(g.past + g.next) / max * 100}%"><i style="width:${g.past / (g.past + g.next) * 100}%;background:${g.color}"></i><i style="flex:1;background:${g.color};opacity:.35"></i></span></span>
+          <span class="st-name">${escHtml(g.icon)} ${escHtml(g.name)}</span>
+          <span class="st-bar"><span class="st-fill" style="width:${(g.past + g.next) / max * 100}%"><i style="width:${g.past / (g.past + g.next) * 100}%;background:${escHtml(g.color)}"></i><i style="flex:1;background:${escHtml(g.color)};opacity:.35"></i></span></span>
           <span class="st-n">${g.past + g.next}</span></div>
         ${_stOpen === g.key ? `<div class="st-list">${g.list.sort((a, b) => (a.ds + a.time).localeCompare(b.ds + b.time)).map(x =>
           `<div onclick="document.getElementById('ov-stats').classList.remove('open');openDay('${x.ds}')">${fmtD(x)}${x.ds >= todayStr ? ' · 예정' : ''}${x.cast.length ? ' · ' + escHtml(x.cast.map(bareName).join(' ')) : ''}</div>`).join('')}</div>` : ''}`).join('')}
@@ -208,7 +208,7 @@
       <div class="app-list-item">
         <div class="app-list-dot" style="background:${app.color}"></div>
         <div class="app-list-name">
-          ${app.icon ? app.icon + ' ' : ''}${app.name}
+          ${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(app.name)}
           <div class="app-list-note">${note}</div>
         </div>
         ${iconOff ? `<button class="app-list-mini" title="프리셋 아이콘·색으로 되돌리기"

@@ -1,7 +1,14 @@
   // 내 일정(커스텀 이벤트) 폼·자동완성·기록 칸, 허브 작품 회차로 옮기기 — index.html 에서 옮김. 순서: hub/README.md
   // ── 커스텀 이벤트 ──
+  // 백업 복원·가져오기로 들어온 내 일정 — 시각·아이콘·색은 화면 곳곳(onclick·style·칩)에 그대로 들어가 읽을 때 위험한 글자를 지운다(12/4).
+  // 이름·장소·메모 같은 글은 그리는 곳에서 escHtml
+  const cuTok = v => typeof v === 'string' ? v.replace(/[<>"'`\\&;]/g, '') : v;
   function getCustom() {
-    try { return JSON.parse(localStorage.getItem(CUSTOM_KEY)) || []; } catch { return []; }
+    try {
+      return (JSON.parse(localStorage.getItem(CUSTOM_KEY)) || []).filter(e => e && typeof e === 'object')
+        .map(e => ({ ...e, time: cuTok(e.time), icon: typeof e.icon === 'string' ? e.icon.replace(/[<>"`]/g, '') : e.icon,
+          color: typeof e.color === 'string' && /[^#\w\s,.()%-]/.test(e.color) ? undefined : e.color }));
+    } catch { return []; }
   }
   function saveCustom(list) { lsSet(CUSTOM_KEY, JSON.stringify(list)); }
 
@@ -20,6 +27,8 @@
   const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // onclick="f('…')" 안에 넣는 글 — JS 따옴표를 먼저, 그다음 HTML 속성용
   const jsq = v => escHtml(String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+  // onclick="openCustomForm('ds',…)" 의 id — 보통은 숫자(Date.now). 백업에서 글자 id 가 와도 코드가 되지 않게 따옴표로 (openCustomForm 은 === 로 찾는다)
+  const cfIdArg = id => typeof id === 'number' && Number.isFinite(id) ? String(id) : `'${jsq(id)}'`;
   const customLabel = e => escHtml((customKind(e) === 'etc' || e.icon ? customIcon(e) + ' ' : '') + e.name);   // 공연은 직접 고른 아이콘만
   // 달력 월 칩 — 공연은 등록 작품 칩처럼 시각+이름만(고른 아이콘도 안 붙임), 기타만 아이콘 (11/29)
   const customChipLabel = e => escHtml((customKind(e) === 'etc' ? customIcon(e) + ' ' : '') + e.name);
@@ -85,6 +94,7 @@
     renderCustomPhotosArea(_customPendingPhotos);
     document.getElementById('ov-detail').classList.remove('open');
     document.getElementById('ov-custom').classList.add('open');
+    document.getElementById('sheet-custom').scrollTop = 0;   // 앞서 내려 둔 자리 그대로 열려 제목이 안 보였다 (12/4)
   }
   // ── 공연명 자동완성 (11/17) ──
   // 허브 작품(이름·전체 이름·별칭)과 예전에 쓴 내 공연 이름을 띄운다.

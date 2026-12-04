@@ -37,7 +37,7 @@
         : '';
       return `<div class="preset-item${isAdded ? ' added' : ''}" onclick="fillPresetForm('${p.id}')">
         <div class="preset-dot" style="background:${p.color}"></div>
-        <div class="preset-name">${p.icon ? p.icon + ' ' : ''}${p.name}${p.kind === 'data' ? ' <span class="preset-kind">정보만</span>' : ''}</div>
+        <div class="preset-name">${p.icon ? escHtml(p.icon) + ' ' : ''}${escHtml(p.name)}${p.kind === 'data' ? ' <span class="preset-kind">정보만</span>' : ''}</div>
         ${tail}
         <div class="preset-add">${isAdded ? '추가됨' : '+ 추가'}</div>
       </div>`;

@@ -182,7 +182,7 @@
     history.pushState({pwa:true}, '');
     for (const id of OVERLAY_CLOSE_ORDER) {
       const el = document.getElementById(id);
-      if (el?.classList.contains('open')) { el.classList.remove('open'); return; }
+      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else el.classList.remove('open'); return; }   // 메모는 날짜 상세에서 열었으면 그리로
     }
     if (!document.getElementById('home-search').hidden) { closeSearch(); return; }
     if (!document.getElementById('home-hearts').hidden) { closeHearts(); return; }

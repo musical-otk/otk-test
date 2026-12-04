@@ -286,7 +286,7 @@
       const open = can ? '열기 ›' : '페이지 주소 없음';
       return `<div class="preset-item${can ? '' : ' added'}" onclick="peekApp('${app.id}')">
         <div class="preset-dot" style="background:${app.color}"></div>
-        <div class="preset-name">${app.icon ? app.icon + ' ' : ''}${app.name}</div>
+        <div class="preset-name">${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(app.name)}</div>
         ${date}<div class="preset-add">${open}</div>
       </div>`;
     }).join('');

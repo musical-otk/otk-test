@@ -101,11 +101,11 @@
     const shown = works.filter(keepOut), folded = works.filter(a => !keepOut(a));
     const wRow = a => { const on = workOn(f, a.id);
       return `<button class="fx-li${on ? '' : ' off'}" role="switch" aria-checked="${on}" onclick="toggleWorkOn('${a.id}')">
-        <span class="fx-ico">${a.icon || '🎭'}</span><span class="fx-t">${escHtml(a.name)}${isFinished(a.id) ? ' ' + doneTag : ''}</span>${fxSw(on)}</button>`; };
+        <span class="fx-ico">${escHtml(a.icon || '🎭')}</span><span class="fx-t">${escHtml(a.name)}${isFinished(a.id) ? ' ' + doneTag : ''}</span>${fxSw(on)}</button>`; };
     // 관심 배우
     const info = H.actors.map(n => ({ n, ws: fxActorWorks(n, f, index, vr) }));
     const busy = x => f.offActors.includes(x.n) || x.ws.some(w => w.live || w.off || w.inView);
-    const chip = (n, w) => `<button class="fx-w${w.off ? '' : ' on'}${w.live ? '' : ' done'}" role="switch" aria-checked="${!w.off}" onclick="setFilterActorWork('${jsq(n)}','${w.a.id}')">${w.a.icon ? w.a.icon + ' ' : ''}${escHtml(w.a.name)}${w.live ? '' : ' ' + doneTag}</button>`;
+    const chip = (n, w) => `<button class="fx-w${w.off ? '' : ' on'}${w.live ? '' : ' done'}" role="switch" aria-checked="${!w.off}" onclick="setFilterActorWork('${jsq(n)}','${w.a.id}')">${w.a.icon ? escHtml(w.a.icon) + ' ' : ''}${escHtml(w.a.name)}${w.live ? '' : ' ' + doneTag}</button>`;
     const aRow = ({ n, ws }) => {
       const nOn = !f.offActors.includes(n), esc = jsq(n), open = _fxOpenActors.has(n);
       let c = 0; const foldVis = ws.filter(w => w.off || ((w.inView || w.live) && c < FX_SHOW && ++c));   // 꺼 둔 칩만 제한 밖, 나머지는 정렬 순(보는 기간 → 진행 중) 3개
@@ -201,7 +201,7 @@
       const state = !rows.length ? '' : left ? ` · 남은 ${left}회` : ' · 종료';
       const on = isTabVisible(getApps().find(a => a.id === id) || { id });
       return `<div class="hp-row" onclick="closeHearts();showSearch();pickSearch('work','${id}')">
-        <span class="hp-name">${w.icon || ''} ${w.fullName || w.name}</span>
+        <span class="hp-name">${escHtml(w.icon || '')} ${escHtml(w.fullName || w.name)}</span>
         <span class="hp-sub">${[kind(w), dates.length && `~${dates[dates.length - 1].slice(5).replace('-', '/')}`, state.replace(/^ · /, '')].filter(Boolean).join(' · ')}</span>
         <button class="hp-vis${on ? ' on' : ''}" title="위쪽 작품 버튼 줄에 보이기" onclick="event.stopPropagation();cycleVisibility('${id}');renderHearts()">${on ? 'ON' : 'OFF'}</button>
         <button class="srch-heart on" title="관심 빼기" onclick="event.stopPropagation();unheartFromBox('work','${id}')">♥</button>
@@ -211,7 +211,7 @@
       const ws = (actors.get(n) || []).filter(w => rowsW(w.id).some(s => s.date >= todayStr && getActorFields(s).some(k => s[k] === n)));
       return `<div class="hp-row" onclick="closeHearts();showSearch();pickSearch('actor','${esc(n)}')">
         <span class="hp-name">${actorLabel(n)}</span>
-        <span class="hp-sub">${ws.length ? ws.map(w => w.icon || w.name).join(' ') : '남은 공연 없음'}</span>
+        <span class="hp-sub">${ws.length ? escHtml(ws.map(w => w.icon || w.name).join(' ')) : '남은 공연 없음'}</span>
         <button class="srch-heart on" title="관심 빼기" onclick="event.stopPropagation();unheartFromBox('actor','${esc(n)}')">♥</button>
       </div>`;
     };

@@ -11,7 +11,9 @@
           // 볼지 말지 고민 중 — 전용 앱은 '미정 (예매 미확정)'(isBooked:false), 허브·내 일정은 tentative. 양도한 표는 양도가 먼저
           const tentative = !transferred && (r.isBooked === false || !!r.tentative);
           (map[r.date] = map[r.date] || []).push({
-            appId: app.id, time: r.time, showId: r.showId || null,
+            // 시각·회차 id 는 onclick 안에 그대로 들어간다 — 백업으로 들어온 따옴표·태그는 지운다(12/4)
+            appId: app.id, time: typeof r.time === 'string' ? r.time.replace(/[<>"'`\\&;]/g, '') : r.time,
+            showId: typeof r.showId === 'string' ? r.showId.replace(/[<>"'`\\&;]/g, '') || null : r.showId || null,
             rid: r.id || '#' + i,   // 표 하나를 가리키는 값 — 아주 옛 기록은 id 가 없어 자리 번호로
             seatZone: r.seatZone, seatRow: r.seatRow, seatNumber: r.seatNumber, seatFloor: r.seatFloor || '',
             // 표는 있었지만 안 본 회차. 관람으로 치지 않되 기록은 남긴다.
@@ -290,7 +292,7 @@
           <div class="wk-time">${s.time || '—'}</div>
           <div class="wk-body">
             <div class="wk-line1">
-              <span class="wk-app" style="color:${app.color}">${app.icon ? app.icon + ' ' : ''}${sessName(app, s)}</span>
+              <span class="wk-app" style="color:${app.color}">${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(sessName(app, s))}</span>
               ${mark}${seat ? `<span class="wk-seat">${seat}</span>` : ''}
               ${extra ? `<span class="wk-note">${extra}</span>` : ''}
             </div>
@@ -425,14 +427,14 @@
              ${trans ? `title="양도${trans.transferTo ? ' · ' + escHtml(trans.transferTo) : ''}"` : ''}>
           <span class="sess-card-time">${fmtTime(s.time)}</span>
           ${attCnt >= 2 ? `<span class="sess-card-dots" title="${attCnt}장">${'<i></i>'.repeat(Math.min(attCnt, 3))}</span>` : ''}
-          <span class="sess-card-name">${trans ? '<b>↪</b> ' : ''}${sessName(s._app, s)}</span>
+          <span class="sess-card-name">${trans ? '<b>↪</b> ' : ''}${escHtml(sessName(s._app, s))}</span>
         </div>`);
 
       // 회차가 적으면 시각을 그대로, 몰린 날만 축으로 접는다.
       const restLines = rest.length > 0 && rest.length <= MAX_TIME_LINES;
       const restRows = restLines ? rest.map(({ s }) =>
               `<div class="sess-dim"><i style="background:${s._app.color}"></i>` +
-              `<span>${fmtTime(s.time)}</span><span class="sess-dim-name">${sessName(s._app, s)}</span></div>`) : [];
+              `<span>${fmtTime(s.time)}</span><span class="sess-dim-name">${escHtml(sessName(s._app, s))}</span></div>`) : [];
       const restBadges = rest.length === 0 || restLines ? ''
           : (usedAxis = true, `<div class="sess-axis">${rest.map(({ s }) =>
               `<i style="left:${axisPos(s.time)}%;background:${s._app.color}"></i>`).join('')}</div>`);

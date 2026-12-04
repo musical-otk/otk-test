@@ -300,7 +300,7 @@
 </div>
 
 <!-- 필터 — 잠깐 한두 작품만 보고 싶을 때가 잦아 설정과 따로 뺀다 -->
-<div class="overlay" id="ov-filter">
+<div class="overlay" id="ov-filter" onclick="if(event.target===this)closeFilter()">
   <div class="sheet settings-sheet">
     <div class="sheet-handle"></div>
     <div class="settings-hd">
@@ -395,7 +395,7 @@
 </div>
 
 <!-- 메모/사진 폼 -->
-<div class="overlay" id="ov-note" onclick="closeOnBg(event,'ov-note')">
+<div class="overlay" id="ov-note" onclick="if(event.target===this)closeNoteForm()">
   <div class="sheet" id="sheet-note" style="max-height:88vh">
     <div class="sheet-handle"></div>
     <div class="custom-hd">

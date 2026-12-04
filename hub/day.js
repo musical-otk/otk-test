@@ -20,20 +20,20 @@
     if (!recs.length) return '';
     return `<div class="tk-list">${recs.map(r => {
       const [st, lbl] = tkStOf(r, past);
-      const open = !ed && !jump ? '' : viaEv ? `evRec('${app.id}','${ds}','${time}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
-        : ed ? `openExtraRec('${ds}','${time}','${app.id}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
-        : `jumpToApp('${app.id}','${ds}','${time}',true)`;
+      const open = !ed && !jump ? '' : viaEv ? `evRec('${app.id}','${ds}','${jsq(time)}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
+        : ed ? `openExtraRec('${ds}','${jsq(time)}','${app.id}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
+        : `jumpToApp('${app.id}','${ds}','${jsq(time)}',true)`;
       // 양도 완료는 받은 사람이 있으면 양도가 자리에 '→ 이름' (11/29), 없으면 양도가 그대로
       const price = st === 'sold' && r.transferTo ? '→ ' + escHtml(r.transferTo)
         : (st === 'sell' || st === 'sold') && Number(r.salePrice) > 0 ? Number(r.salePrice).toLocaleString() + '원' : '';
       const copy = !noCopy && !past && st !== 'sold'
-        ? `<button class="tk-copy" onclick="event.stopPropagation();copyEvTransfer('${app.id}','${ds}','${time}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')">정보 복사</button>` : '';
+        ? `<button class="tk-copy" onclick="event.stopPropagation();copyEvTransfer('${app.id}','${ds}','${jsq(time)}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')">정보 복사</button>` : '';
       return tkLine(st, lbl, fmtSeat(r), price, copy, r.memo, open);
     }).join('')}</div>`;
   }
   // 회차에 하나 — 기록이 없으면 보라 테두리 알약, 있으면 조용한 글자 버튼(한 장 더). 지난 회차는 '관람 기록' (리뷰 11/29 B11)
   const xrAddBtn = (app, ds, time, showId, n) =>
-    `<button class="ds-act ds-add${n ? '' : ' pill'}" onclick="openExtraRec('${ds}','${time}','${app.id}','${jsq(showId)}'${n ? ",'new'" : ''})">+ ${ds < todayStr ? '관람 기록' : '예매 기록'}</button>`;
+    `<button class="ds-act ds-add${n ? '' : ' pill'}" onclick="openExtraRec('${ds}','${jsq(time)}','${app.id}','${jsq(showId)}'${n ? ",'new'" : ''})">+ ${ds < todayStr ? '관람 기록' : '예매 기록'}</button>`;
   // 첫 줄 공연장 — 회차에 걸린 '공연장: …' 이벤트(지방 투어)가 먼저, 없으면 작품 정보의 venue (기타 공연은 그 공연 것)
   const VENUE_EV = /^공연장\s*[:：]\s*(.+)$/;
   function dsVenue(app, showId, evs) {
@@ -45,7 +45,7 @@
   const dsTop = (time, venue, go) =>
     `<div class="ds-top"><span class="session-time">${escHtml(time)}</span><span class="ds-venue">${escHtml(venue || '')}</span>${go || ''}</div>`;
   const dsName = (icon, name, mine) =>
-    `<div class="session-name">${icon ? `<span class="ds-ic">${icon}</span>` : ''}${name}${mine ? '<small>내 일정</small>' : ''}</div>`;
+    `<div class="session-name">${icon ? `<span class="ds-ic">${escHtml(icon)}</span>` : ''}${name}${mine ? '<small>내 일정</small>' : ''}</div>`;
   async function openDay(ds) {
     _customFormDs = ds;
     await loadSeatPlans();
@@ -105,7 +105,7 @@
       const evs = evAll.filter(e => !VENUE_EV.test(e.name || ''));   // '공연장: …' 은 첫 줄 공연장으로
       return `<div class="session-row ${n ? 'ds-has' : 'ds-none'}" style="--c:${s._app.color}">
         ${dsTop(tm, dsVenue(s._app, s._showId || '', evAll), go)}
-        ${dsName(s._app.icon, sessName(s._app, s))}
+        ${dsName(s._app.icon, escHtml(sessName(s._app, s)))}
         <div class="session-cast">${cast}</div>
         ${attHtml}
         ${evs.length ? `<div class="session-evs">${evs.map(e => `<span class="ev-tap" onclick="openEvSess('${s._app.id}','${ds}','${tm}','${s._showId || ''}','${jsq(e.name)}')"><i style="background:${e.color || s._app.color}"></i>${e.name}</span>`).join('')}</div>` : ''}
@@ -119,7 +119,7 @@
     const orphans = dayAtt.filter(r => !(schedules[r.appId] || []).some(s => s.date === ds && recHit(r, r.appId, s)));
     const orphanHtml = orphans.map(r => {
       const app = apps.find(a => a.id === r.appId); if (!app) return '';
-      const go = canJump(app) ? `<button class="ds-go" onclick="jumpToApp('${app.id}','${ds}','${r.time || ''}',true)">전용 ›</button>` : '';
+      const go = canJump(app) ? `<button class="ds-go" onclick="jumpToApp('${app.id}','${ds}','${jsq(r.time || '')}',true)">전용 ›</button>` : '';
       return `<div class="session-row ds-has" style="--c:${app.color}">
         ${dsTop(r.time || '—', dsVenue(app, r.showId || '', []), go)}
         ${dsName(app.icon, escHtml(app.name))}
@@ -134,7 +134,7 @@
       const cPhotoIds = e.photoIds || [];
       const cPhotos = cPhotoIds.map(id => photoMap[id]).filter(Boolean);
       _dayNotePhotos['custom_' + e.id] = cPhotos;
-      const edit = `openCustomForm('${ds}',${e.id})`;
+      const edit = `openCustomForm('${ds}',${cfIdArg(e.id)})`;
       const go = `<button class="ds-go" onclick="${edit}">수정</button>`;
       const photosRow = cPhotos.length ? `<div class="ds-memo" onclick="${edit}">${cPhotos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}</div>` : '';
       const comment = e.comment ? `<div class="ds-info cu-info">${escHtml(e.comment)}</div>` : '';
@@ -142,7 +142,7 @@
         const [st, lbl] = e.tentative ? ['tent', '미정'] : ds < todayStr ? ['seen', '관람'] : ['book', '예매'];
         const info = [e.price ? Number(e.price).toLocaleString() + '원' : '', e.vendor].filter(Boolean).join(' · ');
         const move = (m => m ? `<div class="ds-move-row"><button class="ds-act cu-move" onclick="moveCustomToWork('${jsq(e.id)}','${jsq(m.w.id)}','${jsq(m.s.time || '')}','${jsq(m.s._showId || '')}')">등록된 공연 정보 가져오기</button></div>` : '')(customWorkMatch(e));
-        return `<div class="session-row ds-has" style="--c:${col}">
+        return `<div class="session-row ds-has" style="--c:${escHtml(col)}">
         ${dsTop(e.time || '—', e.place, go)}
         ${dsName(customIcon(e), escHtml(e.name), true)}
         ${e.cast ? `<div class="session-cast">${escHtml(e.cast.split(/\s*[,·]\s*/).join(' · '))}</div>` : ''}
@@ -153,7 +153,7 @@
         ${move}
       </div>`;
       }
-      return `<div class="session-row ds-has" style="--c:${col}">
+      return `<div class="session-row ds-has" style="--c:${escHtml(col)}">
         ${dsTop(e.time || '—', e.place, go)}
         ${dsName(customIcon(e), escHtml(e.name), true)}
         ${e.endDate ? `<div class="ds-info">${evMd(e.date)} ~ ${evMd(e.endDate)}</div>` : ''}

@@ -521,10 +521,17 @@
     return merged;
   }
 
+  // 작품 목록은 백업 복원으로 남이 만든 값이 들어올 수 있다 — 화면 곳곳의 onclick·style·src 에 그대로 들어가는 칸은 읽을 때 막는다(12/4).
+  // id 는 글자·숫자·_.- 만(아니면 뺀다), 색에 ; " 같은 글자가 있으면 기본색, 이름·아이콘의 < > " 는 지운다, 전용 페이지 주소는 javascript:/data: 금지
+  const appTxt = v => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : v;
+  const appSafe = a => a && typeof a.id === 'string' && /^[\w.-]+$/.test(a.id);
   function getApps() {
     try {
-      return (JSON.parse(localStorage.getItem(APPS_KEY)) || [])
-        .map(a => ({ ...a, scheduleUrl: siteUrl(a.scheduleUrl), appUrl: siteUrl(a.appUrl) }));   // 옛 주소로 저장된 것도 지금 주소로
+      return (JSON.parse(localStorage.getItem(APPS_KEY)) || []).filter(appSafe)
+        .map(a => ({ ...a, name: appTxt(a.name), icon: appTxt(a.icon),
+          color: typeof a.color === 'string' && /[^#\w\s,.()%-]/.test(a.color) ? COLOR_PALETTE[0] : a.color,
+          scheduleUrl: siteUrl(a.scheduleUrl),   // 옛 주소로 저장된 것도 지금 주소로
+          appUrl: /^\s*(javascript|data|vbscript):/i.test(a.appUrl || '') ? '' : siteUrl(a.appUrl) }));
     } catch { return []; }
   }
   // 저장 공간이 차면 말없이 실패하지 않게 알리고 다시 던진다(부르는 쪽이 되돌릴 수 있게)

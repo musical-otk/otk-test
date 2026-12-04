@@ -58,6 +58,7 @@
   function saveNotes(n) { lsSet(NOTES_KEY, JSON.stringify(n)); }
 
   let _noteKey = '', _notePendingPhotos = []; // base64[] in memory during editing
+  let _noteFromDay = false;   // 날짜 상세에서 열었나 — 취소·✕·바깥·뒤로로 닫으면 날짜 상세로 돌아간다 (12/4)
 
   async function openNoteForm(key, appName) {
     _noteKey = key;
@@ -67,10 +68,15 @@
     const photoMap = await PhotoDB.getMany(note.photoIds || []);
     _notePendingPhotos = (note.photoIds || []).map(id => photoMap[id]).filter(Boolean);
     renderNotePhotosArea(_notePendingPhotos);
-    document.getElementById('ov-detail').classList.remove('open');
+    const det = document.getElementById('ov-detail');
+    _noteFromDay = det.classList.contains('open');
+    det.classList.remove('open');
     document.getElementById('ov-note').classList.add('open');
   }
-  function closeNoteForm() { document.getElementById('ov-note').classList.remove('open'); }
+  function closeNoteForm() {
+    document.getElementById('ov-note').classList.remove('open');
+    if (_noteFromDay) { _noteFromDay = false; document.getElementById('ov-detail').classList.add('open'); }
+  }
 
   function renderNotePhotosArea(photos) {
     const thumbs = photos.map((src, i) => `

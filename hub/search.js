@@ -104,7 +104,7 @@
       });
       // 셋이면 작게, 넷부터는 앞 둘 + '+N' (시안 E1)
       const show = icons.length > 3 ? icons.slice(0, 2) : icons;
-      const row = icons.length ? `<span class="mc-r${icons.length >= 3 ? ' n3' : ''}">${show.map(i => `<i>${i}</i>`).join('')}${icons.length > show.length ? `<small>+${icons.length - show.length}</small>` : ''}</span>` : '';
+      const row = icons.length ? `<span class="mc-r${icons.length >= 3 ? ' n3' : ''}">${show.map(i => `<i>${escHtml(i)}</i>`).join('')}${icons.length > show.length ? `<small>+${icons.length - show.length}</small>` : ''}</span>` : '';
       cellA.push(`<button class="mc-day${ss.length ? ' on' : ''}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}" data-ds="${ds}"
         onclick="myCalPick('${ds}')"><span class="mc-n">${d}</span>${row}</button>`);
     }
@@ -145,7 +145,7 @@
       // 고른 날 테두리를 숫자 칸부터 막대 줄까지 한 네모로(12/4) — 막대는 테두리 안을 지나간다
       const si = wk.indexOf(_myCalSel), selBg = si >= 0 ? `<i class="mc-selbg" style="left:calc(${si / 7 * 100}% + .5px);width:calc(${100 / 7}% - 1px)"></i>` : '';
       out[k] = `<div class="mc-evw${si >= 0 ? ' has-sel' : ''}" data-days="${wk.join(',')}" style="height:${nl * 16}px">${selBg}${segs.filter(g => g.l < 3).map(g => `<div class="mc-bar${g.cl ? ' cl' : ''}${g.cr ? ' cr' : ''}" title="${escHtml(g.r.name)}" onclick="myCalBarPick(event,this)"
-        style="left:calc(${g.a / 7 * 100}% + 2px);width:calc(${(g.b - g.a + 1) / 7 * 100}% - 4px);top:${g.l * 16}px">${g.r.w.icon || ''} ${escHtml(evShort(g.r.name))}</div>`).join('')}${hid ? `<small class="mc-evm">+${hid}</small>` : ''}</div>`;
+        style="left:calc(${g.a / 7 * 100}% + 2px);width:calc(${(g.b - g.a + 1) / 7 * 100}% - 4px);top:${g.l * 16}px">${escHtml(g.r.w.icon || '')} ${escHtml(evShort(g.r.name))}</div>`).join('')}${hid ? `<small class="mc-evm">+${hid}</small>` : ''}</div>`;
     }
     return out;
   }
@@ -167,13 +167,13 @@
         // 등록 작품이면 그 회차 캐스팅·이벤트까지
         const w = x.appId && c.works.find(k => k.id === x.appId);
         const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
-        const go = x.customId !== undefined ? `openCustomForm('${ds}',${x.customId})` : `openEvSess('${x.appId}','${ds}','${x.time}','${x.showId}',-1)`;
-        return `<div class="mg-row mine${myTicketCls(x.rs)}" onclick="${go}"><span class="mg-t">${x.time}</span>
-          <span class="mg-b"><span class="mg-n"><i>${x.icon}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) + evTxt(w, s) : ''}</span>${x.rs ? sessMarkBox(x.rs, past) : ''}</div>`;
+        const go = x.customId !== undefined ? `openCustomForm('${ds}',${cfIdArg(x.customId)})` : `openEvSess('${jsq(x.appId)}','${ds}','${jsq(x.time)}','${jsq(x.showId)}',-1)`;
+        return `<div class="mg-row mine${myTicketCls(x.rs)}" onclick="${go}"><span class="mg-t">${escHtml(x.time)}</span>
+          <span class="mg-b"><span class="mg-n"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) + evTxt(w, s) : ''}</span>${x.rs ? sessMarkBox(x.rs, past) : ''}</div>`;
       }).join('');
     }
     const workH = ss.map(({ w, s }) => {
-      const nm = withName ? `<span class="mg-n"><i>${w.icon || ''}</i>${escHtml(w.name || '')}</span>` : `<span class="mg-n ico"><i>${w.icon || ''}</i></span>`;
+      const nm = withName ? `<span class="mg-n"><i>${escHtml(w.icon || '')}</i>${escHtml(w.name || '')}</span>` : `<span class="mg-n ico"><i>${escHtml(w.icon || '')}</i></span>`;
       const rs = (att[ds] || []).filter(r => recHit(r, w.id, s));
       return `<div class="mg-row${myTicketCls(rs)}" data-w="${w.id}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)"><span class="mg-t">${s.time || ''}</span>
         <span class="mg-b">${nm}${castNW(w, s)}${evTxt(w, s)}</span>${sessMarkBox(rs, past)}</div>`; }).join('');
@@ -186,7 +186,14 @@
     if (ds < todayStr) _srchPastOpen = Math.max(_srchPastOpen, ((_myCalT && _myCalT.shown) || []).filter(x => x.s.date >= ds && x.s.date < todayStr).length);
     setMyCal('');
     const el = document.querySelector(`.srch-sess > .srch-row[data-ds="${ds}"]`);
-    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); _srchFlash = { ds, until: Date.now() + 1200 }; srchFlashKeep(); setTimeout(srchFlashKeep, 1250); }
+  }
+  // 깜빡일 줄 — 그 사이 renderSearch 가 다시 그려도(공연 정보 늦게 도착 등) 깜빡임이 남게 기억해 두고 그릴 때마다 다시 붙인다 (12/4)
+  let _srchFlash = null;
+  function srchFlashKeep() {
+    const f = _srchFlash, el = f && document.querySelector(`.srch-sess > .srch-row[data-ds="${f.ds}"]`);
+    if (f && Date.now() >= f.until) _srchFlash = null;
+    if (el) el.classList.toggle('flash', !!_srchFlash);
   }
   // 배우 카드에서 끈 작품 id — 이 화면에서만(저장 안 함), 다른 것을 열면 다시 모두 켬(12/3)
   const _srchOffWorks = new Set();
@@ -501,7 +508,7 @@
     const fltList = a => a.length ? `<div class="flt-list">${a.join('')}</div>` : '';
     const newIds = newWorkIds();
     const workHit = w => `<button class="flt-hit" onclick="pickSearch('work','${w.id}')">
-        <span class="flt-hit-name">${w.icon ? w.icon + ' ' : ''}${w.fullName || w.name}${getHearts().works.includes(w.id) ? ' <span class="flt-hit-heart">♥</span>' : ''}${newIds.includes(w.id) ? '<span class="flt-hit-new" aria-label="새 작품">N</span>' : ''}</span>
+        <span class="flt-hit-name">${w.icon ? escHtml(w.icon) + ' ' : ''}${escHtml(w.fullName || w.name)}${getHearts().works.includes(w.id) ? ' <span class="flt-hit-heart">♥</span>' : ''}${newIds.includes(w.id) ? '<span class="flt-hit-new" aria-label="새 작품">N</span>' : ''}</span>
         <span class="flt-hit-sub">${[kindTag(w), !live(w) && '종료'].filter(Boolean).join(' · ')}</span>
         ${bookedOnly(w) ? `<span class="flt-hit-bk">🎫 예매 <span class="n">${bookedOnly(w)}</span></span>` : ''}
       </button>`;
@@ -531,7 +538,7 @@
     const dayRows = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => `<div class="srch-row" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
             <span class="filter-group-dot" style="background:${w.color}"></span>
             <span class="srch-time">${s.time || ''}</span>
-            <span class="srch-name">${w.icon || ''} ${sessName(w, s)}</span>
+            <span class="srch-name">${escHtml(w.icon || '')} ${escHtml(sessName(w, s))}</span>
             <span class="srch-sub">${castHtml(w, s)}${(ev => ev.length ? ` <span class="mc-ev">${ev.join(' · ')}</span>` : '')(
               eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => evShort(e.name)))}</span>
             ${(rs => rs.length ? `<span class="srch-tag mine">${rs.some(r => !r.transferred) ? escHtml(sessMarkText(rs, ds < todayStr)) : '↪ 양도'}</span>` : '')(
@@ -586,7 +593,7 @@
                      ...ticketLinks(info, off).map(k => `<a class="srch-link" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`)].filter(Boolean).join('');
       return `<div class="srch-card">
         <div class="srch-card-hd">
-          <span class="srch-name">${w.icon || ''} ${w.fullName || w.name}</span>${kindTag(w) === '전용 페이지' ? `<button class="srch-tag go" onclick="openAppFromSearch('${w.id}')">전용 페이지 ›</button>` : kindTag(w) ? `<span class="srch-tag">${kindTag(w)}</span>` : ''}
+          <span class="srch-name">${escHtml(w.icon || '')} ${escHtml(w.fullName || w.name)}</span>${kindTag(w) === '전용 페이지' ? `<button class="srch-tag go" onclick="openAppFromSearch('${w.id}')">전용 페이지 ›</button>` : kindTag(w) ? `<span class="srch-tag">${kindTag(w)}</span>` : ''}
           <span class="srch-hd-right">${getHearts().works.includes(w.id) ? `<button class="srch-open" onclick="closeSearch();switchView('${w.id}')">탭 열기 ›</button>` : ''}${heart(w)}</span></div>
         <div class="srch-sub">${[info.venue || ai.venue, period].filter(Boolean).join(' · ')}</div>
         ${links ? `<div class="srch-links">${links}</div>` : ''}${rewatchRow(info, ai)}
@@ -673,7 +680,7 @@
       xsAll.forEach(x => { let g = byWork.find(k => k.w.id === x.w.id); if (!g) byWork.push(g = { w: x.w, xs: [] }); g.xs.push(x); });
       // 배우 카드에서 (켠) 작품이 둘 이상이면 줄마다 작품 아이콘·이름, 요약 칸마다 작품 아이콘
       const multi = withIcon && new Set(items.map(x => x.w.id)).size > 1;
-      let evl = byWork.map(({ w, xs }) => evRuns(xs, multi ? `<i>${w.icon || '•'}</i>` : '')).join('');
+      let evl = byWork.map(({ w, xs }) => evRuns(xs, multi ? `<i>${escHtml(w.icon || '•')}</i>` : '')).join('');
       evl = evl ? `<div class="ml-evl">${evl}</div>` : '';
       // 작품 카드 — 배역 표 마지막 행으로. 달력 모드엔 행 없음(이벤트는 달력 막대로, 12/1)
       if (evOut && !withIcon) { if (!(cal && cal.mode)) evOut.evl = (evOut.evl || '') + evl; evl = ''; }
@@ -685,7 +692,7 @@
         const one = ev, d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 목록 맨 위/'이벤트' 행에도 요약
         return `<div class="srch-row ml-b${d1 ? ' ml-d1' : ''}" data-ds="${s.date}" data-w="${w.id}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
           <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
-          <span class="ml-c srch-sub">${multi ? `<span class="ml-mn"><i>${w.icon || '•'}</i>${escHtml(w.name || '')}</span>` : ''}${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
+          <span class="ml-c srch-sub">${multi ? `<span class="ml-mn"><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</span>` : ''}${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
         </div>`;
       };
       // 목록 + 내 일정(12/1): 그날 이 카드 회차 줄 밑에 내 일정 줄(시각 순) — 이 카드 회차 기록은 빼고, 다른 작품 표엔 ● 예매/○ 미정.
@@ -697,13 +704,13 @@
         mineDone.add(ds);
         const mine = myDayItems(ds, mineCtx).filter(x => !(x.rec && items.some(({ w, s }) => s.date === ds && recHit(x.rec, w.id, s))));
         return h + mine.map(x => {
-          const go = x.customId !== undefined ? `openCustomForm('${ds}',${x.customId})` : `openEvSess('${x.appId}','${ds}','${x.time}','${x.showId}',-1)`;
+          const go = x.customId !== undefined ? `openCustomForm('${ds}',${cfIdArg(x.customId)})` : `openEvSess('${jsq(x.appId)}','${ds}','${jsq(x.time)}','${jsq(x.showId)}',-1)`;
           // 등록 작품이면 그날 상자처럼 그 회차 캐스팅·이벤트까지(12/1)
           const w = x.appId && mineCtx.works.find(k => k.id === x.appId);
           const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
           const ev = s ? eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name) : [];
-          return `<div class="srch-row ml-b ml-mine" data-ds="${ds}" onclick="${go}"><span class="ml-d"></span><span class="ml-t">${x.time}</span>
-            <span class="ml-c srch-sub"><span class="ml-mn"><i>${x.icon}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) : ''}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span>${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</div>`;
+          return `<div class="srch-row ml-b ml-mine" data-ds="${ds}" onclick="${go}"><span class="ml-d"></span><span class="ml-t">${escHtml(x.time)}</span>
+            <span class="ml-c srch-sub"><span class="ml-mn"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) : ''}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span>${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</div>`;
         }).join('');
       };
       const pastBtns = `${more ? `<button class="srch-back" onclick="_srchPastOpen+=10;renderSearch()">${nPast ? `지난 회차 ${more}개 더 보기 <span class="srch-past-n">(${Math.min(10, more)}개)</span> ▾` : `지난 회차 ${past.length}개 ▾`}</button>` : ''}${nPast ? `<button class="srch-back" onclick="_srchPastOpen=0;renderSearch()">접기 ▴</button>` : ''}`;
@@ -723,7 +730,7 @@
     const rewatchRow = (info, ai) => {
       const rw = info.rewatch || {}, rc = ai.rewatchCard || {};
       const ms = rw.card || rc.milestones || [];
-      const base = rw.card ? 'shows/' : ((getApps().find(a => a.id === _srchSel.key) || allPresets().find(p => p.id === _srchSel.key)) || {}).appUrl || '';
+      const base = info.rewatch ? 'shows/' : ((getApps().find(a => a.id === _srchSel.key) || allPresets().find(p => p.id === _srchSel.key)) || {}).appUrl || '';
       const imgs = (rw.images || rc.images || []).map(u => /^(https?:)?\//.test(u) ? u : base + u);
       if (!ms.length && !imgs.length) return '';
       window._rwImgs = imgs;
@@ -740,11 +747,11 @@
       const on = getHearts().actors.includes(n);
       const wkChip = w => {
         const p = shownWorks.includes(w), last = p && shownWorks.length === 1;
-        return `<button class="srch-chip srch-wk" aria-pressed="${p}"${last ? ' aria-disabled="true"' : ` onclick="toggleSrchWork('${jsq(w.id)}')"`}><i>${w.icon || '•'}</i>${escHtml(w.name || '')}</button>`;
+        return `<button class="srch-chip srch-wk" aria-pressed="${p}"${last ? ' aria-disabled="true"' : ` onclick="toggleSrchWork('${jsq(w.id)}')"`}><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</button>`;
       };
       return `<div class="srch-card">
         <div class="srch-card-hd"><span class="srch-name">${actorLabel(n)}</span>
-          ${inWorks.length > 1 ? inWorks.map(wkChip).join('') : `<span class="srch-sub">${inWorks.map(w => `${w.icon || ''}${w.name}`).join(' · ')}</span>`}
+          ${inWorks.length > 1 ? inWorks.map(wkChip).join('') : `<span class="srch-sub">${inWorks.map(w => escHtml(`${w.icon || ''}${w.name}`)).join(' · ')}</span>`}
           <span class="srch-hd-right"><button class="srch-heart ln${on ? ' on' : ''}" title="${on ? '필터에서 빼기' : '필터에 넣기'}" aria-label="${on ? '필터에서 빼기' : '필터에 넣기'}"
             onclick="toggleActorHeart('${n.replace(/'/g, "\\'")}')">${HEART_SVG}</button></span></div>
         ${sessList(items, true, myCalBox(items, true)) || '<div class="srch-sub">앞으로 회차 없음</div>'}
@@ -755,7 +762,7 @@
       const back = `<button class="srch-back" onclick="backSearch()">‹ 목록</button>`;
       const w = _srchSel.type === 'work' && works.find(x => x.id === _srchSel.key);
       const a = _srchSel.type === 'actor' && actors.get(_srchSel.key);
-      if (w || a) { box.innerHTML = back + (w ? workCard(w) : actorCard(_srchSel.key, a)); return; }
+      if (w || a) { box.innerHTML = back + (w ? workCard(w) : actorCard(_srchSel.key, a)); if (_srchFlash) srchFlashKeep(); return; }
       _srchSel = null;   // 관심을 빼서 목록에서 사라진 경우 — 목록으로 돌아간다
     }
 
@@ -766,7 +773,7 @@
     if (as.length) html += `<div class="flt-sec">배우</div>` + fltList(as.map(([n, inWorks]) =>
       `<button class="flt-hit" onclick="pickSearch('actor','${esc(n)}')">
         <span class="flt-hit-name">${actorLabel(n)}</span>
-        <span class="flt-hit-sub">${inWorks.length ? inWorks.map(w => `<span title="${w.name}">${w.icon || w.name}</span>`).join(' ') : '남은 공연 없음'}</span>
+        <span class="flt-hit-sub">${inWorks.length ? inWorks.map(w => `<span title="${escHtml(w.name)}">${escHtml(w.icon || w.name)}</span>`).join(' ') : '남은 공연 없음'}</span>
       </button>`));
 
     // 이벤트 — 이름(설명 포함)에 걸린 것 중 아직 안 끝난 것. 누르면 그 작품 자세히
@@ -783,8 +790,8 @@
     _evGroups = evs;
     if (evs.length) html += `<div class="flt-sec">이벤트</div>` + fltList(evs.map(({ w, name, list }, gi) =>
       `<button class="flt-hit" onclick="openEvGroup(${gi})">
-        <span class="flt-hit-name">${w.icon ? w.icon + ' ' : ''}${name}</span>
-        <span class="flt-hit-sub">${w.name} · ${list.slice(0, 4).map(evWhen).join(' · ')}${list.length > 4 ? ` 외 ${list.length - 4}회` : ''}</span>
+        <span class="flt-hit-name">${w.icon ? escHtml(w.icon) + ' ' : ''}${name}</span>
+        <span class="flt-hit-sub">${escHtml(w.name)} · ${list.slice(0, 4).map(evWhen).join(' · ')}${list.length > 4 ? ` 외 ${list.length - 4}회` : ''}</span>
       </button>`));
 
     box.innerHTML = html || `<div class="hint" style="padding:8px 2px">${_catalogLoading ? '찾는 중…' : '찾는 결과가 없어요'}</div>` +
