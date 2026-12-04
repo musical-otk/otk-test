@@ -1777,10 +1777,12 @@ async def mcalE1_1130(b):
     # 6. 셋이면 작게, 넷부터 2개 + '+N'
     nn = ok and isinstance(seed, dict) and cm['C']['ic'] == [seed['oi'], seed['oi']] and cm['C']['more'] == '+2' and 0 < cm['A']['small'] < cm['S']['small']
     check("E1 칸: 셋이면 작게, 넷 이상이면 두 개 + '+N'", nn, ok and [cm['C'], cm['A']['small'], cm['S']['small']])
-    # 7. 고른 날 = 옅은 보라 1.5px 테두리, 채움 없음
+    # 7. 고른 날 = 칸 전체 연회색 테두리(채움 없음) — 그 주에 막대가 있으면 .mc-selbg 가 숫자 칸 위~막대 줄 아래까지 감싼다(12/4)
     sel = await es("""(()=>{myCalPick(_E.A); const c=document.querySelector('.mycal .mc-day.sel'); if(!c) return 'no sel'; const cs=getComputedStyle(c);
-      const r=[c.dataset.ds===_E.A, cs.backgroundColor!=='rgba(0, 0, 0, 0)', cs.boxShadow==='none']; myCalPick(_E.A); return r})()""")
-    check('E1 칸: 고른 날은 진한 회색 채움(--sel), 테두리 없음', sel == [True, True, True], sel)
+      const bg=document.querySelector('.mycal .mc-selbg'), cr=c.getBoundingClientRect();
+      const ring = bg ? (()=>{const b=bg.getBoundingClientRect(), w=bg.parentNode.getBoundingClientRect(); return getComputedStyle(bg).borderTopWidth==='2px' && Math.abs(b.top-cr.top)<2 && b.bottom>=w.bottom && Math.abs(b.left-cr.left)<2 && Math.abs(b.right-cr.right)<2})() : cs.boxShadow.includes('inset');
+      const r=[c.dataset.ds===_E.A, cs.backgroundColor==='rgba(0, 0, 0, 0)', ring]; myCalPick(_E.A); return r})()""")
+    check('E1 칸: 고른 날은 칸 전체 연회색 테두리(막대 줄까지), 채움 없음', sel == [True, True, True], sel)
     # 8. 그날 상자에서 칠해진 줄(+ 기타 내 일정 줄) 수 = 그날 칸 이모지 수 — '+ 내 일정'·'달력' 둘 다 (A 는 12/26 처럼 표 두 장인 날)
     cnt = f"""(()=>{{const f={cell}; const out={{}}; ['A','B','T','S','X','C','E'].forEach(k=>{{const ds=_E[k]; _myCalSel=ds; renderSearch(); const box=document.querySelector('.mycal .mg-day');
       const sh=box?box.querySelectorAll('.mg-row.sh-book').length:-1, etc=box?[...box.querySelectorAll('.mg-row.mine')].filter(r=>!r.querySelector('.ml-mk')).length:-1;
