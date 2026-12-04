@@ -10,6 +10,9 @@
     "nol": "https://nol.yanolja.com/ticket/products/26014594",
     "yes24": "https://m.ticket.yes24.com/Perf/60587"
   },
+  "lastShows": {
+    "홍나현": "2027-01-10 18:00"
+  },
   "roles": [
     {
       "key": "ange",
@@ -679,6 +682,249 @@
       "kevin": "박두호",
       "alice": "유낙원",
       "richard": "안창용",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-05",
+      "time": "20:00",
+      "ange": "김도빈",
+      "kevin": "박두호",
+      "alice": "홍나현",
+      "richard": "안창용",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-06",
+      "time": "16:00",
+      "ange": "이석준",
+      "kevin": "최석진",
+      "alice": "유낙원",
+      "richard": "김재범",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-06",
+      "time": "20:00",
+      "ange": "이석준",
+      "kevin": "정재환",
+      "alice": "홍나현",
+      "richard": "오정택",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-07",
+      "time": "20:00",
+      "ange": "오대석",
+      "kevin": "최석진",
+      "alice": "이정화",
+      "richard": "김재범",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-08",
+      "time": "20:00",
+      "ange": "김도빈",
+      "kevin": "박두호",
+      "alice": "유낙원",
+      "richard": "안창용",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "15:00",
+      "ange": "이석준",
+      "kevin": "정재환",
+      "alice": "이정화",
+      "richard": "오정택",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "19:00",
+      "ange": "김도빈",
+      "kevin": "정재환",
+      "alice": "유낙원",
+      "richard": "오정택",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "14:00",
+      "ange": "오대석",
+      "kevin": "박두호",
+      "alice": "홍나현",
+      "richard": "김재범",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "18:00",
+      "ange": "오대석",
+      "kevin": "최석진",
+      "alice": "홍나현",
+      "richard": "안창용",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-12",
+      "time": "20:00",
+      "ange": "이석준",
+      "kevin": "박두호",
+      "alice": "이정화",
+      "richard": "김재범",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "16:00",
+      "ange": "김도빈",
+      "kevin": "최석진",
+      "alice": "유낙원",
+      "richard": "오정택",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "20:00",
+      "ange": "이석준",
+      "kevin": "최석진",
+      "alice": "유낙원",
+      "richard": "오정택",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-14",
+      "time": "20:00",
+      "ange": "오대석",
+      "kevin": "박두호",
+      "alice": "이정화",
+      "richard": "안창용",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-15",
+      "time": "20:00",
+      "ange": "김도빈",
+      "kevin": "정재환",
+      "alice": "유낙원",
+      "richard": "김재범",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "15:00",
+      "ange": "오대석",
+      "kevin": "최석진",
+      "alice": "이정화",
+      "richard": "오정택",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "19:00",
+      "ange": "오대석",
+      "kevin": "박두호",
+      "alice": "이정화",
+      "richard": "김재범",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "14:00",
+      "ange": "김도빈",
+      "kevin": "정재환",
+      "alice": "유낙원",
+      "richard": "안창용",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "18:00",
+      "ange": "이석준",
+      "kevin": "정재환",
+      "alice": "유낙원",
+      "richard": "안창용",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-19",
+      "time": "20:00",
+      "ange": "이석준",
+      "kevin": "최석진",
+      "alice": "유낙원",
+      "richard": "김재범",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "16:00",
+      "ange": "오대석",
+      "kevin": "박두호",
+      "alice": "이정화",
+      "richard": "안창용",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "20:00",
+      "ange": "오대석",
+      "kevin": "박두호",
+      "alice": "이정화",
+      "richard": "안창용",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "ange": "김도빈",
+      "kevin": "정재환",
+      "alice": "유낙원",
+      "richard": "오정택",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "ange": "오대석",
+      "kevin": "최석진",
+      "alice": "이정화",
+      "richard": "김재범",
+      "jeanne": "오유민"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "15:00",
+      "ange": "이석준",
+      "kevin": "박두호",
+      "alice": "유낙원",
+      "richard": "오정택",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "19:00",
+      "ange": "이석준",
+      "kevin": "정재환",
+      "alice": "유낙원",
+      "richard": "오정택",
+      "jeanne": "한수림"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "ange": "김도빈",
+      "kevin": "최석진",
+      "alice": "이정화",
+      "richard": "안창용",
+      "jeanne": "이서현"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "ange": "김도빈",
+      "kevin": "최석진",
+      "alice": "이정화",
+      "richard": "김재범",
       "jeanne": "한수림"
     }
   ],
