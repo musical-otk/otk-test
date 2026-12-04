@@ -223,6 +223,11 @@
     .sd-work-hd { font-weight: 700; font-size: var(--fs-b); margin-bottom: 3px; }
     .sd-line { color: var(--text2); line-height: 1.6; }
     .sd-tag { display: inline-block; min-width: 64px; color: var(--text3); }
+    .sd-more > summary { list-style: none; cursor: pointer; padding: 10px 2px; border-top: 1px solid var(--border); font-size: var(--fs-s); font-weight: 600; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sd-more > summary::-webkit-details-marker { display: none; }
+    .sd-more > summary::after { content: ' ▾'; color: var(--text3); }
+    .sd-more[open] > summary::after { content: ' ▴'; }
+    .sd-more > summary span { font-weight: 400; color: var(--text3); margin-left: 4px; }
 
     #sheet-custom, #sheet-app-form { max-height: 90vh; }
     .custom-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }

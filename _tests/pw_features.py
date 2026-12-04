@@ -136,6 +136,14 @@ async def main():
         await pg.wait_for_timeout(300)
         check('새 회차가 많으면 기간으로(12/10 ~ 12/21 · 12회차)', '12/10 ~ 12/21 · 12회차' in await ev("document.getElementById('set-diff').innerText"))
         await ev("localStorage.removeItem(DIFF_KEY);closeSettings()")
+        # ── 바뀐 점: ♥ 작품만 펼치고 나머지는 '다른 작품 N개'로 접음(12/4) ──
+        await ev("heartWork('show_turing2026')"); await pg.wait_for_timeout(300)
+        fold = await ev("""(()=>{const H='show_turing2026'; const mk=(id,n)=>({id,name:n,icon:'🎭',added:['2026-12-10 20:00'],gone:[],cast:[],ev:[]});
+          localStorage.setItem(DIFF_KEY, JSON.stringify({at:Date.now(), works:[mk('o1','다른1'),mk(H,'내작품'),mk('o2','다른2')]})); openSettings();
+          const b=document.getElementById('set-diff'), d=b.querySelector('details.sd-more'), top=[...b.children].filter(x=>x.classList.contains('sd-work'));
+          return [!!H, top.length===1 && top[0].textContent.includes('내작품'), !!d && !d.open, !!d && d.querySelectorAll('.sd-work').length===2 && d.querySelector('summary').textContent.includes('다른 작품 2개')]})()""")
+        check("바뀐 점: ♥ 작품만 펼치고 나머지는 '다른 작품 N개' 접힘", fold == [True, True, True, True], fold)
+        await ev("localStorage.removeItem(DIFF_KEY);closeSettings();unheartWork('show_turing2026')")
 
         # ── 내 일정: 공연/기타, 아이콘, 기간 ──
         await ev("openCustomForm('2026-12-02')"); await pg.wait_for_timeout(300)

@@ -121,12 +121,15 @@
     // 받은 시각은 버튼 줄 오른쪽에 작게만. '바뀐 점 없음'·'다음부터 알려 드려요' 같은 문장은 안 쓴다 — 바뀐 게 있을 때만 아래에 목록 (11/28)
     const atEl = document.getElementById('sync-at'); if (atEl) atEl.textContent = at;
     box.innerHTML = works.length ? `<div class="sd-when">바뀐 점</div>` : '';
-    box.innerHTML +=
-      works.map(w => `<div class="sd-work"><div class="sd-work-hd">${w.icon} ${w.name}${hearts.includes(w.id) ? ' ♥' : ''}</div>
+    // ♥ 작품만 펼치고 나머지는 '다른 작품 N개' 한 줄로 접는다(12/4 "지금도 엄청 기네"). ♥ 작품이 하나도 안 바뀌었으면 다 펼친다
+    const one = w => `<div class="sd-work"><div class="sd-work-hd">${w.icon} ${w.name}${hearts.includes(w.id) ? ' ♥' : ''}</div>
         ${w.added.length ? `<div class="sd-line"><span class="sd-tag">새 회차</span>${span(w.added)}</div>` : ''}
         ${w.gone.length ? `<div class="sd-line"><span class="sd-tag">취소</span>${few(w.gone, md)}</div>` : ''}
         ${w.cast.map(c => `<div class="sd-line"><span class="sd-tag">캐스팅</span>${md(c.k)} ${c.t}</div>`).join('')}
-        ${w.ev.length ? `<div class="sd-line"><span class="sd-tag">새 이벤트</span>${few(evNames(w.ev), x => x)}</div>` : ''}</div>`).join('');
+        ${w.ev.length ? `<div class="sd-line"><span class="sd-tag">새 이벤트</span>${few(evNames(w.ev), x => x)}</div>` : ''}</div>`;
+    const mine = works.filter(w => hearts.includes(w.id)), rest = works.filter(w => !hearts.includes(w.id));
+    box.innerHTML += !mine.length ? works.map(one).join('') : mine.map(one).join('') + (rest.length ? `<details class="sd-more"><summary>다른 작품 ${rest.length}개 <span>${
+      escHtml(rest.slice(0, 3).map(w => w.name).join(', '))}${rest.length > 3 ? ' …' : ''}</span></summary>${rest.map(one).join('')}</details>` : '');
   }
   // 새로 올라온 작품 — 찾기 첫 화면 목록 이름 옆 빨강 N 으로만 알린다 (12/3, 설정 맨 위 묶음은 뺌).
   // ♡ 하거나 7일 지나면 빠진다
