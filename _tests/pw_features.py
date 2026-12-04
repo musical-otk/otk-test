@@ -2007,8 +2007,8 @@ async def mcalBars_1201(b):
         ends = await es(f"(()=>{{const k=_bk.kids(); return [k[{k2}*7+6].getBoundingClientRect().right, k[({k2}+1)*7].getBoundingClientRect().left]}})()")
         ok = isinstance(r2, list) and len(r2) == 2 and all(len(x['bars']) == 1 for x in r2) and isinstance(ends, list)
         b1, b2 = (r2[0]['bars'][0], r2[1]['bars'][0]) if ok else ({}, {})
-        check('막대: 주를 넘는 이벤트 = 앞 주 .cr(글자 있음, 주 끝까지)·다음 주 .cl(글자 없음, 주 첫 칸부터 끝 날까지)',
-              ok and [r2[0]['wk'], r2[1]['wk']] == [k2, k2 + 1] and b1['cr'] and not b1['cl'] and '시험 넘김' in b1['t'] and b2['cl'] and not b2['cr'] and b2['t'] == ''
+        check('막대: 주를 넘는 이벤트 = 앞 주 .cr(글자 있음, 주 끝까지)·다음 주 .cl(이름 다시 적음 12/4, 주 첫 칸부터 끝 날까지)',
+              ok and [r2[0]['wk'], r2[1]['wk']] == [k2, k2 + 1] and b1['cr'] and not b1['cl'] and '시험 넘김' in b1['t'] and b2['cl'] and not b2['cr'] and b2['t'] == b1['t']
               and near(b1['l'], ea['l'] + 2) and near(b1['r'], ends[0] - 2) and near(b2['l'], ends[1] + 2) and near(b2['r'], ez['r'] - 2), [a, z, r2, ends])
     else:
         check('막대: 회차 있는 이어진 두 주 찾기', False, by)

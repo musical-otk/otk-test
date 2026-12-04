@@ -55,8 +55,8 @@
     .mc-r { display: inline-flex; align-items: center; }
     /* 이벤트 기간 막대(12/1) — 주마다 숫자 줄 바로 밑, 회색 + 작품 이모지. 다음 주로 이어지면 이어지는 모서리는 편다 */
     .mc-evw { grid-column: 1 / -1; position: relative; margin: -7px 0 3px; pointer-events: none; }   /* 숫자 칸 아래 5px 을 덮어도 날짜 누르기는 칸으로 */
-    .mc-bar { position: absolute; height: 14px; line-height: 14px; padding: 0 5px; border-radius: 4px; background: var(--bg3); color: var(--text2);
-      font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; cursor: pointer; }   /* 막대는 눌러진다(그 자리 날짜) — 묶음 빈 곳은 그대로 칸으로. 달력 칸 안 예외: 하루 막대에 글자 한두 자 들어가게 */
+    .mc-bar { position: absolute; height: 14px; line-height: 14px; padding: 0 3px; border-radius: 4px; background: var(--bg3); color: var(--text2);
+      font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: clip; pointer-events: auto; cursor: pointer; }   /* 넘치면 '…' 없이 칸 끝에서 자른다(12/4 B안 — 하루 막대에 '🌿 …'만 남던 것).  막대는 눌러진다(그 자리 날짜) — 묶음 빈 곳은 그대로 칸으로. 달력 칸 안 예외: 하루 막대에 글자 한두 자 들어가게 */
     .mc-bar.cl { border-top-left-radius: 0; border-bottom-left-radius: 0; } .mc-bar.cr { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .mc-evm { position: absolute; right: 2px; bottom: -12px; font-size: var(--fs-c); color: var(--text3); }
     .mc-r i { font-style: normal; font-size: 12px; line-height: 1; width: 14px; text-align: center; }

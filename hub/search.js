@@ -118,7 +118,7 @@
       ${_myCalSel && _myCalSel.startsWith(_myCalYM) ? myCalDay(byDate, _myCalSel, cmp, ctx, withName) : ''}
     </div>` };
   }
-  // 막대: 주(7칸)마다 [{시작 칸, 끝 칸, 이모지·이름}] → 줄(lane) 나눠 쌓기, 셋까지(넘치면 '+N'). 다음 주로 이어지면 이어지는 쪽은 이름 없이 모서리만 편다
+  // 막대: 주(7칸)마다 [{시작 칸, 끝 칸, 이모지·이름}] → 줄(lane) 나눠 쌓기, 셋까지(넘치면 '+N'). 다음 주로 이어지면 이어지는 쪽도 이름을 다시 적고 모서리만 편다(12/4 — 빈 막대는 뭔지 몰라서)
   function myCalBars(byDate, days) {
     const runs = [], byW = new Map();
     byDate.forEach(x => { if (!byW.has(x.w.id)) byW.set(x.w.id, []); byW.get(x.w.id).push(x); });
@@ -145,7 +145,7 @@
       // 고른 날 테두리를 숫자 칸부터 막대 줄까지 한 네모로(12/4) — 막대는 테두리 안을 지나간다
       const si = wk.indexOf(_myCalSel), selBg = si >= 0 ? `<i class="mc-selbg" style="left:calc(${si / 7 * 100}% + .5px);width:calc(${100 / 7}% - 1px)"></i>` : '';
       out[k] = `<div class="mc-evw${si >= 0 ? ' has-sel' : ''}" data-days="${wk.join(',')}" style="height:${nl * 16}px">${selBg}${segs.filter(g => g.l < 3).map(g => `<div class="mc-bar${g.cl ? ' cl' : ''}${g.cr ? ' cr' : ''}" title="${escHtml(g.r.name)}" onclick="myCalBarPick(event,this)"
-        style="left:calc(${g.a / 7 * 100}% + 2px);width:calc(${(g.b - g.a + 1) / 7 * 100}% - 4px);top:${g.l * 16}px">${g.cl ? '' : `${g.r.w.icon || ''} ${escHtml(evShort(g.r.name))}`}</div>`).join('')}${hid ? `<small class="mc-evm">+${hid}</small>` : ''}</div>`;
+        style="left:calc(${g.a / 7 * 100}% + 2px);width:calc(${(g.b - g.a + 1) / 7 * 100}% - 4px);top:${g.l * 16}px">${g.r.w.icon || ''} ${escHtml(evShort(g.r.name))}</div>`).join('')}${hid ? `<small class="mc-evm">+${hid}</small>` : ''}</div>`;
     }
     return out;
   }
