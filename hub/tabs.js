@@ -393,6 +393,17 @@
     currentView = null;
     switchView(appId);
   }
+  // 날짜 상세 '전용 ›' — 그 작품 전용 페이지 홈 (12/4). 앞서 회차로 보내 둔 주소(?date=…&edit=1)가 남아 있으면 홈 주소로 되돌린다
+  function openAppHome(appId) {
+    const app = getApps().find(a => a.id === appId);
+    if (!canJump(app)) return;
+    const frame = document.getElementById(`frame-${appId}`);
+    const home = new URL(app.appUrl, location.href).href;
+    if (frame && frame.src !== 'about:blank' && frame.src !== home) frame.src = home;
+    document.getElementById('ov-detail').classList.remove('open');
+    currentView = null;
+    switchView(appId);
+  }
 
   // ── 뷰 전환 ──
   // 달력 = 페이지 스크롤 / iframe = 화면 높이 고정.

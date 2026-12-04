@@ -838,7 +838,7 @@ async def records1129(b):
       localStorage.setItem(CAL_VIEW_KEY,'month');renderCalendar();
       return [rows.length, txt, ed, c2.endsWith('\\nC열 15번'), c1.endsWith('\\nB열 3번'), acts, wk]}""")
     ok2 = isinstance(got, list) and got[0] == 2 and '첫 표' in got[1][0] and 'B열 3번' in got[1][0] and '미정' in got[1][1] and '교환용' in got[1][1] \
-        and got[2] == ['h2', 'C', '교환용', 'tent'] and got[3] and got[4] and got[5] == ['메모', '+ 예매 기록'] and '🎫 예매 1 · 미정 1' in got[6]
+        and got[2] == ['h2', 'C', '교환용', 'tent'] and got[3] and got[4] and got[5] == ['관람 메모', '+ 예매 기록'] and '🎫 예매 1 · 미정 1' in got[6]
     check("2 두 장 회차: 표마다 한 줄 · 둘째 줄 → 둘째 표 · 표마다 복사 · 회차 버튼 하나씩 · 주 카드 '예매 1 · 미정 1'", ok2, got)
     got = await e4s("""async()=>{openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','new');const t=[_xr.rid,document.getElementById('xr-zone').value,document.getElementById('xr-memo').value];
       document.getElementById('xr-zone').value='D';await saveExtraRec();const L=extraRecords(recKeyOf('show_hatshepsut2026'));closeOverlays();
@@ -887,10 +887,10 @@ async def records1129(b):
       const i=_xr.sessList.findIndex(x=>x.date==='2026-12-27'&&x.time==='14:00');box.querySelector('[data-i="'+i+'"]').click();
       const when=document.getElementById('xr-when').textContent;await saveExtraRec();
       const L=extraRecords(recKeyOf('show_hatshepsut2026'));const h1=L.find(r=>r.id==='h1'),h2=L.find(r=>r.id==='h2');const N=getNotes();await new Promise(r=>setTimeout(r,400));closeOverlays();
-      return [open, !!on&&on.includes('12.26')&&on.includes('19:00'), when.includes('12.27') && when.includes('14:00'), [h1.date,h1.time], [h2.date,h2.time,h2.seatZone,h2.seatNumber,h2.price,h2.memo,h2.tentative],
+      return [open, !!on&&on.includes('12.26')&&on.includes('19:00'), when.includes('12/27') && when.includes('14:00'), [h1.date,h1.time], [h2.date,h2.time,h2.seatZone,h2.seatNumber,h2.price,h2.memo,h2.tentative],
         !!N['show_hatshepsut2026__2026-12-26__19:00'], !N['show_hatshepsut2026__2026-12-27__14:00'], document.getElementById('sheet-date').textContent]}""")
     check('5 회차 바꾸기: 목록(지금 회차 표시) → 그 표만 옮김, 좌석·메모·상태·가격 그대로, 회차 메모는 그대로',
-          got == [True, True, True, ['2026-12-26', '19:00'], ['2026-12-27', '14:00', 'C', 15, 66000, '교환용', True], True, True, '12.27(일)'], got)
+          got == [True, True, True, ['2026-12-26', '19:00'], ['2026-12-27', '14:00', 'C', 15, 66000, '교환용', True], True, True, '12/27(일)'], got)
     # 6 층 — 좌석표에 층이 둘 이상인 작품만 '1층 | 2층', 저장은 seatFloor. 표기는 '1층 C열 7번' (열 칸에 '1층 C' 든 옛 기록도)
     got = await e4s("""async()=>{const R=window._R;const $=id=>document.getElementById(id);
       localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',seatFloor:'1층',seatZone:'B',seatNumber:5}]));

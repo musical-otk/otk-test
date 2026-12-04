@@ -219,29 +219,50 @@ async def tabfold(b):
     await pg.context.close()
 
 
-# ── 6. 배우 카드 작품 토글 — 다른 배우로 가면 모두 켬, 마지막 하나는 못 끔 ──
+# ── 6. 배우 카드 작품 칩 (12/4 규칙) — 모두 켜짐에서 누르면 그것만, 그다음은 더하고 빼기, 하나 남은 것을 누르면 다시 모두.
+#    배우마다 이 폰에 기억(HUB_NS+'actor_works'), 모두 켜면 지움, 사라진 작품 id 는 무시, 백업 합치기에서 기기 값 유지
 async def actorworks(b):
     pg, errs = await page(b)
-    # 찾기 화면과 같은 배우 목록(catalog.actors) 중 앞으로 회차가 있는 작품이 둘 이상인 배우
-    acts = await es(pg, """[...catalog('all').actors.entries()].filter(([n,ws])=>ws.filter(w=>rowsOf(w).some(s=>s.date>=todayStr&&getActorFields(s).some(k=>s[k]===n))).length>=2)
-      .map(([n])=>n).slice(0,2)""")
+    # 찾기 화면과 같은 배우 목록(catalog.actors) 중 앞으로 회차가 있는 작품이 셋 이상인 배우(없으면 둘) + 둘 이상인 다른 배우
+    acts = await es(pg, """[...catalog('all').actors.entries()].map(([n,ws])=>[n,ws.filter(w=>rowsOf(w).some(s=>s.date>=todayStr&&getActorFields(s).some(k=>s[k]===n))).length])
+      .filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0])""")
     if not isinstance(acts, list) or len(acts) < 2:
         check('[흐름] 배우 카드: 작품 둘 이상 배우 둘', False, acts); await pg.context.close(); return
-    chips = "[...document.querySelectorAll('.srch-card-hd .srch-wk')].map(c=>c.getAttribute('aria-pressed'))"
-    await es(pg, "openSearch()"); await es(pg, "n=>pickSearch('actor',n)", acts[0]); await pg.wait_for_timeout(400)
+    A, B = acts
+    chips = "[...document.querySelectorAll('.srch-card-hd .srch-wk')].map(c=>c.getAttribute('aria-pressed')==='true'?1:0)"
+    stored = "(()=>{try{return JSON.parse(localStorage.getItem(HUB_NS+'actor_works'))}catch(e){return 'bad'}})()"
+    click = lambda i: es(pg, f"document.querySelectorAll('.srch-card-hd .srch-wk')[{i}].click()")
+    await es(pg, "openSearch()"); await es(pg, "n=>pickSearch('actor',n)", A); await pg.wait_for_timeout(400)
     c0 = await es(pg, chips)
-    await es(pg, "document.querySelector('.srch-card-hd .srch-wk').click()"); await pg.wait_for_timeout(300)
-    c1 = await es(pg, chips)
+    n = len(c0) if isinstance(c0, list) else 0
+    await click(1); c1 = await es(pg, chips)
     rowsOff = await es(pg, "(()=>{const off=[..._srchOffWorks]; return [...document.querySelectorAll('.srch-sess [data-w]')].filter(r=>off.includes(r.dataset.w)).length})()")
-    await es(pg, "n=>pickSearch('actor',n)", acts[1]); await pg.wait_for_timeout(300); c2 = await es(pg, chips)
-    await es(pg, "n=>pickSearch('actor',n)", acts[0]); await pg.wait_for_timeout(300); c3 = await es(pg, chips)
-    check('[흐름] 배우 카드 작품 토글: 끈 작품 회차가 빠지고, 다른 배우로 가면·돌아와도 모두 켬',
-          isinstance(c0, list) and all(x == 'true' for x in c0) and c1[0] == 'false' and rowsOff == 0 and all(x == 'true' for x in c2) and all(x == 'true' for x in c3),
-          [acts, c0, c1, rowsOff, c2, c3])
-    # 하나만 남기면 그 칩은 못 끔
-    last = await es(pg, """(()=>{const cs=[...document.querySelectorAll('.srch-card-hd .srch-wk')]; for(let i=1;i<cs.length;i++) document.querySelectorAll('.srch-card-hd .srch-wk')[i].click();
-      const c=document.querySelectorAll('.srch-card-hd .srch-wk')[0]; const d=c.getAttribute('aria-disabled'); c.click(); return [d, document.querySelectorAll('.srch-card-hd .srch-wk')[0].getAttribute('aria-pressed')]})()""")
-    check('[흐름] 배우 카드: 마지막 남은 작품 칩은 못 끔', last == ['true', 'true'], last)
+    check('[흐름] 배우 카드 작품 칩: 모두 켜짐에서 누르면 그 작품만 남고 나머지 회차는 빠짐',
+          n >= 2 and c0 == [1] * n and c1 == [1 if i == 1 else 0 for i in range(n)] and rowsOff == 0, [A, c0, c1, rowsOff])
+    await click(0); c2 = await es(pg, chips)
+    await click(0); c3 = await es(pg, chips)
+    check('[흐름] 배우 카드 작품 칩: 그다음은 누를 때마다 더하고 빼기',
+          c2 == [1, 1] + [0] * (n - 2) and c3 == [0, 1] + [0] * (n - 2), [c2, c3])
+    await click(1); c4 = await es(pg, chips); s4 = await es(pg, stored)
+    check("[흐름] 배우 카드 작품 칩: 하나 남은 것을 누르면 다시 모두 켬(저장값도 지움)", c4 == [1] * n and (s4 is None or A not in s4), [c4, s4])
+    # 기억 — 거름 → 다른 배우(그 배우는 모두) → 돌아옴 → 새로고침 뒤에도
+    await click(0); f1 = await es(pg, chips); s1 = await es(pg, stored)
+    await es(pg, "n=>pickSearch('actor',n)", B); await pg.wait_for_timeout(300); g = await es(pg, chips)
+    await es(pg, "closeSearch()"); await es(pg, "openSearch()")
+    await es(pg, "n=>pickSearch('actor',n)", A); await pg.wait_for_timeout(300); f2 = await es(pg, chips)
+    await pg.reload(); await pg.wait_for_timeout(1200); await es(pg, "ensureCatalog()"); await pg.wait_for_timeout(1500)
+    await es(pg, "openSearch()"); await es(pg, "n=>pickSearch('actor',n)", A); await pg.wait_for_timeout(400); f3 = await es(pg, chips)
+    want = [1] + [0] * (n - 1)
+    check("[흐름] 배우 카드 거른 상태 기억: 배우마다 저장(꺼 둔 작품 id), 다른 배우는 모두, 돌아와도·새로고침 뒤에도 그대로",
+          f1 == want and isinstance(s1, dict) and len(s1.get(A, [])) == n - 1 and isinstance(g, list) and all(g) and f2 == want and f3 == want, [f1, s1, B, g, f2, f3])
+    # 끝나서 사라진 작품 id 가 저장값에 있어도 무시 — 칩은 그대로, 오류 없음
+    gone = await es(pg, """n=>{const m=JSON.parse(localStorage.getItem(HUB_NS+'actor_works'));m[n]=[...m[n],'show_gone_x'];localStorage.setItem(HUB_NS+'actor_works',JSON.stringify(m));
+      pickSearch('actor',n);return [...document.querySelectorAll('.srch-card-hd .srch-wk')].map(c=>c.getAttribute('aria-pressed')==='true'?1:0)}""", A)
+    await click(0); g2 = await es(pg, chips); s5 = await es(pg, stored)
+    check('[흐름] 배우 카드 저장값의 사라진 작품 id 는 무시(칩 그대로, 모두 켜면 그 배우 저장값 지움)',
+          gone == want and g2 == [1] * n and (s5 is None or A not in s5), [gone, g2, s5])
+    keep = await es(pg, "HUB_KEEP.includes('actor_works')")
+    check("[흐름] actor_works 는 백업 합치기에서 기기 값 유지(HUB_KEEP)", keep is True, keep)
     check('배우 카드 중 페이지 오류 없음', not errs, errs[:3])
     await pg.context.close()
 
@@ -318,7 +339,7 @@ async def fixes(b):
     w = await es(pg, """(async()=>{const w=catalog('all').works.find(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).some(s=>s.date>=todayStr));
       await heartWork(w.id); const s=rowsOf(w).find(s=>s.date>=todayStr); return {id:w.id, ds:s.date}})()""")
     await pg.wait_for_timeout(800)
-    memo_btn = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-act')].find(x=>x.textContent.trim()==='메모'); if(!b) return false; b.click(); return true})()"
+    memo_btn = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-act')].find(x=>x.textContent.trim()==='관람 메모'); if(!b) return false; b.click(); return true})()"
     opened = lambda: es(pg, "[document.getElementById('ov-note').classList.contains('open'), document.getElementById('ov-detail').classList.contains('open')]")
     res = []
     if isinstance(w, dict):
@@ -383,11 +404,106 @@ async def fixes(b):
     await pg.context.close()
 
 
+# ── 8. 12/4 사용자 결정 — 날짜 상세로 돌아오기·날짜 표기·전용 › 홈·빈 화면·찾기 안내 글 ──
+async def day1204(b):
+    pg, errs = await page(b)
+    st = await es(pg, """async()=>{await addPresetById('app_ikkisup',true);renderFrames();await loadSeatPlans();
+      const a=getApps().find(x=>x.id==='app_ikkisup');const R=(await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr)[0];window._R=R;
+      localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:true,status:'',seatFloor:'1층',seatZone:'B',seatNumber:5}]));
+      saveCustom([{id:7171,date:R.date,time:'12:00',name:'돌아오기 검사',kind:'etc',icon:'📌'}]);renderCalendar();return R.date}""")
+    if not isinstance(st, str):
+        check('[12/4] 준비: 이끼숲·내 일정', False, st); await pg.context.close(); return
+    opened = lambda ov: es(pg, f"[document.getElementById('{ov}').classList.contains('open'), document.getElementById('ov-detail').classList.contains('open')]")
+    open_cf = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정'); if(!b) return false; b.click(); return true})()"
+    open_xr = "(()=>{const r=document.querySelector('#ov-detail .tk-row.tap'); if(!r) return false; r.click(); return true})()"
+    async def back():   # 폰 뒤로가기
+        await pg.go_back(); await pg.wait_for_timeout(300)
+    # 1 내 일정 폼: ✕ · 바깥 · 뒤로 · 저장 → 날짜 상세
+    res = []
+    for how in ['x', 'bg', 'back', 'save']:
+        await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(400)
+        ok = await es(pg, open_cf); await pg.wait_for_timeout(400); a = await opened('ov-custom')
+        if how == 'x': await pg.click('#ov-custom .custom-close')
+        elif how == 'bg': await pg.mouse.click(195, 10)
+        elif how == 'back': await back()
+        else:
+            await es(pg, "document.getElementById('cf-name').value='돌아오기 저장'"); await es(pg, "saveCustomEvent()")
+        await pg.wait_for_timeout(500)
+        res.append([how, ok, a, await opened('ov-custom')])
+    saved = await es(pg, "document.getElementById('sheet-content').textContent.includes('돌아오기 저장')")
+    await pg.screenshot(path=os.path.join(OUT, 'rv_1204_custom_back.png'))
+    check('[12/4] 날짜 상세 → 내 일정 수정 → ✕·바깥·뒤로·저장: 날짜 상세로 돌아옴(저장은 바뀐 이름으로 다시 그림)',
+          all(r[1] is True and r[2] == [True, False] and r[3] == [False, True] for r in res) and saved is True, [res, saved])
+    # 새 내 일정(+ 내 일정 → 취소)
+    await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(400)
+    await es(pg, "openCustomFormForDay()"); await pg.wait_for_timeout(400)
+    await pg.click('#cf-cancel'); await pg.wait_for_timeout(500)
+    nc = await opened('ov-custom')
+    check('[12/4] 날짜 상세 → + 내 일정 → 취소: 날짜 상세로', nc == [False, True], nc)
+    # 1 예매 기록 창: ✕ · 바깥 · 뒤로 · 저장 → 날짜 상세
+    res = []
+    for how in ['x', 'bg', 'back', 'save']:
+        await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(400)
+        ok = await es(pg, open_xr); await pg.wait_for_timeout(400); a = await opened('ov-extra-rec')
+        if how == 'x': await pg.click('#ov-extra-rec .custom-close')
+        elif how == 'bg': await pg.mouse.click(195, 10)
+        elif how == 'back': await back()
+        else: await es(pg, "saveExtraRec()")
+        await pg.wait_for_timeout(600)
+        res.append([how, ok, a, await opened('ov-extra-rec')])
+    check('[12/4] 날짜 상세 → 표 줄(예매 수정) → ✕·바깥·뒤로·저장: 날짜 상세로 돌아옴',
+          all(r[1] is True and r[2] == [True, False] and r[3] == [False, True] for r in res), res)
+    # 날짜 상세가 아닌 곳에서 열면 지금처럼 닫히기만
+    await es(pg, "closeOverlays()")
+    await es(pg, "openCustomForm(_R.date, 7171)"); await pg.wait_for_timeout(400); await pg.click('#ov-custom .custom-close'); await pg.wait_for_timeout(400)
+    o1 = await opened('ov-custom')
+    await es(pg, "openExtraRec(_R.date,_R.time,'app_ikkisup','','e1')"); await pg.wait_for_timeout(400); await pg.click('#ov-extra-rec .custom-close'); await pg.wait_for_timeout(400)
+    o2 = await opened('ov-extra-rec')
+    check('[12/4] 날짜 상세 밖에서 연 내 일정 폼·기록 창은 닫으면 날짜 상세가 안 열림', o1 == [False, False] and o2 == [False, False], [o1, o2])
+    # 4 '관람 메모' 버튼 + 5 날짜 머리 MM/DD(요)
+    await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(500)
+    btns = await es(pg, "[...document.querySelectorAll('#ov-detail .ds-acts .ds-act')].map(x=>x.textContent.trim())")
+    check("[12/4] 날짜 상세 메모 버튼 글자 '관람 메모'", isinstance(btns, list) and '관람 메모' in btns and '메모' not in btns, btns)
+    hd = await es(pg, """(()=>{const ds=_R.date, d=new Date(ds+'T00:00:00'), want=ds.slice(5,7)+'/'+ds.slice(8,10)+'('+DOW[d.getDay()]+')';
+      const day=document.getElementById('sheet-date').textContent;
+      openExtraRec(ds,_R.time,'app_ikkisup','');const xr=document.getElementById('xr-when').textContent;closeOverlays();
+      localStorage.setItem(CAL_VIEW_KEY,'week');weekStart=sundayOf(new Date(ds+'T00:00:00'));renderCalendar();
+      const wk=[...document.querySelectorAll('.wk-day-hd')].map(x=>x.firstChild.textContent.trim());localStorage.setItem(CAL_VIEW_KEY,'month');renderCalendar();
+      return [want, day, xr, wk]})()""")
+    ok5 = isinstance(hd, list) and hd[1] == hd[0] and (hd[0] + ' ') in hd[2] and hd[0] in hd[3] and all(__import__('re').fullmatch(r'\d\d/\d\d\(.\)', x) for x in hd[3])
+    check("[12/4] 머리 날짜 MM/DD(요): 날짜 상세·기록 창·주간 머리", ok5, hd)
+    # 8 '전용 ›' → 전용 페이지 홈 (수정 창 주소 아님), 표 줄은 그대로 그 표 수정
+    await es(pg, "localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:_R.date,time:_R.time,isBooked:true,status:''}]))")
+    await es(pg, "jumpToApp('app_ikkisup',_R.date,_R.time,true); switchView('cal'); openDay(_R.date)"); await pg.wait_for_timeout(500)
+    go = await es(pg, """(()=>{const g=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.includes('전용')); if(!g) return 'no go'; g.click();
+      const a=getApps().find(x=>x.id==='app_ikkisup');
+      return [document.getElementById('frame-app_ikkisup').src===new URL(a.appUrl,location.href).href, currentView, document.getElementById('ov-detail').classList.contains('open')]})()""")
+    await es(pg, "switchView('cal')")
+    check("[12/4] 날짜 상세 '전용 ›' → 전용 페이지 홈(?date·edit 없음), 날짜 상세 닫힘", go == [True, 'app_ikkisup', False], go)
+    check('[12/4] 날짜 상세 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+    # 6 처음 빈 화면: 점선 상자·찾기 버튼은 있고 달력 아래 같은 안내 문장은 없음
+    pg, errs = await page(b)
+    await pg.wait_for_timeout(1500)
+    em = await es(pg, """(()=>{const e=document.getElementById('hub-empty'), st=document.getElementById('status');
+      return [getApps().filter(a=>a.id!==EXTRA_ID).length, !e.hidden, !!e.querySelector('button'), st.offsetParent!==null && st.textContent.includes('♡')]})()""")
+    await pg.screenshot(path=os.path.join(OUT, 'rv_1204_empty.png'), full_page=True)
+    check('[12/4] 처음 빈 화면: 점선 상자·찾기 버튼 보이고 달력 아래 ♡ 안내 문장 없음', em == [0, True, True, False], em)
+    # 7 찾기 안내 글 = 오늘(M/D), 날짜가 바뀌면 바뀜
+    await es(pg, "openSearch()"); await pg.wait_for_timeout(300)
+    ph = await es(pg, """(()=>{const a=document.getElementById('srch-q').placeholder; const t=todayStr; todayStr='2027-01-09'; renderSearch();
+      const b=document.getElementById('srch-q').placeholder; todayStr=t; renderSearch(); return [a, (+t.slice(5,7))+'/'+(+t.slice(8,10)), b]})()""")
+    check("[12/4] 찾기 안내 글 '… · 날짜 (오늘 M/D)', 날이 바뀌면 바뀜",
+          isinstance(ph, list) and ph[0] == f'공연 · 배우 · 이벤트 · 날짜 ({ph[1]})' and ph[2] == '공연 · 배우 · 이벤트 · 날짜 (1/9)', ph)
+    check('[12/4] 빈 화면·찾기 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         only = os.environ.get('RV_ONLY')   # 예: RV_ONLY=fixes — 몇 개만 다시 돌릴 때
-        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes):
+        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204):
             if only and f.__name__ not in only.split(','): continue
             try: await f(b)
             except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])

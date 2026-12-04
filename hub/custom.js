@@ -60,6 +60,8 @@
       `<button class="${i === _cfIcon ? 'on' : ''}" onclick="_cfIcon='${i}';renderCfIcons()">${i}</button>`).join('') +
       `<input id="cf-icon-own" maxlength="4" placeholder="직접" value="${custom}" oninput="if(this.value.trim()){_cfIcon=this.value.trim();document.querySelectorAll('#cf-icons button').forEach(b=>b.classList.remove('on'))}">`;
   }
+  // 날짜 상세에서 열었으면 그날 — ✕·취소·바깥·뒤로·저장 뒤 날짜 상세로 돌아간다(메모 창과 같은 방식, 12/4). 다른 곳에서 열면 ''
+  let _cfFromDay = '';
   async function openCustomForm(ds, editId) {
     _customEditId = editId || null;
     _customFormDs = ds || todayStr;
@@ -92,7 +94,9 @@
     const photoMap = await PhotoDB.getMany(ev?.photoIds || []);
     _customPendingPhotos = (ev?.photoIds || []).map(id => photoMap[id]).filter(Boolean);
     renderCustomPhotosArea(_customPendingPhotos);
-    document.getElementById('ov-detail').classList.remove('open');
+    const det = document.getElementById('ov-detail');
+    _cfFromDay = det.classList.contains('open') ? _customFormDs : '';
+    det.classList.remove('open');
     document.getElementById('ov-custom').classList.add('open');
     document.getElementById('sheet-custom').scrollTop = 0;   // 앞서 내려 둔 자리 그대로 열려 제목이 안 보였다 (12/4)
   }
@@ -291,7 +295,7 @@
     if (w.kind !== 'data') await loadSeatPlans();
     if (w.kind !== 'data' && !impAppOk(w)) {
       // 좌석표가 없는 옛 전용 앱은 기록 모양을 몰라 허브가 쓰지 않는다 — 그 회차로 보낸다
-      closeCustomForm();
+      _cfFromDay = ''; closeCustomForm();   // 전용 페이지로 가니 날짜 상세로 돌아가지 않는다
       if (canJump(app)) { toast('전용 페이지에서 예매를 기록해 주세요'); jumpToApp(w.id, ds, time); }
       else toast('이 작품은 전용 페이지에서 기록해 주세요');
       return;
@@ -313,7 +317,10 @@
     renderCalendar(); openDay(ds);
   }
   function openCustomFormForDay() { openCustomForm(_customFormDs); }
-  function closeCustomForm() { document.getElementById('ov-custom').classList.remove('open'); cfRecReset(); }
+  function closeCustomForm() {
+    document.getElementById('ov-custom').classList.remove('open'); cfRecReset();
+    if (_cfFromDay) { const ds = _cfFromDay; _cfFromDay = ''; openDay(ds); }   // 저장·지우기 뒤에도 바뀐 내용으로 다시 그린다
+  }
 
   function renderCustomPhotosArea(photos) {
     const thumbs = photos.map((src, i) => `

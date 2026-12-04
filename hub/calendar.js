@@ -321,7 +321,7 @@
       const dayCls = ['wk-day', ds === todayStr ? 'today' : '', past ? 'past' : ''].filter(Boolean).join(' ');
       html += `<div class="${dayCls}">
         <div class="${hdCls}" onclick="openDay('${ds}')">
-          ${day.getMonth() + 1}/${day.getDate()} (${DOW[dow]})
+          ${mdDow(ds)}
           ${ds === todayStr ? '<span class="wk-today">오늘</span>' : ''}
           ${empty ? '<span class="wk-empty">공연 없음</span>' : ''}
         </div>

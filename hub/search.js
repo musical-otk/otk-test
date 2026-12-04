@@ -195,11 +195,27 @@
     if (f && Date.now() >= f.until) _srchFlash = null;
     if (el) el.classList.toggle('flash', !!_srchFlash);
   }
-  // 배우 카드에서 끈 작품 id — 이 화면에서만(저장 안 함), 다른 것을 열면 다시 모두 켬(12/3)
+  // 배우 카드에서 끈 작품 id (12/3). 12/4: 배우마다 이 폰에 기억 — actor_works = { 배우: [꺼 둔 작품 id…] }, 모두 켜면 지운다
+  // 누르기: 모두 켜짐 → 그 작품만 · 그다음은 더하고 빼기 · 하나만 켜진 것을 누르면 다시 모두
+  const ACTOR_WORKS_KEY = HUB_NS + 'actor_works';
   const _srchOffWorks = new Set();
-  function toggleSrchWork(id) { if (_srchOffWorks.has(id)) _srchOffWorks.delete(id); else _srchOffWorks.add(id); renderSearch(); }
+  let _srchActorWorkIds = [];   // 지금 배우 카드의 작품 id (actorCard 가 채운다) — 끝나서 사라진 작품 id 는 여기 없으니 무시된다
+  const getActorWorks = () => { try { return JSON.parse(localStorage.getItem(ACTOR_WORKS_KEY)) || {}; } catch { return {}; } };
+  function toggleSrchWork(id) {
+    const all = _srchActorWorkIds, on = all.filter(w => !_srchOffWorks.has(w));
+    if (on.length === all.length) { _srchOffWorks.clear(); all.forEach(w => { if (w !== id) _srchOffWorks.add(w); }); }
+    else if (on.length === 1 && on[0] === id) _srchOffWorks.clear();
+    else if (_srchOffWorks.has(id)) _srchOffWorks.delete(id); else _srchOffWorks.add(id);
+    if (_srchSel && _srchSel.type === 'actor') {
+      const m = getActorWorks(), off = all.filter(w => _srchOffWorks.has(w));
+      if (off.length) m[_srchSel.key] = off; else delete m[_srchSel.key];
+      if (Object.keys(m).length) lsSet(ACTOR_WORKS_KEY, JSON.stringify(m)); else localStorage.removeItem(ACTOR_WORKS_KEY);
+    }
+    renderSearch();
+  }
   function pickSearch(type, key) {
     _srchSel = { type, key }; _srchPastOpen = 0; _srchActors.clear(); _srchOffWorks.clear(); _myCalYM = null; _myCalSel = null;
+    if (type === 'actor') (getActorWorks()[key] || []).forEach(id => _srchOffWorks.add(id));
     const q = document.getElementById('srch-q');
     _srchBackQ = q ? q.value : '';   // '‹ 목록'은 들어오기 전 화면으로 — 빈 칸에서 왔으면 전체 목록
     pushRecent({ t: type, k: key });
@@ -486,7 +502,10 @@
   function renderSearch() {
     const box = document.getElementById('srch-results');
     if (!box) return;
-    const raw = (document.getElementById('srch-q').value || '').trim();
+    const qEl = document.getElementById('srch-q');
+    // 안내 글 날짜 예시는 오늘(M/D) — 자정을 넘기면 renderSearch 가 다시 불려 바뀐다 (12/4)
+    qEl.placeholder = `공연 · 배우 · 이벤트 · 날짜 (${+todayStr.slice(5, 7)}/${+todayStr.slice(8, 10)})`;
+    const raw = (qEl.value || '').trim();
     const q = norm(raw);
     // 빈 칸이어도 전체 공연 목록을 보여 주니 달력은 접는다 (고른 공연 자세히도 마찬가지)
     document.getElementById('view-cal').classList.toggle('searching', !!q || !!_srchSel || !document.getElementById('home-search').hidden);
@@ -739,16 +758,16 @@
         imgs.length ? `<button class="srch-rw-img" onclick="openPhotoViewer(window._rwImgs,0)">공식 안내</button>` : ''}</div></div></div>`;
     };
     // 배우 한 명 — 나오는 작품(아이콘)과 회차를 공연과 같은 목록으로
-    // 작품이 둘 이상이면 머리의 작품 이름이 켜고 끄는 칩(12/3) — 끄면 그 작품 회차가 목록·작은 달력·그날 상자에서 빠진다. 마지막 하나는 못 끈다
+    // 작품이 둘 이상이면 머리의 작품 이름이 켜고 끄는 칩(12/3) — 끄면 그 작품 회차가 목록·작은 달력·그날 상자에서 빠진다.
+    // 누르는 규칙은 toggleSrchWork (모두 → 그것만 → 더하고 빼기 → 하나 남은 것을 누르면 모두)
     const actorCard = (n, inWorks) => {
+      _srchActorWorkIds = inWorks.map(w => w.id);
       const onWorks = inWorks.length > 1 ? inWorks.filter(w => !_srchOffWorks.has(w.id)) : inWorks;
       const shownWorks = onWorks.length ? onWorks : inWorks;
       const items = shownWorks.flatMap(w => rowsOf(w).filter(s => getActorFields(s).some(k => s[k] === n)).map(s => ({ w, s })));
       const on = getHearts().actors.includes(n);
-      const wkChip = w => {
-        const p = shownWorks.includes(w), last = p && shownWorks.length === 1;
-        return `<button class="srch-chip srch-wk" aria-pressed="${p}"${last ? ' aria-disabled="true"' : ` onclick="toggleSrchWork('${jsq(w.id)}')"`}><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</button>`;
-      };
+      const wkChip = w =>
+        `<button class="srch-chip srch-wk" aria-pressed="${shownWorks.includes(w)}" onclick="toggleSrchWork('${jsq(w.id)}')"><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</button>`;
       return `<div class="srch-card">
         <div class="srch-card-hd"><span class="srch-name">${actorLabel(n)}</span>
           ${inWorks.length > 1 ? inWorks.map(wkChip).join('') : `<span class="srch-sub">${inWorks.map(w => escHtml(`${w.icon || ''}${w.name}`)).join(' · ')}</span>`}

@@ -15,6 +15,8 @@
   const THEME_KEY  = HUB_NS + 'theme';
   const CUSTOM_KEY = HUB_NS + 'custom';
   const DOW        = ['일','월','화','수','목','금','토'];
+  // 제목·머리 날짜는 모두 'MM/DD(요)' (12/4, DESIGN.md) — 'YYYY-MM-DD' 를 받는다
+  const mdDow = ds => `${ds.slice(5, 10).replace('-', '/')}(${DOW[new Date(ds.slice(0, 10) + 'T00:00:00').getDay()]})`;
 
   const COLOR_PALETTE = [
     '#7aacff','#f06070','#a78bfa','#f472b6',

@@ -68,10 +68,14 @@
   }
   function saveExtraRecords(list, key) { lsSet(key || EXTRA_APP.recordsKey, JSON.stringify(list)); }
   // rid: 고칠 표 (getAttended 의 rid) · 'new' 는 같은 회차에 한 장 더 · 없으면 그 회차 첫 장 (옛 길)
+  // 날짜 상세에서 열었으면 그날 — 닫거나 저장하면 날짜 상세로 돌아간다(메모 창과 같은 방식, 12/4). 다른 곳에서 열면 ''
+  let _xrFromDay = '';
   function openExtraRec(ds, time, appId, showId, rid) {
     xrFieldsTo('xr-slot');
     xrInit(ds, time, appId, showId, rid);
-    document.getElementById('ov-detail').classList.remove('open');
+    const det = document.getElementById('ov-detail');
+    _xrFromDay = det.classList.contains('open') ? _customFormDs : '';
+    det.classList.remove('open');
     document.getElementById('ov-extra-rec').classList.add('open');
   }
   // 기록 칸(#xr-fields: 상태·양도가·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
@@ -118,10 +122,10 @@
   }
   // 제목·회차 줄 — 지난 회차는 '관람 기록' (11/29 B11)
   function renderXrHead() {
-    const past = _xr.ds < todayStr, d = new Date(_xr.ds + 'T00:00:00');
+    const past = _xr.ds < todayStr;
     document.getElementById('xr-title').textContent = past ? '관람 기록' : _xr.hasRec ? '예매 수정' : '예매 기록';
     const w = document.getElementById('xr-when');
-    w.textContent = `${_xr.show} · ${_xr.ds.slice(5).replace('-', '.')}(${DOW[d.getDay()]}) ${_xr.time}`;
+    w.textContent = `${_xr.show} · ${mdDow(_xr.ds)} ${_xr.time}`;
     w.classList.toggle('open', !document.getElementById('xr-sess').hidden);
   }
   const XR_ST = [['book', '예매'], ['tent', '미정'], ['selling', '양도 예정'], ['sold', '양도 완료']];
@@ -200,7 +204,10 @@
     ta.remove();
     ok ? done() : toast('복사하지 못했어요');
   }
-  function closeExtraRec() { document.getElementById('ov-extra-rec').classList.remove('open'); }
+  function closeExtraRec() {
+    document.getElementById('ov-extra-rec').classList.remove('open');
+    if (_xrFromDay) { const ds = _xrFromDay; _xrFromDay = ''; openDay(ds); }
+  }
   function afterExtraRec() {
     closeExtraRec(); renderCalendar(); if (!_xr.appShape) renderExtraPage(_xr.appId);   // 전용 페이지 작품은 그 틀(iframe)을 덮으면 안 된다
     // 찾기에서 왔으면 찾기 화면을 그대로 두고 표시만 갱신한다

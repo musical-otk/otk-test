@@ -168,7 +168,7 @@
     return u;
   }
   const localStamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  const HUB_KEEP = ['theme', 'prefs', 'filter', 'cal_mode', 'cal_view', 'tab_visibility', 'recent_q', 'extra_off', 'tab_fold', 'tabs_open'];   // 설정성 — 합치기에서 기기 값 유지
+  const HUB_KEEP = ['theme', 'prefs', 'filter', 'cal_mode', 'cal_view', 'tab_visibility', 'recent_q', 'extra_off', 'tab_fold', 'tabs_open', 'actor_works'];   // 설정성 — 합치기에서 기기 값 유지
   function backupKeys() {
     return Object.keys(localStorage).filter(k => {
       if (k.startsWith(HUB_NS)) return !HUB_SKIP.includes(k.slice(HUB_NS.length));

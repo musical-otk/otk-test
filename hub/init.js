@@ -40,9 +40,9 @@
   // 상태 문구를 만드는 곳을 한 군데로 모은다.
   function refreshStatus(failed) {
     const status = document.getElementById('status');
+    // 작품이 없을 때 안내는 달력 위 점선 상자(#hub-empty)가 한다 — 달력 아래 같은 문장은 뺐다 (12/4)
     if (!getApps().length) {
-      status.textContent = '🔍 찾기에서 작품의 ♡를 눌러 주세요';
-      status.style.display = '';
+      status.style.display = 'none';
     } else if (failed && failed.length) {
       status.textContent = `⚠️ 스케줄을 못 불러온 작품: ${failed.join(', ')}`;
       status.style.display = '';
@@ -182,7 +182,7 @@
     history.pushState({pwa:true}, '');
     for (const id of OVERLAY_CLOSE_ORDER) {
       const el = document.getElementById(id);
-      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else el.classList.remove('open'); return; }   // 메모는 날짜 상세에서 열었으면 그리로
+      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else if (id === 'ov-custom') closeCustomForm(); else if (id === 'ov-extra-rec') closeExtraRec(); else el.classList.remove('open'); return; }   // 메모·내 일정·기록 창은 날짜 상세에서 열었으면 그리로
     }
     if (!document.getElementById('home-search').hidden) { closeSearch(); return; }
     if (!document.getElementById('home-hearts').hidden) { closeHearts(); return; }

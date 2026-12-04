@@ -41,7 +41,7 @@
     <!-- 찾기 — 🔍 로 연다. 입력하는 동안 달력 자리에 결과가 나온다 -->
     <div id="home-search" hidden>
       <div class="hs-bar">
-        <input id="srch-q" class="form-input" type="search" placeholder="공연 · 배우 · 이벤트 · 날짜 11/21"
+        <input id="srch-q" class="form-input" type="search" placeholder="공연 · 배우 · 이벤트 · 날짜"
                autocomplete="off" oninput="_srchSel = null; renderSearch()">
         <button class="hs-close" onclick="srchX()" title="지우기 · 비어 있으면 달력으로">✕</button>
       </div>
@@ -99,7 +99,7 @@
 </div>
 
 <!-- 커스텀 이벤트 폼 -->
-<div class="overlay" id="ov-custom" onclick="closeOnBg(event,'ov-custom')">
+<div class="overlay" id="ov-custom" onclick="if(event.target===this)closeCustomForm()">
   <div class="sheet" id="sheet-custom">
     <div class="sheet-handle"></div>
     <div class="custom-hd">
@@ -187,7 +187,7 @@
 </div>
 
 <!-- 기타 공연 예매 기록 (앱이 없는 공연은 허브가 직접 받는다) -->
-<div class="overlay" id="ov-extra-rec" onclick="closeOnBg(event,'ov-extra-rec')">
+<div class="overlay" id="ov-extra-rec" onclick="if(event.target===this)closeExtraRec()">
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="custom-hd">
