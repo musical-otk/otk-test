@@ -2734,7 +2734,7 @@ function renderCalendar() {
 
   // 이벤트 세그먼트
   const segments = [];
-  events.forEach(ev => {
+  mergeEventSpans(events).forEach(ev => {
     if (ev.endDate < monthStart || ev.startDate > monthEnd) return;
     const cs = ev.startDate < monthStart ? monthStart : ev.startDate;
     const ce = ev.endDate   > monthEnd   ? monthEnd   : ev.endDate;
@@ -2810,6 +2810,32 @@ function renderCalendar() {
   else document.getElementById('cal-day-records').innerHTML = '';
 }
 
+// 같은 이름·색 이벤트(회차별로 나뉜 것)는 이어지는 날끼리 달력 막대 하나로 합친다.
+// 사이에 공연 없는 날만 끼어 있으면 이어진 것으로 본다. 날짜를 눌렀을 때 나오는 상세는 원래 이벤트를 그대로 쓴다.
+function mergeEventSpans(events) {
+  const showDays = [...new Set(getSchedule().map(s => s.date))];
+  const nextDay = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + 1);
+    return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+  const joins = (end, start) => start <= nextDay(end)
+    || (showDays.length > 0 && !showDays.some(d => d > end && d < start));
+  const groups = new Map();
+  events.forEach((ev, i) => {
+    const k = ev.name + '\u0000' + ev.color;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push({ ev, i });
+  });
+  const runs = [];
+  groups.forEach(list => {
+    list.sort((a, b) => a.ev.startDate.localeCompare(b.ev.startDate));
+    let run = null;
+    list.forEach(({ ev, i }) => {
+      if (run && joins(run.ev.endDate, ev.startDate)) {
+        if (ev.endDate > run.ev.endDate) run.ev.endDate = ev.endDate;
+      } else { run = { ev: { ...ev }, i }; runs.push(run); }
+    });
+  });
+  return runs.sort((a, b) => a.i - b.i).map(r => r.ev);   // 막대 줄 배치는 원래 이벤트 순서대로
+}
 function calDayClick(ds) {
   if (calSelectedDs === ds) { calSelectedDs = null; document.getElementById('cal-day-records').innerHTML = ''; renderCalendar(); return; }
   calSelectedDs = ds; renderCalendar();

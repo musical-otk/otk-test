@@ -1028,6 +1028,25 @@ t('G. 기록 구조', '조합별·배우별 통계는 회차 기준 — 같은 �
   } finally { W.localDate = realDate; }
 });
 
+// ── 달력 막대: 회차별로 나눈 같은 이벤트 합치기 ────────────
+t('V. 달력 막대', '같은 이름·색 이벤트는 이어지는 날끼리 막대 하나 (공연 없는 날 사이는 이어짐, 공연 있는 날을 건너뛰면 따로)', () => {
+  const days = [...new Set(W.getSchedule().map(s => s.date))].sort();
+  const gap = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  const ev = (d, color) => ({ name: '막대 검사', color: color || '#123456', startDate: d, endDate: d });
+  const span = list => W.mergeEventSpans(list).map(e => e.startDate + '~' + e.endDate);
+  const i = days.findIndex((d, k) => k + 1 < days.length && gap(d, days[k + 1]) === 1);
+  ok(i >= 0, '연달아 공연하는 날이 있어야 함');
+  eq(span([ev(days[i]), ev(days[i + 1]), ev(days[i + 1])]), [days[i] + '~' + days[i + 1]], '이웃한 날 + 같은 날 두 회차');
+  eq(span([ev(days[i]), ev(days[i + 1], '#654321')]).length, 2, '색이 다르면 따로');
+  const j = days.findIndex((d, k) => k + 1 < days.length && gap(d, days[k + 1]) > 1);
+  if (j >= 0) eq(span([ev(days[j]), ev(days[j + 1])]), [days[j] + '~' + days[j + 1]], '공연 없는 날만 끼면 하나');
+  const k = days.findIndex((d, n) => n + 2 < days.length);
+  eq(span([ev(days[k]), ev(days[k + 2])]).length, 2, '사이에 공연 있는 날이 빠지면 따로');
+  const real = W.getEvents();
+  const solo = real.filter(e => real.filter(x => x.name === e.name && x.color === e.color).length === 1);
+  solo.forEach(e => ok(W.mergeEventSpans(real).some(m => m.name === e.name && m.startDate === e.startDate && m.endDate === e.endDate), '혼자인 이벤트는 그대로: ' + e.name));
+});
+
 // ── 실행 ──────────────────────────────────────────────
 async function run() {
   let pass = 0, fail = 0;
