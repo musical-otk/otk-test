@@ -273,8 +273,10 @@
   function evAllWhen(w, e) {
     const sib = eventsOf(w).filter(x => x.name === e.name).sort((a, b) => (a.startDate + (a.times || [''])[0]).localeCompare(b.startDate + (b.times || [''])[0]));
     if (sib.length < 2) return null;
-    const n = sib.reduce((t, x) => t + Math.max(1, (x.times || []).length), 0);
-    return `총 ${n}회 · ` + sib.slice(0, 6).map(evWhenTxt).join(' · ') + (sib.length > 6 ? ` 외 ${sib.length - 6}` : '');
+    const cnt = l => l.reduce((t, x) => t + Math.max(1, (x.times || []).length), 0);
+    // 앞으로 회차부터 — 지난 회차부터 나와 앞 6개가 다 지난 날이었다(12/5 리뷰 A4). 지난 건 끝에 몇 회인지만, 다 지났으면 처음부터
+    const up = sib.filter(x => (x.endDate || x.startDate) >= todayStr), past = up.length ? cnt(sib.filter(x => !up.includes(x))) : 0, l = up.length ? up : sib;
+    return `총 ${cnt(sib)}회 · ` + l.slice(0, 6).map(evWhenTxt).join(' · ') + (l.length > 6 ? ` 외 ${l.length - 6}` : '') + (past ? ` · 지난 ${past}회` : '');
   }
   const evWhenTxt = e => evMd(e.startDate) + (e.endDate && e.endDate !== e.startDate ? '~' + evMd(e.endDate) : '') + (e.times && e.times.length ? ' ' + e.times.join('·') : '');
   // 설명은 한 줄로 길게 적혀 있다 — 문장 끝('다.'·'요.'·'가능).' 등)과 ' — ' · ' / ' 에서 줄을 바꾼다.
@@ -324,7 +326,7 @@
     if (ds.some(d => !mid(d) || mid(d).length > (a ? 30 : 40) || !evParenOk(mid(d)))) return null;
     if (a) {
       const pre = ds[0].slice(0, a).trimEnd();
-      return { head: pre + (pre.endsWith('(') ? '' : ' ') + '회차마다 다름 (아래)' + ds[0].slice(ds[0].length - z), mid };
+      return { head: pre + (pre.endsWith('(') ? '' : ' ') + evDiffNote(ds.map(mid)) + ds[0].slice(ds[0].length - z), mid };   // 문구는 한 가지(12/5 리뷰 A5)
     }
     // 공통이 하나도 없으면 넘버 목록일 때만 (아나키스트 'M4. …' 만 적힌 커튼콜)
     if (!suf && !ds.every(d => /^(M\d+|\d+\.)/.test(d))) return null;
@@ -411,7 +413,7 @@
       const own = split && list.find(e => evAt(e, s.date, s.time));
       return `<div class="ev-sess${past ? ' past' : ''}">
         <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}</span>
-        <span class="ev-sess-cast">${castHtml(w, s)}${own ? `<span class="ev-sess-note">${evEsc(split.mid(own.description || ''))}</span>` : ''}</span>
+        <span class="ev-sess-cast">${castNW(w, s)}${own ? `<span class="ev-sess-note">${evEsc(split.mid(own.description || ''))}</span>` : ''}</span>
         ${evRecBtn(w, s)}
       </div>`;
     }).join('');
@@ -517,7 +519,7 @@
     return getActorFields(s).map(k => s[k]).filter(Boolean).map(n => castName(w, n, f, fl)).join(sep);
   }
   // 캐스팅 — 이름 중간에서 꺾이지 않게 이름마다 <span class="cn"> 로 묶고 가운뎃점은 앞 이름에 붙인다.
-  // 찾기 카드 그날 상자·회차 목록에서만 (castHtml 은 다른 화면이 많이 써서 그대로 둔다)
+  // 찾기 카드 그날 상자·회차 목록·날짜 찾기 줄·이벤트 창 회차 줄·정보만 탭 회차 줄 (castHtml 은 다른 화면이 많이 써서 그대로 둔다)
   function castNW(w, s) {
     const fl = firstLastOf(w, s), f = getFilter(), ns = getActorFields(s).map(k => s[k]).filter(Boolean);
     return ns.map((n, i) => `<span class="cn">${castName(w, n, f, fl)}${i < ns.length - 1 ? ' ·' : ''}</span>`).join(' ');
@@ -606,13 +608,15 @@
             <span class="filter-group-dot" style="background:${w.color}"></span>
             <span class="srch-time">${s.time || ''}</span>
             <span class="srch-name">${escHtml(w.icon || '')} ${escHtml(sessName(w, s))}</span>
-            <span class="srch-sub">${castHtml(w, s)}${(ev => ev.length ? ` <span class="mc-ev">${ev.join(' · ')}</span>` : '')(
+            <span class="srch-sub">${castNW(w, s)}${(ev => ev.length ? ` <span class="mc-ev">${ev.join(' · ')}</span>` : '')(
               eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => evShort(e.name)))}</span>
             ${(rs => rs.length ? `<span class="srch-tag mine">${rs.some(r => !r.transferred) ? escHtml(sessMarkText(rs, ds < todayStr)) : '↪ 양도'}</span>` : '')(
               att.filter(r => recHit(r, w.id, s)))}
           </div>`).join(''); };
     const ds = parseQueryDate(raw.replace(/\s+/g, ''));
-    if (ds) {
+    // 공연 정보를 받는 중이면 수를 세지 않는다 — 받는 사이 '공연 10' 이 '51' 로 바뀌었다(12/5 리뷰 A7). 다 받으면 showSearch 가 다시 그린다
+    if (ds && _catalogLoading) html += `<div class="flt-sec">${dayHd(ds)}</div><div class="hint" style="padding:6px 2px">불러오는 중…</div>`;
+    else if (ds) {
       const hits = dayHits(cat.works, ds);
       html += `<div class="flt-sec">${dayHd(ds)} 공연 ${hits.length}</div>` +
         (dayRows(hits, ds) || '<div class="hint" style="padding:6px 2px">그날 공연이 없어요</div>');

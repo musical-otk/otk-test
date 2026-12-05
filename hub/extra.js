@@ -38,7 +38,7 @@
         const live = recs.filter(r => !r.transferred), mine = live[0];
         const mark = mine ? escHtml(sessMarkText(recs, s.date < todayStr)) : recs.length ? '↪ 양도' : '';
         const seat = live.map(fmtSeat).filter(Boolean).join(', ');
-        const cast = castHtml(getApps().find(a => a.id === appId) || { id: appId }, s);
+        const cast = castNW(getApps().find(a => a.id === appId) || { id: appId }, s);   // 이름 중간에서 안 꺾이게 (12/5 리뷰 A3)
         return `<div class="xp-sess${mine ? ' mine' : ''}" onclick="openDay('${s.date}')">
           <span class="xp-when">${mdDow(s.date)} ${s.time || ''}</span>
           <span class="xp-cast">${cast}</span>
@@ -53,7 +53,7 @@
         ${sh.url ? `<a class="xp-link" href="${sh.url}" target="_blank" rel="noopener">${appId === EXTRA_ID ? '예매처' : '공식 계정'} ›</a>` : ''}
         ${(sh.tickets || []).map(k => `<a class="xp-link" style="margin-left:10px" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`).join('')}
         ${(sh.events || []).length ? `<div class="wk-evs" style="margin-top:8px">${sh.events.map(e =>
-          `<span class="wk-ev" style="${appStyle(e.color || '#888')}">${e.name} ${e.startDate.slice(5).replace('-', '/')}${e.endDate && e.endDate !== e.startDate ? '~' + e.endDate.slice(5).replace('-', '/') : ''}</span>`).join('')}</div>` : ''}
+          `<span class="wk-ev" style="--c:${e.color || '#888'}">${e.name} ${e.startDate.slice(5).replace('-', '/')}${e.endDate && e.endDate !== e.startDate ? '~' + e.endDate.slice(5).replace('-', '/') : ''}</span>`).join('')}</div>` : ''}
         <div class="xp-list">${list}</div>
       </div>`;
     }).join('') : '<div class="loading">올라온 기타 공연이 없어요</div>';

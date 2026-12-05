@@ -54,7 +54,7 @@
     .ds-memo { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 36px; cursor: pointer; }
     .ds-memo:active { background: var(--bg3); border-radius: var(--r-s); }
     .ds-memo img { width: 32px; height: 32px; object-fit: cover; border-radius: var(--r-s); border: 1px solid var(--border); flex-shrink: 0; display: block; }
-    .ds-memo p { font-size: var(--fs-s); color: var(--text2); line-height: 1.45; min-width: 0; margin: 0;
+    .ds-memo p { font-size: var(--fs-s); color: var(--text2); line-height: 1.45; min-width: 0; margin: 0; white-space: pre-line;   /* 메모 줄바꿈 그대로 (12/5 리뷰 A6) */
                  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
     /* 동작 줄 — 오른쪽 정렬 글자 버튼(높이 36). 기록이 없으면 '+ 예매 기록'만 보라 테두리 알약 */
     .ds-acts { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 2px; margin-right: -10px; }
@@ -232,7 +232,7 @@
 
     #sheet-custom, #sheet-app-form { max-height: 90vh; }
     .custom-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
-    .custom-title { font-size: var(--fs-t); font-weight: 700; }
+    .custom-title { font-size: var(--fs-t); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }   /* 창 제목 — 작품 이름 중간에서 안 꺾이게 (12/5 리뷰 A3) */
     .custom-close { background: none; border: none; color: var(--text2); font-size: 18px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
     .form-row { padding: 8px 16px; overflow: visible; }
     .form-label { font-size: var(--fs-c); color: var(--text3); font-weight: 700; margin-bottom: 5px; }

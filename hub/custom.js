@@ -65,7 +65,8 @@
     const list = cfIconList(), custom = list.includes(_cfIcon) ? '' : _cfIcon;
     document.getElementById('cf-icons').innerHTML = list.map(i =>
       `<button class="${i === _cfIcon ? 'on' : ''}" onclick="_cfIcon='${i}';renderCfIcons()">${i}</button>`).join('') +
-      `<input id="cf-icon-own" maxlength="4" placeholder="＋" aria-label="아이콘 직접 넣기" value="${custom}" oninput="if(this.value.trim()){_cfIcon=this.value.trim();document.querySelectorAll('#cf-icons button').forEach(b=>b.classList.remove('on'))}">`;
+      // 직접 넣은 아이콘이면 칸에 그 글자 + 고른 표시(on) — 다시 열면 아무것도 안 골라진 것처럼 보였다 (12/5 리뷰 A9)
+      `<input id="cf-icon-own"${custom ? ' class="on"' : ''} maxlength="4" placeholder="＋" aria-label="아이콘 직접 넣기" value="${escHtml(custom)}" oninput="if(this.value.trim()){_cfIcon=this.value.trim();document.querySelectorAll('#cf-icons button').forEach(b=>b.classList.remove('on'));this.classList.add('on')}">`;
   }
   // 날짜 상세에서 열었으면 그날 — ✕·취소·바깥·뒤로·저장 뒤 날짜 상세로 돌아간다(메모 창과 같은 방식, 12/4). 다른 곳에서 열면 ''
   let _cfFromDay = '';

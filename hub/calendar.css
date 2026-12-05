@@ -47,11 +47,16 @@
     .wk-ev { --cc: var(--c); background: color-mix(in srgb, var(--cc) 16%, transparent); color: var(--cc); border: 1px solid color-mix(in srgb, var(--cc) 36%, transparent); }
     body:not(.light) .wk-app { color: color-mix(in srgb, var(--c) 62%, var(--text1)); }
     body:not(.light) .wk-bar { background: color-mix(in srgb, var(--c) 62%, var(--text1)); }
-    body:not(.light) .wk-ev { --cc: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    body:not(.light) .wk-ev { --cc: color-mix(in srgb, var(--c) 45%, var(--text1)); }   /* 칩은 .72·45% — .66·62% 는 정보만 탭 페이지 바탕(bg2)에서 빨강 4.2:1 (12/5 리뷰 A8) */
     @supports (color: oklch(from red l c h)) {
       body:not(.light) .wk-app { color: oklch(from var(--c) max(l, .66) c h); }
       body:not(.light) .wk-bar { background: oklch(from var(--c) max(l, .66) c h); }
-      body:not(.light) .wk-ev { --cc: oklch(from var(--c) max(l, .66) c h); }
+      body:not(.light) .wk-ev { --cc: oklch(from var(--c) max(l, .72) c h); }
+    }
+    /* 라이트 — 칩 글자만 어둡게(바탕·테두리는 작품색 그대로). 밝은 작품색 글자가 연한 바탕 위에서 2~3:1 이었다 (12/5 리뷰 A8) */
+    body.light .wk-ev { color: color-mix(in srgb, var(--c) 45%, var(--text1)); }
+    @supports (color: oklch(from red l c h)) {
+      body.light .wk-ev { color: oklch(from var(--c) min(l, .45) c h); }
     }
     /* 오늘 — 칸 전체를 띄워 한눈에 찾게 한다 */
     /* 오늘 — 카드 대신 가로 회색 띠. 내 예매 카드(작품 색)가 그 위에서 잘 보이게 */

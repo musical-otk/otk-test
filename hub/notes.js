@@ -63,7 +63,9 @@
   async function openNoteForm(key, appName) {
     _noteKey = key;
     const note = getNotes()[key] || {};
-    document.getElementById('note-form-title').textContent = appName + ' 메모';
+    // 어느 회차 메모인지 — '이끼숲 · 12/05(토) 19:00 메모' (키 = 작품__날짜__시각[__작품id], 12/5 리뷰 A6)
+    const [, kds, ktm] = key.split('__');
+    document.getElementById('note-form-title').textContent = appName + (/^\d{4}-\d\d-\d\d$/.test(kds || '') ? ` · ${mdDow(kds)}${ktm ? ' ' + ktm : ''}` : '') + ' 메모';
     document.getElementById('note-memo-input').value = note.memo || '';
     const photoMap = await PhotoDB.getMany(note.photoIds || []);
     _notePendingPhotos = (note.photoIds || []).map(id => photoMap[id]).filter(Boolean);

@@ -2,7 +2,7 @@
 # 로컬 서버가 먼저 떠 있어야 한다: D:\workspace 에서 python -m http.server 8765 --bind 127.0.0.1
 # [버그] 로 시작하는 검사는 리뷰에서 찾은 고장 — 고치기 전엔 FAIL 이 정상, 고친 뒤 PASS 로 확인한다.
 # [흐름] 은 다시 깨지기 쉬운 사용자 흐름(기록 저장·백업 왕복·주 시작 요일·월 경계·탭 접기·배우 카드 작품 토글·설정 바뀐 점).
-import sys, os, asyncio, json
+import sys, os, asyncio, json, re
 from playwright.async_api import async_playwright
 import pwkit
 from pwkit import settle   # 고정 잠 대신: 요청이 다 끝나고 조용해질 때까지(길어도 원래 시간)
@@ -889,7 +889,7 @@ async def evsplit1205(b):
     check("[12/5 evsplit] 공통 없이 넘버만 적힌 줄들도 회차 줄로, 넘버 아닌 다른 문장끼리는 나누지 않음(null)",
           ok and u['numsOnly'] == ['회차마다 넘버가 다름(아래)', 'M4. 이름이 필요해', 'M13. 우리만의 이상촌'] and u['plain'] is None, u if not ok else [u['numsOnly'], u['plain']])
     check("[12/5 evsplit] 낱말 중간('배우 막공'/'총 막공')에서 자르지 않음(null), 하트비트 앞 공통 꼴은 그대로",
-          ok and u['midword'] is None and u['prefix'] == ['유료 1매당 1개, 이 회차 책갈피: 회차마다 다름 (아래) (총 3종), 매표소에서 수령', '공범이 된 목격자', '심폐소생일지'],
+          ok and u['midword'] is None and u['prefix'] == ['유료 1매당 1개, 이 회차 책갈피: 회차마다 다름(아래) (총 3종), 매표소에서 수령', '공범이 된 목격자', '심폐소생일지'],
           u if not ok else [u['midword'], u['prefix']])
     # 창: 가짜 작품·회차 3개(오늘 뒤), 공지 원문 2개, 회차 하나는 '<b>' 가 든 넘버(그대로 글자로)
     sh = await es(pg, """(SH)=>{const d=n=>{const t=new Date(todayStr+'T00:00:00'); t.setDate(t.getDate()+n); return localYmd(t)};
@@ -915,7 +915,94 @@ async def evsplit1205(b):
     await pg.context.close()
 
 
-SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205)
+# ── 12/5 출시 전 리뷰 2차 A (fix1205d) ──
+# 1 이끼숲 막공 times(12/12 15:00 빼기) · 3 출연 이름 안 끊김(castNW)·창 제목 keep-all · 4 회차 자세히 '총 n회' 앞으로 회차부터
+# 5 '회차마다 다름(아래)' 한 문구 · 6 관람 메모 줄바꿈·메모 창 제목 회차 · 7 날짜 찾기 받는 중엔 '불러오는 중…'
+IKKI_EVENTS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'ikkisup2026', 'events.json')
+IKKI_MAKGONG = [   # 앱 저장소가 없을 때 — ikkisup2026/events.json 의 고친 막공 두 줄
+    {'name': '막공', 'startDate': '2026-12-12', 'endDate': '2026-12-12', 'times': ['19:00'], 'color': '#E0605A', 'description': '전체 막공'},
+    {'name': '막공', 'startDate': '2026-12-13', 'endDate': '2026-12-13', 'times': ['14:00', '18:00'], 'color': '#E0605A', 'description': '전체 막공'}]
+
+
+async def fix1205d(b):
+    pg, errs = await page(b)
+    await pg.set_viewport_size({'width': 360, 'height': 780})
+    # 1. 이끼숲 막공 — 앱 events.json 을 페이지 데이터로 넣고 회차마다 붙는지
+    try: ev = json.load(open(IKKI_EVENTS, encoding='utf-8'))
+    except Exception: ev = IKKI_MAKGONG
+    mk = await es(pg, """(ev)=>{_catalogEvents['app_ikkisup']=ev; const w={id:'app_ikkisup'};
+      const at=(ds,t)=>eventsOf(w).filter(e=>evAt(e,ds,t)).map(e=>e.name);
+      return {'12/12 15:00':at('2026-12-12','15:00'),'12/12 19:00':at('2026-12-12','19:00'),'12/13 14:00':at('2026-12-13','14:00'),'12/13 18:00':at('2026-12-13','18:00')}}""", ev)
+    check("[12/5d 1] 이끼숲 '막공'은 12/12 19:00·12/13 14:00·18:00 에만 — 12/12 15:00 엔 없음",
+          isinstance(mk, dict) and '막공' not in mk['12/12 15:00'] and all('막공' in mk[k] for k in ('12/12 19:00', '12/13 14:00', '12/13 18:00')), mk)
+    # 7. 날짜 찾기 — 공연 정보를 받는 중이면 수 대신 '불러오는 중…', 다 받으면 수
+    ld = await es(pg, """(()=>{const real=_catalogLoading; showSearch(); _catalogLoading=new Promise(()=>{});
+      const q=document.getElementById('srch-q'); q.value='12/12'; renderSearch(); const t1=document.getElementById('srch-results').innerText;
+      _catalogLoading=real; renderSearch(); const t2=document.getElementById('srch-results').innerText; return {t1,t2}})()""")
+    check("[12/5d 7] 날짜 찾기: 받는 중엔 '불러오는 중…'(수 없음), 다 받으면 '공연 n'",
+          isinstance(ld, dict) and '불러오는 중…' in ld['t1'] and '공연 ' not in ld['t1'] and '공연 ' in ld['t2'] and '불러오는 중' not in ld['t2'], ld)
+    # 3. 날짜 찾기 줄 — 이름마다 .cn, 가운뎃점은 앞 이름에(줄 첫머리 '·' 없음)
+    CN = """(sel)=>{const rows=[...document.querySelectorAll(sel)].filter(r=>r.textContent.includes('·'));
+      return {rows:rows.length, noCn:rows.filter(r=>!r.querySelector('.cn')).length,
+        lead:rows.flatMap(r=>[...r.querySelectorAll('.cn')]).filter(c=>c.textContent.trim().startsWith('·')).length,
+        loose:rows.filter(r=>[...r.childNodes].some(n=>n.nodeType===3&&n.textContent.includes('·'))).length}}"""
+    d3 = await es(pg, CN, '#srch-results .srch-row .srch-sub')
+    check('[12/5d 3] 날짜 찾기 줄: 출연 이름마다 묶음(.cn), 줄 첫머리 · 없음',
+          isinstance(d3, dict) and d3['rows'] > 0 and d3['noCn'] == 0 and d3['lead'] == 0 and d3['loose'] == 0, d3)
+    await es(pg, "closeSearch()")
+    # 3. 이벤트 창 회차 줄 + 창 제목
+    g3 = await es(pg, """(()=>{const ws=catalog('all').works; for (const w of ws) { const evs=eventsOf(w).filter(e=>e.name&&(e.endDate||e.startDate)>=todayStr);
+        for (const e of evs) { const list=evs.filter(x=>x.name===e.name); const rows=rowsOf(w).filter(s=>s.date>=todayStr&&list.some(x=>evAt(x,s.date,s.time)));
+          if (rows.length>=2 && rows.some(s=>getActorFields(s).filter(k=>s[k]).length>=3)) { _evGroups=[{w,name:e.name,list}]; openEvGroup(0); return w.id+' '+e.name } } } return null})()""")
+    e3 = await es(pg, CN, '#ev-sheet-body .ev-sess-cast')
+    tt = await es(pg, "(()=>{const c=getComputedStyle(document.getElementById('ev-sheet-title')); return [c.wordBreak, c.overflowWrap]})()")
+    check('[12/5d 3] 이벤트 창 회차 줄: 출연 이름마다 묶음(.cn), 줄 첫머리 · 없음',
+          isinstance(e3, dict) and e3['rows'] > 0 and e3['noCn'] == 0 and e3['lead'] == 0 and e3['loose'] == 0, [g3, e3])
+    check('[12/5d 3] 창 제목(.custom-title): word-break keep-all · overflow-wrap anywhere', tt == ['keep-all', 'anywhere'], tt)
+    await es(pg, "closeEvSheet()")
+    # 3. 정보만 탭 페이지 회차 줄
+    wid = await es(pg, "(()=>(catalog('all').works.find(w=>w.kind==='data'&&rowsOf(w).filter(s=>s.date>=todayStr&&s.time&&getActorFields(s).filter(k=>s[k]).length>=3).length>=3)||{}).id||null)()")   # 정보만 작품
+    await es(pg, "id=>heartWork(id)", wid); await settle(pg, 2500)
+    await es(pg, "id=>switchView(id)", wid); await settle(pg, 1500)
+    x3 = await es(pg, CN, '.extra-page .xp-cast')
+    check('[12/5d 3] 정보만 탭 페이지 회차 줄: 출연 이름마다 묶음(.cn)',
+          isinstance(x3, dict) and x3['rows'] > 0 and x3['noCn'] == 0 and x3['lead'] == 0 and x3['loose'] == 0, [wid, x3])
+    await es(pg, "switchView('cal')"); await pg.wait_for_timeout(300)
+    # 4. 회차 자세히 '총 n회' — 앞으로 회차부터, 총 수는 그대로, 지난 건 끝에
+    aw = await es(pg, """(()=>{const d=n=>{const t=new Date(todayStr+'T00:00:00'); t.setDate(t.getDate()+n); return localYmd(t)}, md=s=>s.slice(5).replace('-','/');
+      const ev=(n,t)=>({name:'막공 무대인사',startDate:d(n),endDate:d(n),times:t}); const w={id:'t_allwhen'};
+      _catalogEvents['t_allwhen']=[ev(-9,['14:00']),ev(-3,['19:00']),ev(2,['14:00','18:00']),ev(5,['19:00'])];
+      const mix=evAllWhen(w,_catalogEvents['t_allwhen'][0]);
+      _catalogEvents['t_allwhen']=[ev(-9,['14:00']),ev(-3,['19:00'])]; const old=evAllWhen(w,_catalogEvents['t_allwhen'][0]);
+      return {mix, old, want:'총 5회 · '+md(d(2))+' 14:00·18:00 · '+md(d(5))+' 19:00 · 지난 2회', wantOld:'총 2회 · '+md(d(-9))+' 14:00 · '+md(d(-3))+' 19:00'}})()""")
+    check("[12/5d 4] 회차 자세히 '총 n회 · …': 앞으로 회차부터, 지난 회차는 끝에 '지난 n회', 다 지났으면 처음부터",
+          isinstance(aw, dict) and aw['mix'] == aw['want'] and aw['old'] == aw['wantOld'], aw)
+    # 5. '회차마다 다름(아래)' 한 가지 — 앞 공통 꼴도
+    sp = await es(pg, """(()=>{const L=ds=>ds.map(d=>({description:d})), r=ds=>{const x=evSplitDesc(L(ds)); return x&&x.head};
+      return [r(['유료 1매당 1개, 이 회차 책갈피: 공범이 된 목격자 (총 3종), 매표소에서 수령','유료 1매당 1개, 이 회차 책갈피: 심폐소생일지 (총 3종), 매표소에서 수령']),
+        r(['M10. 슬픈 거짓말 (플래시 없이 사진·동영상 촬영 가능)','M11. 네가 날 원할 때 (플래시 없이 사진·동영상 촬영 가능)']),
+        r(['배우 100회 기념 (공연 종료 후 스페셜 무대인사, 중간 입장 불가)','배우 200회 기념 (공연 종료 후 스페셜 무대인사, 중간 입장 불가)'])]})()""")
+    check("[12/5d 5] 회차마다 다른 부분 머리 문구: '회차마다 다름(아래)' / 넘버면 '회차마다 넘버가 다름(아래)' 한 가지('다름 (아래)' 없음)",
+          isinstance(sp, list) and sp[0] == '유료 1매당 1개, 이 회차 책갈피: 회차마다 다름(아래) (총 3종), 매표소에서 수령'
+          and sp[1].startswith('회차마다 넘버가 다름(아래) · ') and sp[2].startswith('회차마다 다름(아래) · ') and not any('다름 (아래)' in (x or '') for x in sp), sp)
+    # 6. 관람 메모 — 날짜 창에서 줄바꿈 그대로, 메모 창 제목에 회차
+    nm = await es(pg, """async(id)=>{const w=catalog('all').works.find(w=>w.id===id), s=rowsOf(w).find(s=>s.date>=todayStr&&s.time);
+      const n=getNotes(); n[noteKeyFor(w.id,s.date,s)]={memo:'첫째 줄\\n둘째 줄', photoIds:[]}; saveNotes(n);
+      await openDay(s.date); await new Promise(r=>setTimeout(r,400));
+      const p=[...document.querySelectorAll('#ov-detail .ds-memo p')].find(p=>p.textContent.includes('첫째 줄')); if(!p) return 'no memo';
+      const ws=getComputedStyle(p).whiteSpace, lines=Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight));
+      p.closest('.ds-memo').click(); await new Promise(r=>setTimeout(r,400));
+      const title=document.getElementById('note-form-title').textContent; closeNoteForm(); closeOverlays();
+      return {ws, lines, title, want: w.name+' · '+mdDow(s.date)+' '+s.time+' 메모'}}""", wid)
+    check('[12/5d 6] 관람 메모: 날짜 창에서 줄바꿈 그대로(두 줄)', isinstance(nm, dict) and nm['ws'] in ('pre-line', 'pre-wrap') and nm['lines'] == 2, nm)
+    check("[12/5d 6] 메모 창 제목에 회차 — '작품 · MM/DD(요) HH:MM 메모'",
+          isinstance(nm, dict) and nm['title'] == nm['want'] and re.search(r' · \d\d/\d\d\(.\) \d\d:\d\d 메모$', nm['title']), nm)
+    await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(OUT, 'fix1205d.png'))
+    check('[12/5d] 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d)
 
 
 async def main():

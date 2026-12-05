@@ -136,12 +136,14 @@
     #ov-custom[data-rec] .cf-own { display: none; }
     .cf-sess-info { margin-top: 6px; font-size: var(--fs-s); color: var(--text2); }
     .cf-tilde[hidden] { display: none; }
-    .cf-tilde { display: flex; align-items: center; gap: 6px; flex: 1; color: var(--text3); }
+    /* 끝나는 날 칸 — 감싸개는 상자 없이(contents) '~'·끝 날짜가 바로 날짜 줄 칸이 된다. 두 날짜 칸이 같은 너비로 줄어 360 에서 '기간' 버튼이 밀려 잘리지 않는다 (12/5 리뷰 A9) */
+    .cf-tilde { display: contents; color: var(--text3); }
+    #cf-date, #cf-end { min-width: 0; }
     /* 아이콘 7개 + 직접 칸(＋) = 한 줄 — 직접 칸도 버튼과 같은 크기, 좁은 폰(360)에선 같이 조금 줄어든다 (12/5) */
     .cf-icons { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
     .cf-icons button, .cf-icons input { flex: 0 1 38px; min-width: 0; height: 38px; padding: 0; border-radius: var(--r); font-size: 18px; }
     .cf-icons button { border: 1.5px solid var(--border); background: var(--bg3); cursor: pointer; }
-    .cf-icons button.on { border-color: var(--custom); background: var(--custom-bg); }
+    .cf-icons button.on, .cf-icons input.on { border: 1.5px solid var(--custom); background: var(--custom-bg); }   /* 직접 넣은 아이콘도 고른 표시 (12/5 리뷰 A9) */
     .cf-icons input { text-align: center; border: 1.5px dashed var(--border); background: none; color: var(--text1); }
     .cf-icons input::placeholder { color: var(--text3); }
     .flt-hit-bk { margin-left: auto; flex-shrink: 0; font-size: var(--fs-c); color: var(--text3); }
