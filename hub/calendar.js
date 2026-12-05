@@ -9,7 +9,8 @@
           if (!r.date) return;
           const transferred = r.status === '양도';
           // 볼지 말지 고민 중 — 전용 앱은 '미정 (예매 미확정)'(isBooked:false), 허브·내 일정은 tentative. 양도한 표는 양도가 먼저
-          const tentative = !transferred && (r.isBooked === false || !!r.tentative);
+          // 옛 '양도 예정'(selling:true, 12/5 없앰)도 미정으로 읽는다
+          const tentative = !transferred && (r.isBooked === false || !!r.tentative || !!r.selling);
           (map[r.date] = map[r.date] || []).push({
             // 시각·회차 id 는 onclick 안에 그대로 들어간다 — 백업으로 들어온 따옴표·태그는 지운다(12/4)
             appId: app.id, time: typeof r.time === 'string' ? r.time.replace(/[<>"'`\\&;]/g, '') : r.time,
@@ -20,9 +21,6 @@
             transferred,
             transferTo: r.transferTo || '',
             tentative,
-            // 양도 예정(글 올림, 아직 내 표) — status 는 예매 그대로, selling 만 (전용 앱은 이 칸을 몰라 예매로 본다)
-            selling: !transferred && !tentative && !!r.selling,
-            salePrice: Number(r.salePrice) || null,
             price: Number(r.price) || null, discountType: r.discountType || '',   // 정보 복사 마지막 줄
             memo: typeof r.memo === 'string' ? r.memo : '',   // 표 메모 (전용 앱 '감상 메모'와 같은 칸)
           });
@@ -31,9 +29,9 @@
     });
     return map;
   }
-  // 표 한 장의 상태 — 'sold' 양도 완료 / 'tent' 미정 / 'selling' 양도 예정 / 'book' 예매(지난 회차면 관람)
-  const tkState = r => r.transferred ? 'sold' : r.tentative ? 'tent' : r.selling ? 'selling' : 'book';
-  // 한 회차 여러 장 — 상태별로 '🎫 예매 1 · 미정 1'. 양도 완료는 남은 표가 있으면 빼고, 다 넘겼으면 '↪ 양도'
+  // 표 한 장의 상태 — 'sold' 양도 / 'tent' 미정 / 'book' 예매(지난 회차면 관람)
+  const tkState = r => r.transferred ? 'sold' : r.tentative ? 'tent' : 'book';
+  // 한 회차 여러 장 — 상태별로 '🎫 예매 1 · 미정 1'. 양도는 남은 표가 있으면 빼고, 다 넘겼으면 '↪ 양도'
   // 반환: [{ st, n, text }] (sold 는 다 넘겼을 때만 하나)
   function sessParts(recs, past) {
     const live = recs.filter(r => !r.transferred);
@@ -43,12 +41,12 @@
     }
     const cnt = st => live.filter(r => tkState(r) === st).length;
     const multi = live.length > 1;
-    return [['book', past ? '✓ 관람' : '🎫 예매'], ['tent', '미정'], ['selling', '양도 예정']]
+    return [['book', past ? '✓ 관람' : '🎫 예매'], ['tent', '미정']]
       .map(([st, lbl]) => ({ st, n: cnt(st), lbl })).filter(x => x.n)
       .map(x => ({ st: x.st, n: x.n, text: x.lbl + (multi ? ' ' + x.n : '') }));
   }
   const sessMarkText = (recs, past) => sessParts(recs, past).map(x => x.text).join(' · ');
-  // 찾기 카드 — 같은 상태를 점 + 글자로(🎫·✓·↪ 빼고). 예매·관람 ● / 미정·양도 예정 ○ / 양도 회색 ○
+  // 찾기 카드 — 같은 상태를 점 + 글자로(🎫·✓·↪ 빼고). 예매·관람 ● / 미정 ○ / 양도 회색 ○
   const sessMarkHtml = (recs, past) => sessParts(recs, past)
     .map(p => `<span class="ml-mark ${p.st}"><i></i>${escHtml(p.text.replace(/^(🎫|✓|↪)\s*/u, ''))}</span>`).join('');
   // 찾기 카드 목록·그날 상자 — 시각 아래 칸에 세로로 (여러 장이면 상태마다 한 줄)
@@ -278,7 +276,6 @@
         const mark = tent && att.length === 1 ? '<span class="mark-tent">미정</span>'
           : parts.map(x => x.st === 'sold' ? `<span class="wk-mark trans">${escHtml(x.text)}</span>`
             : x.st === 'tent' ? `<span class="wk-mark trans">${x.text}</span>`
-            : x.st === 'selling' ? `<span class="mark-sell">${x.text}</span>`
             : `<span class="wk-mark ${past ? 'att' : 'booked'}">${x.text}</span>`).join('<span class="wk-dot">·</span>');
         const seat = att.map(fmtSeat).filter(Boolean).join(', ');
         const extra = [(note.photoIds || []).length ? '📷' : '', note.memo || recs.some(r => r.memo) ? '📝' : ''].filter(Boolean).join(' ');

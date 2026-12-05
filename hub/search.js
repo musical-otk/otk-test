@@ -2,9 +2,9 @@
   // ── 찾기 카드(작품·배우)의 작은 달력 — 회차를 고를 때 내가 비는 날을 본다 (11/29 사용자 안, 11/30 디자이너 시안 B2 + D1) ──
   // 12/1: '내 일정' 칩 + 회색 알약 [목록 | 달력]. 내 일정은 목록(그날 회차 줄 밑)·달력(칸 이모지·그날 상자) 둘 다에.
   // 칸(11/30 시안 E1): 한 주 한 줄 — 숫자(요일색만) 옆에 내 것 이모지. 진한 숫자 = 이 카드 회차가 있는 날, 없는 날은 칸째 흐리게.
-  // 이모지 = 그날 상자에서 칠해지는 줄(myTicketCls — 예매·양도 예정·공연 내 일정)의 작품 이모지 + 기타 내 일정 아이콘, 모두 컬러.
-  // 표 없는 회차·미정·양도 완료는 이모지 없음(진한 숫자만). '달력'이면 이 카드 회차의 내 표만, '+ 내 일정'이면 내 다른 일정까지.
-  // 날짜를 누르면 달력 아래 그날 상자 — 이 카드 회차 줄 먼저, 내 일정을 켰으면 실선 아래 내 일정 줄(12/1, 찾은 것이 주인공). 달력 모드엔 아래 목록 없음
+  // 이모지 = 내 표가 있는 회차(hasLiveTicket — 예매·공연 내 일정)의 작품 이모지 + 기타 내 일정 아이콘, 모두 컬러.
+  // 표 없는 회차·미정·양도는 이모지 없음(진한 숫자만). '달력'이면 이 카드 회차의 내 표만, '+ 내 일정'이면 내 다른 일정까지.
+  // 날짜를 누르면 달력 아래 그날 상자 — 이 카드 회차 줄 먼저, 내 일정을 켰으면 점선 아래 내 일정 줄(12/1, 찾은 것이 주인공). 달력 모드엔 아래 목록 없음
   const MYCAL_KEY = HUB_NS + 'mycal_open';   // '' | 'cal' | 'cmp' — 예전 '1'(비교 펼침)은 'cmp'
   let _myCalYM = null, _myCalSel = null;   // 보고 있는 달 'YYYY-MM', 고른 날 — 작품을 바꾸면 비운다
   // 12/1: 보기 [목록 | 달력] 과 '내 일정' 칩을 따로 — 내 일정은 목록·달력 둘 다에 걸린다(MYMINE_KEY '1'|'').
@@ -68,7 +68,7 @@
     return t || name;
   }
   // 그날 내 일정 — { icon, name, time, appId, showId, rec, rs(그 회차 내 표들) } / 내 일정은 { icon, name, time, customId, rs }
-  // 내 일정 rs: 공연 내 일정이면 표 한 장처럼 [{tentative}] (예매·미정 표시·음영이 기록과 같게), 기타는 null
+  // 내 일정 rs: 공연 내 일정이면 표 한 장처럼 [{tentative}] (예매·미정 표시·칸 이모지가 기록과 같게), 기타는 null
   // ctx: 달력 한 장을 그릴 때 작품·기록·내 일정을 한 번만 읽어 넘긴다
   function myDayItems(ds, ctx) {
     const c = ctx || myDayCtx(), works = c.works;
@@ -106,12 +106,12 @@
     for (let d = 1; d <= last; d++) {
       const ds = `${_myCalYM}-${String(d).padStart(2, '0')}`, dow = new Date(y, m - 1, d).getDay();
       const ss = byDate.filter(x => x.s.date === ds);
-      // 그날 상자와 같은 줄·같은 순서 기준 — 이 카드 회차는 내 표가 칠해지는 회차만(회차마다 하나),
-      // '+ 내 일정'이면 내 일정 줄(이 카드 회차 기록은 빼고) 중 칠해지는 것 + 기타 내 일정
-      const icons = ss.filter(({ w, s }) => myTicketCls((att[ds] || []).filter(r => recHit(r, w.id, s)))).map(({ w }) => w.icon || '•');
+      // 그날 상자와 같은 줄·같은 순서 기준 — 이 카드 회차는 내 표(예매)가 있는 회차만(회차마다 하나),
+      // '+ 내 일정'이면 내 일정 줄(이 카드 회차 기록은 빼고) 중 예매인 것 + 기타 내 일정
+      const icons = ss.filter(({ w, s }) => hasLiveTicket((att[ds] || []).filter(r => recHit(r, w.id, s)))).map(({ w }) => w.icon || '•');
       if (cmp) myDayItems(ds, ctx).forEach(x => {
         if (x.rec && ss.some(({ w, s }) => recHit(x.rec, w.id, s))) return;
-        if (!x.rs || myTicketCls(x.rs)) icons.push(x.icon);
+        if (!x.rs || hasLiveTicket(x.rs)) icons.push(x.icon);
       });
       // 셋이면 작게, 넷부터는 앞 둘 + '+N' (시안 E1)
       const show = icons.length > 3 ? icons.slice(0, 2) : icons;
@@ -161,11 +161,12 @@
     return out;
   }
   // 고른 날 상자 — 묶음 이름 없음(11/30 디자이너 안 B), 시안 D1: 줄마다 [시각(아래 내 표) | 아이콘(+이름) · 캐스팅 · 이벤트].
-  // 이 카드 회차 줄(시각 순) 먼저 → 내 일정을 켰으면 실선(.mg-cut) → 내 일정 줄(12/1 순서 바꿈). byDate: 시각 순 회차 [{w,s}]
+  // 이 카드 회차 줄(시각 순) 먼저 → 내 일정을 켰으면 점선(.mg-cut, 12/5 실선→점선) → 내 일정 줄(12/1 순서 바꿈). byDate: 시각 순 회차 [{w,s}]
   // 내 일정엔 아래 회차 줄로 나오는 회차의 기록은 빼고(그 줄에 ● 예매 표시가 있다, 11/30) 나머지만 —
-  // 내 일정(🎤 등)·이 카드에 없는 작품 기록·배우 필터로 숨은 회차 기록. 남는 게 없으면 실선도 없다
-  // 내 표가 있는 줄(예매·양도 예정·공연 내 일정 — 미정·양도 완료·기타 내 일정은 아님)은 회색 바탕(.sh-book, --bg3). 아래 목록은 칠하지 않는다
-  const myTicketCls = rs => (rs || []).some(r => !r.transferred && !r.tentative) ? ' sh-book' : '';
+  // 내 일정(🎤 등)·이 카드에 없는 작품 기록·배우 필터로 숨은 회차 기록. 남는 게 없으면 점선도 없다
+  // 줄 바탕은 칠하지 않는다(12/5 — 예전 회색 바탕 .sh-book 없앰). 내 표는 시각 아래 ● 예매 / ○ 미정 표시로만
+  // 내 표(예매·공연 내 일정 — 미정·양도·기타 내 일정은 아님)가 있나 — 달력 칸 이모지 기준
+  const hasLiveTicket = rs => (rs || []).some(r => !r.transferred && !r.tentative);
   function myCalDay(byDate, ds, cmp, ctx, withName) {
     const att = getAttended(), past = ds < todayStr, d = new Date(ds + 'T00:00:00');
     const ss = byDate.filter(x => x.s.date === ds);
@@ -179,14 +180,14 @@
         const w = x.appId && c.works.find(k => k.id === x.appId);
         const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
         const go = x.customId !== undefined ? `openCustomForm('${ds}',${cfIdArg(x.customId)})` : `openEvSess('${jsq(x.appId)}','${ds}','${jsq(x.time)}','${jsq(x.showId)}',-1)`;
-        return `<div class="mg-row mine${myTicketCls(x.rs)}" onclick="${go}"><span class="mg-t">${escHtml(x.time)}</span>
+        return `<div class="mg-row mine" onclick="${go}"><span class="mg-t">${escHtml(x.time)}</span>
           <span class="mg-b"><span class="mg-n"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? '<span class="mg-c">' + castNW(w, s) + '</span>' + evTxt(w, s) : ''}</span>${x.rs ? sessMarkBox(x.rs, past) : ''}</div>`;
       }).join('');
     }
     const workH = ss.map(({ w, s }) => {
       const nm = withName ? `<span class="mg-n"><i>${escHtml(w.icon || '')}</i>${escHtml(w.name || '')}</span>` : `<span class="mg-n ico"><i>${escHtml(w.icon || '')}</i></span>`;
       const rs = (att[ds] || []).filter(r => recHit(r, w.id, s));
-      return `<div class="mg-row${myTicketCls(rs)}" data-w="${w.id}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)"><span class="mg-t">${s.time || ''}</span>
+      return `<div class="mg-row" data-w="${w.id}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)"><span class="mg-t">${s.time || ''}</span>
         <span class="mg-b">${nm}<span class="mg-c">${castNW(w, s)}</span>${evTxt(w, s)}</span>${sessMarkBox(rs, past)}</div>`; }).join('');
     return `<div class="mg-day"><div class="mg-hd">${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})${ss.length ? `<button class="mg-go" onclick="myCalJump('${ds}')">목록에서 보기 ›</button>` : ''}<button class="mg-x" onclick="myCalPick(null)" aria-label="고른 날 풀기">✕</button></div>
       ${workH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${mineH}${workH || mineH ? '' : '<div class="mg-none">없음</div>'}</div>`;
@@ -346,7 +347,7 @@
       `<div class="ev-foot">${evCopyBtn(w, s)}${evRecBtn(w, s)}${(app => app && app.appUrl && app.kind !== 'data' && app.kind !== 'extra'
         ? `<button class="ev-btn ev-plain" onclick="closeEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`);
   }
-  // 정보 복사 — 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정·양도 예정 표가 있을 때만(양도 완료·지난 회차 없음). 그 표 좌석으로
+  // 정보 복사 — 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정 표가 있을 때만(양도·지난 회차 없음). 그 표 좌석으로
   const evCopyBtn = (w, s) => {
     const t = s.date >= todayStr && (getAttended()[s.date] || []).find(x => recHit(x, w.id, s) && tkState(x) !== 'sold');
     return t
@@ -727,20 +728,21 @@
       };
       // 목록 + 내 일정(12/1): 그날 이 카드 회차 줄 밑에 내 일정 줄(시각 순) — 이 카드 회차 기록은 빼고, 다른 작품 표엔 ● 예매/○ 미정.
       // 회차 없는 날의 내 일정은 넣지 않는다(겹치는지 보는 용도)
+      // 12/5: 내 일정 줄은 한 줄 — 빈 날짜 칸에 ● 예매/○ 미정, 그날 첫 내 일정 줄 위에 점선(.ml-mf). 카드 회차와 섞여 보이던 것(이세헌 카드에 샤이닝·이한솔 줄)
       const mineOn = cal && myMine(), mineCtx = mineOn ? myDayCtx() : null, mineDone = new Set();
       const mineAfter = (h, xs, i) => {
         const ds = xs[i].s.date;
         if (!mineOn || (xs[i + 1] && xs[i + 1].s.date === ds) || mineDone.has(ds)) return h;
         mineDone.add(ds);
         const mine = myDayItems(ds, mineCtx).filter(x => !(x.rec && items.some(({ w, s }) => s.date === ds && recHit(x.rec, w.id, s))));
-        return h + mine.map(x => {
+        return h + mine.map((x, k) => {
           const go = x.customId !== undefined ? `openCustomForm('${ds}',${cfIdArg(x.customId)})` : `openEvSess('${jsq(x.appId)}','${ds}','${jsq(x.time)}','${jsq(x.showId)}',-1)`;
           // 등록 작품이면 그날 상자처럼 그 회차 캐스팅·이벤트까지(12/1)
           const w = x.appId && mineCtx.works.find(k => k.id === x.appId);
           const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
           const ev = s ? eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name) : [];
-          return `<div class="srch-row ml-b ml-mine" data-ds="${ds}" onclick="${go}"><span class="ml-d"></span><span class="ml-t">${escHtml(x.time)}</span>
-            <span class="ml-c srch-sub"><span class="ml-mn"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) : ''}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span>${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</div>`;
+          return `<div class="srch-row ml-b ml-mine${k ? '' : ' ml-mf'}" data-ds="${ds}" onclick="${go}"><span class="ml-d">${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</span><span class="ml-t">${escHtml(x.time)}</span>
+            <span class="ml-c srch-sub"><span class="ml-mn"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) : ''}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span></div>`;
         }).join('');
       };
       const pastBtns = `${more ? `<button class="srch-back" onclick="_srchPastOpen+=10;renderSearch()">${nPast ? `지난 회차 ${more}개 더 보기 <span class="srch-past-n">(${Math.min(10, more)}개)</span> ▾` : `지난 회차 ${past.length}개 ▾`}</button>` : ''}${nPast ? `<button class="srch-back" onclick="_srchPastOpen=0;renderSearch()">접기 ▴</button>` : ''}`;

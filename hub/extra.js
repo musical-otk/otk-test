@@ -34,14 +34,13 @@
       const list = (hidden && !pastOpen
           ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 ${hidden}개 보기</span><span class="app-group-caret">▾</span></button>` : '') +
         sess.map(s => {
-        const d = new Date(s.date + 'T00:00:00');
         const recs = (att[s.date] || []).filter(r => recHit(r, appId, s));
         const live = recs.filter(r => !r.transferred), mine = live[0];
         const mark = mine ? escHtml(sessMarkText(recs, s.date < todayStr)) : recs.length ? '↪ 양도' : '';
         const seat = live.map(fmtSeat).filter(Boolean).join(', ');
         const cast = castHtml(getApps().find(a => a.id === appId) || { id: appId }, s);
         return `<div class="xp-sess${mine ? ' mine' : ''}" onclick="openDay('${s.date}')">
-          <span class="xp-when">${s.date.slice(5).replace('-', '.')}(${DOW[d.getDay()]}) ${s.time || ''}</span>
+          <span class="xp-when">${mdDow(s.date)} ${s.time || ''}</span>
           <span class="xp-cast">${cast}</span>
           ${mark ? `<span class="xp-mark">${mark}${seat ? ' · ' + seat : ''}</span>` : ''}
         </div>`;
@@ -78,7 +77,7 @@
     det.classList.remove('open');
     document.getElementById('ov-extra-rec').classList.add('open');
   }
-  // 기록 칸(#xr-fields: 상태·양도가·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
+  // 기록 칸(#xr-fields: 상태·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
   function xrFieldsTo(slotId) {
     const f = document.getElementById('xr-fields'), slot = document.getElementById(slotId);
     if (f.parentElement !== slot) slot.appendChild(f);
@@ -108,11 +107,10 @@
     document.getElementById('xr-zone').value  = _xr.seatShown;
     document.getElementById('xr-num').value   = rec?.seatNumber ?? '';
     document.getElementById('xr-price').value = rec?.price || '';
-    // 상태 하나 — 양도 완료(status '양도') / 미정 / 양도 예정(selling) / 예매. 양도·미정 둘 다 켜진 옛 기록은 양도로
+    // 상태 하나 — 양도(status '양도') / 미정 / 예매. 양도·미정 둘 다 켜진 옛 기록은 양도로. 옛 '양도 예정'(selling, 12/5 없앰)은 미정으로
     const tr = rec?.status === '양도';
-    _xr.st = tr ? 'sold' : (rec?.tentative || (appShape && rec?.isBooked === false)) ? 'tent' : rec?.selling ? 'selling' : 'book';
+    _xr.st = tr ? 'sold' : (rec?.tentative || rec?.selling || (appShape && rec?.isBooked === false)) ? 'tent' : 'book';
     document.getElementById('xr-trans-to').value = rec?.transferTo || '';
-    document.getElementById('xr-sale').value = rec?.salePrice || '';
     document.getElementById('xr-del').style.visibility = rec ? '' : 'hidden';
     // 메모 칸은 표 메모(그 표의 memo — 전용 앱 '감상 메모'와 같은 칸). 회차 메모·사진(notes)은 날짜 창 📝 에 따로 (11/29 B9)
     _xr.noteKey = noteKeyFor(appId, ds, { time, _showId: showId });
@@ -128,13 +126,12 @@
     w.textContent = `${_xr.show} · ${mdDow(_xr.ds)} ${_xr.time}`;
     w.classList.toggle('open', !document.getElementById('xr-sess').hidden);
   }
-  const XR_ST = [['book', '예매'], ['tent', '미정'], ['selling', '양도 예정'], ['sold', '양도 완료']];
+  const XR_ST = [['book', '예매'], ['tent', '미정'], ['sold', '양도']];
   function renderXrState() {
     const past = _xr.ds < todayStr;
     document.getElementById('xr-st').innerHTML = XR_ST.map(([v, t]) =>
       `<button class="seg-btn${v === _xr.st ? ' on' : ''}" data-st="${v}" onclick="setXrState('${v}')">${v === 'book' && past ? '관람' : t}</button>`).join('');
-    // 양도가·받은 사람 칸은 숨기기만 하고 글은 둔다 — 상태를 바꿨다 돌아와도 그대로
-    ['xr-sale', 'xr-sale-row'].forEach(id => { document.getElementById(id).hidden = _xr.st !== 'selling'; });
+    // 받은 사람 칸은 숨기기만 하고 글은 둔다 — 상태를 바꿨다 돌아와도 그대로
     ['xr-trans-to', 'xr-trans-row'].forEach(id => { document.getElementById(id).hidden = _xr.st !== 'sold'; });
   }
   function setXrState(v) { _xr.st = v; renderXrState(); }
@@ -153,9 +150,9 @@
       const list = _xr.rows.filter(x => !_xr.showId || x._showId === _xr.showId)
         .slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
       box.innerHTML = list.map((x, i) => {
-        const d = new Date(x.date + 'T00:00:00'), on = x.date === _xr.ds && (x.time || '') === _xr.time;
+        const on = x.date === _xr.ds && (x.time || '') === _xr.time;
         return `<div class="mc-sess${on ? ' on' : ''}${x.date < todayStr ? ' past' : ''}" data-i="${i}" onclick="pickXrSess(${i})">
-          <span class="mc-time">${x.date.slice(5).replace('-', '.')}(${DOW[d.getDay()]}) ${x.time || ''}</span>
+          <span class="mc-time">${mdDow(x.date)} ${x.time || ''}</span>
           <span class="mc-cast">${castHtml(app, x)}</span></div>`;
       }).join('') || '<div class="mc-none">회차 없음</div>';
       _xr.sessList = list;
@@ -172,11 +169,10 @@
   }
   // ── 정보 복사 ── 제목 / 날짜 시간 / 캐스트 / 좌석 / 할인·가격, 빈 줄 없이 (11/29 사용자 결정 — 제목에 '양도' 없음)
   // 좌석은 정확한 자리 그대로(fmtSeatRaw 표기 '1층 B열 3번'). 마지막 줄은 '{할인 이름} {산 값}원' —
-  // 양도 예정이고 양도가가 산 값과 다르면 '{양도가}원'만. 할인 이름은 전용 앱 기록의 discountType(값이 곧 이름, '정가'·빈 값은 할인 없음)
+  // 할인 이름은 전용 앱 기록의 discountType(값이 곧 이름, '정가'·빈 값은 할인 없음). 양도가 칸은 12/5 에 없앴다
   function transferPriceText(r) {
     const won = v => Number(v).toLocaleString() + '원';
-    const price = Number(r.price) || 0, sale = Number(r.salePrice) || 0;
-    if (r.selling && sale > 0 && sale !== price) return won(sale);
+    const price = Number(r.price) || 0;
     if (!price) return '';
     const disc = String(r.discountType || '').trim();
     return (disc && disc !== '정가' ? disc + ' ' : '') + won(price);
@@ -236,11 +232,10 @@
     const i = _xr.rid ? list.findIndex((r, k) => (r.id || '#' + k) === _xr.rid) : -1;
     const old = i >= 0 ? list[i] : null;
     const id = (old && old.id) || 'x' + Date.now().toString(36);
-    // 상태 — 전용 앱이 모르는 값은 status 에 넣지 않는다: 양도 완료 = '양도'+transferTo, 양도 예정 = 예매 그대로 + selling·salePrice
-    // 받은 사람·양도가는 상태를 바꿔도 남긴다 — 다시 고르면 그대로 나온다. 표시는 상태를 따라서만 읽는다
-    const sale = Number(val('xr-sale')) || null;
+    // 상태 — 전용 앱이 모르는 값은 status 에 넣지 않는다: 양도 = '양도'+transferTo, 미정 = 앱은 isBooked:false·허브는 tentative
+    // 받은 사람은 상태를 바꿔도 남긴다 — 다시 고르면 그대로 나온다. 표시는 상태를 따라서만 읽는다
     const common = { transferTo: val('xr-trans-to').trim(), price: Number(val('xr-price')) || null,
-      memo: val('xr-memo').trim(), salePrice: sale, updatedAt: now };
+      memo: val('xr-memo').trim(), updatedAt: now };
     let next;
     if (_xr.appShape) {   // 전용 페이지 기록 모양 — 별점·할인 같은 앱 칸은 건드리지 않는다
       const zone = val('xr-zone').trim();
@@ -261,8 +256,8 @@
         status: st === 'sold' ? '양도' : '', tentative: st === 'tent' || undefined };
       if (!next.tentative) delete next.tentative;
     }
-    if (st === 'selling') next.selling = true; else delete next.selling;
-    if (!next.salePrice) delete next.salePrice;
+    // 옛 '양도 예정' 칸(12/5 없앰)은 저장할 때 지운다 — 그 표는 위에서 미정(tentative / isBooked:false)으로 적혔다
+    delete next.selling; delete next.salePrice;
     if (i >= 0) list[i] = next; else list.push(next);
     saveExtraRecords(list, _xr.key);
     return true;

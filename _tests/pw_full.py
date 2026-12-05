@@ -44,7 +44,7 @@ async def main():
         # 양도 → 달력 반영
         first = await ev("extraRecords(recKeyOf('show_mahagonny2026'))[0]")
         await ev(f"openExtraRec('{first['date']}','{first['time']}','show_mahagonny2026')"); await pg.wait_for_timeout(300)
-        await pg.click('#xr-st .seg-btn[data-st="sold"]'); await ev("saveExtraRec()"); await pg.wait_for_timeout(800)   # 상태 고르기 '양도 완료' (11/29, 예전 체크박스)
+        await pg.click('#xr-st .seg-btn[data-st="sold"]'); await ev("saveExtraRec()"); await pg.wait_for_timeout(800)   # 상태 고르기 '양도' (11/29, 예전 체크박스)
         check('양도로 바꾸면 transferred', await ev(f"(getAttended()['{first['date']}']||[]).some(r=>r.appId==='show_mahagonny2026'&&r.transferred)"))
         await ev(f"openExtraRec('{first['date']}','{first['time']}','show_mahagonny2026')"); await pg.wait_for_timeout(300)
         await ev("deleteExtraRec()"); await pg.wait_for_timeout(500)

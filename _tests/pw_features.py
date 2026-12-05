@@ -350,7 +350,7 @@ async def main():
         await pg2.reload(); await pg2.wait_for_timeout(8000)
         import re
         # 회차 자세히 창(내 기록 보기 옆)에도 버튼 — 사용자가 여기서 찾음(11/17). 11/29부터 이름 '정보 복사'(이모지 없음),
-        # 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정·양도 예정만 (지난 회차·기록 없음·양도 완료만 있으면 없음)
+        # 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정만 (지난 회차·기록 없음·양도만 있으면 없음). 옛 selling 기록은 미정(12/5)
         got = await e2("""(()=>{const has=()=>[...document.querySelectorAll('#ev-sheet-body .ev-btn')].map(b=>b.textContent.trim()).filter(t=>t.includes('복사'));
           const K=HUB_NS+'rec_hatshepsut2026',keep=localStorage.getItem(K),put=rs=>localStorage.setItem(K,JSON.stringify(rs));
           const base={date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:1,status:''};
@@ -361,7 +361,7 @@ async def main():
           put([{...base,id:'t2',selling:true,salePrice:70000}]);openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const e=has();
           put([{...base,id:'t3',status:'양도',transferTo:'친구'}]);openEvSess('show_hatshepsut2026','2026-12-26','19:00','',0);const f=has();
           localStorage.setItem(K,keep);closeEvSheet();return [a,b,c,d,e,f]})()""")
-        check('회차 자세히 창 정보 복사 버튼 (예매·미정·양도 예정만, 지난·양도 완료 없음)', got == [['정보 복사'], [], [], ['정보 복사'], ['정보 복사'], []], got)
+        check('회차 자세히 창 정보 복사 버튼 (예매·미정(옛 양도 예정 포함)만, 지난·양도 없음)', got == [['정보 복사'], [], [], ['정보 복사'], ['정보 복사'], []], got)
         # 월별 통계 (11/27): 앱 기록 + 내 일정 공연 출연 칸이 같은 배우로 합쳐 세짐, 양도·미정은 빼고, 동명이인 안 고르면 (?)
         got = await e2("""(()=>{const row=(schedules['show_hatshepsut2026']||[]).find(s=>s.date==='2026-12-26'&&s.time==='19:00');
           const actor=bareName(getActorFields(row).map(k=>row[k])[0]);
@@ -736,12 +736,12 @@ async def review1129(b):
       openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const off=_xr.st==='sold';setXrState('sold');const c=$('xr-trans-to').value;
       await saveExtraRec();const r=extraRecords(recKeyOf('show_hatshepsut2026'))[0];closeOverlays();
       return [btn, a, hid, b, off, c, r.status, r.transferTo]}""")
-    # 11/29 시안 B: 복사는 양도 예정까지만 — 양도 완료 표(status '양도')엔 '정보 복사' 없음 (양도 예정 복사는 '3 상태' 검사)
-    check('A3 양도 완료 표엔 날짜 창 복사 없음 + 양도 껐다 켜도 받은 사람 유지', got == [False, '친구A', True, '친구A', False, '친구A', '양도', '친구A'], got)
+    # 11/29 시안 B: 양도 표(status '양도')엔 '정보 복사' 없음
+    check('A3 양도 표엔 날짜 창 복사 없음 + 양도 껐다 켜도 받은 사람 유지', got == [False, '친구A', True, '친구A', False, '친구A', '양도', '친구A'], got)
     # A4 양도·미정은 하나만 / 둘 다 켜진 채 저장된 옛 기록은 양도로 (11/29: 체크박스 둘 → 상태 하나 고르기, 열고 저장해도 양도만)
     got = await e3("""async()=>{const $=id=>document.getElementById(id);
       localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',status:'양도',transferTo:'',tentative:true}]));
-      await openDay('2026-12-26');const t=document.getElementById('sheet-content').innerText;const day=[t.includes('양도 완료'), t.includes('미정')];
+      await openDay('2026-12-26');const t=document.getElementById('sheet-content').innerText;const day=[t.includes('양도') && !t.includes('양도 완료'), t.includes('미정')];
       openExtraRec('2026-12-26','19:00','show_hatshepsut2026','');const on=()=>[...document.querySelectorAll('#xr-st .seg-btn.on')].map(x=>x.dataset.st);
       const open=[on().join(),_xr.st==='tent'];
       setXrState('tent');const s1=[_xr.st==='sold',on().join()==='tent',$('xr-trans-to').hidden];
@@ -844,30 +844,31 @@ async def records1129(b):
       document.getElementById('xr-zone').value='D';await saveExtraRec();const L=extraRecords(recKeyOf('show_hatshepsut2026'));closeOverlays();
       return [t, L.length, L.map(r=>r.seatZone)]}""")
     check("2 '+ 예매 기록' 은 같은 회차에 새 표 (있던 표 그대로)", got == [[None, '', ''], 3, ['B', 'C', 'D']], got)
-    # 3 양도 두 단계 — 상태 넷 고르기, 양도 예정 = status 그대로 + selling·salePrice, 양도가는 복사 글에, 양도 완료 = status '양도'
-    got = await e4s("""async()=>{const $=id=>document.getElementById(id);
-      localStorage.setItem("""+HK+""",JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,price:77000,status:'',transferTo:''}]));
-      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');
-      const btns=[...document.querySelectorAll('#xr-st .seg-btn')].map(x=>x.textContent);const hid0=[$('xr-sale').hidden,$('xr-trans-to').hidden];
-      setXrState('selling');const hid1=[$('xr-sale').hidden,$('xr-trans-to').hidden];$('xr-sale').value='70000';await saveExtraRec();
-      const r1=extraRecords(recKeyOf('show_hatshepsut2026'))[0];
-      await openDay('2026-12-26');const sell=document.querySelector('#sheet-content .tk-row .tk-st.st-sell')?.textContent.trim();
+    # 3 상태 셋 (12/5 — '양도 예정' 없앰): [예매|미정|양도]. 옛 selling:true 기록은 날짜 창·기록 창 모두 미정, 저장하면 tentative 로 적고 selling·salePrice 지움.
+    #   정보 복사는 산 값 그대로. '양도 완료' 글자는 어디에도 없음(진짜 허브와 같은 '양도')
+    got = await e4s("""async()=>{const $=id=>document.getElementById(id);const tks=()=>[...document.querySelectorAll('#sheet-content .tk-row .tk-st')].map(x=>x.textContent.trim());
+      localStorage.setItem("""+HK+""",JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,price:77000,status:'',transferTo:'',selling:true,salePrice:70000}]));
+      await openDay('2026-12-26');const day0=tks(), dayT0=document.getElementById('sheet-content').innerText;
       document.querySelector('#sheet-content .tk-copy').click();await new Promise(r=>setTimeout(r,50));const c=window._clip;
-      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');const st1=_xr.st;setXrState('sold');const hid2=[$('xr-sale').hidden,$('xr-trans-to').hidden];
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');
+      const btns=[...document.querySelectorAll('#xr-st .seg-btn')].map(x=>x.textContent), st0=_xr.st, on0=document.querySelector('#xr-st .seg-btn.on')?.dataset.st;
+      const xrT=document.getElementById('ov-extra-rec').innerText, noSale=!$('xr-sale')&&!$('xr-sale-row');
+      await saveExtraRec();const r1=extraRecords(recKeyOf('show_hatshepsut2026'))[0];
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');setXrState('sold');const hid=$('xr-trans-to').hidden;
       $('xr-trans-to').value='친구B';await saveExtraRec();const r2=extraRecords(recKeyOf('show_hatshepsut2026'))[0];
-      await openDay('2026-12-26');const day=document.getElementById('sheet-content').innerText;closeOverlays();
-      return [btns, hid0, hid1, [r1.status, r1.selling, r1.salePrice, r1.price], sell, c.endsWith('\\n70,000원'), !c.includes('77,000') && !c.includes('양도'), st1, hid2,
-        [r2.status, r2.transferTo, 'selling' in r2, r2.salePrice], day.includes('양도 완료')]}""")
-    check("3 상태 [예매|미정|양도 예정|양도 완료], 양도 예정 = status '' + selling·salePrice(산 값 그대로), 복사 글에 양도가, 양도 완료 = status '양도'",
-          got == [['예매', '미정', '양도 예정', '양도 완료'], [True, True], [False, True], ['', True, 70000, 77000], '양도 예정', True, True, 'selling', [True, False],
-                  ['양도', '친구B', False, 70000], True], got)
-    got = await e4s("""async()=>{const R=window._R;localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',rating:4}]));
-      openExtraRec(R.date,R.time,'app_ikkisup','','k1');setXrState('selling');document.getElementById('xr-sale').value='50000';await saveExtraRec();
-      const k=JSON.parse(localStorage.getItem('ikkisup_records'))[0];const a=(getAttended()[R.date]||[]).find(x=>x.rid==='k1');
-      openExtraRec(R.date,R.time,'app_ikkisup','','k1');setXrState('tent');await saveExtraRec();const k2=JSON.parse(localStorage.getItem('ikkisup_records'))[0];
+      openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h1');const xrT2=document.getElementById('ov-extra-rec').innerText;
+      await openDay('2026-12-26');const day2=tks(), dayT2=document.getElementById('sheet-content').innerText;closeOverlays();
+      return [btns, st0, on0, day0, c.endsWith('\\n77,000원'), noSale, [r1.tentative, 'selling' in r1, 'salePrice' in r1, r1.price, r1.status], hid,
+        [r2.status, r2.transferTo, 'selling' in r2, 'salePrice' in r2], day2, [dayT0, xrT, xrT2, dayT2].some(t=>t.includes('양도 완료')||t.includes('양도 예정'))]}""")
+    check("3 상태 셋 [예매|미정|양도]: 옛 selling 기록 = 날짜 창·기록 창 미정, 저장하면 tentative·selling/salePrice 지움, 복사는 산 값, '양도 완료'·'양도 예정' 글자 없음",
+          got == [['예매', '미정', '양도'], 'tent', 'tent', ['미정'], True, True, [True, False, False, 77000, ''], False,
+                  ['양도', '친구B', False, False], ['양도'], False], got)
+    got = await e4s("""async()=>{const R=window._R;localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',rating:4,selling:true,salePrice:50000}]));
+      const a=(getAttended()[R.date]||[]).find(x=>x.rid==='k1');
+      openExtraRec(R.date,R.time,'app_ikkisup','','k1');const st=_xr.st;await saveExtraRec();const k=JSON.parse(localStorage.getItem('ikkisup_records'))[0];
       localStorage.removeItem('ikkisup_records');closeOverlays();
-      return [[k.status,k.isBooked,k.selling,k.salePrice,k.rating], [a.selling,a.transferred,a.tentative], [k2.isBooked,k2.status,'selling' in k2]]}""")
-    check("3 전용 앱 기록 양도 예정: status '관람'·isBooked 그대로 + selling (앱에선 예매), 미정은 isBooked false", got == [['관람', True, True, 50000, 4], [True, False, False], [False, '관람', False]], got)
+      return [[a.tentative,a.transferred,'selling' in a], st, [k.isBooked,k.status,'selling' in k,'salePrice' in k,k.rating]]}""")
+    check("3 전용 앱 옛 selling 기록: 미정으로 읽고, 저장하면 isBooked false·status '관람' 그대로·selling/salePrice 지움", got == [[True, False, False], 'tent', [False, '관람', False, False, 4]], got)
     # 4 지난 회차 — 창 제목·버튼 '관람 기록', 상태 첫 칸 '관람'
     got = await e4s("""async()=>{todayStr='2026-12-30';localStorage.setItem("""+HK+""",'[]');
       await openDay('2026-12-26');const row=[...document.querySelectorAll('#sheet-content .session-row')].find(r=>r.querySelector('.session-time').textContent.trim()==='19:00');
@@ -884,13 +885,16 @@ async def records1129(b):
       const n=getNotes();n['show_hatshepsut2026__2026-12-26__19:00']={memo:'회차메모',photoIds:[]};saveNotes(n);
       openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','h2');document.getElementById('xr-when').click();
       const box=document.getElementById('xr-sess');const open=!box.hidden, on=box.querySelector('.mc-sess.on')?.innerText.replace(/\\s+/g,' ');
+      const DF=/^\\d\\d\\/\\d\\d\\(.\\)/, mcT=[...box.querySelectorAll('.mc-time')].map(x=>x.textContent.trim()), mcOk=mcT.length>0&&mcT.every(t=>DF.test(t));
       const i=_xr.sessList.findIndex(x=>x.date==='2026-12-27'&&x.time==='14:00');box.querySelector('[data-i="'+i+'"]').click();
       const when=document.getElementById('xr-when').textContent;await saveExtraRec();
       const L=extraRecords(recKeyOf('show_hatshepsut2026'));const h1=L.find(r=>r.id==='h1'),h2=L.find(r=>r.id==='h2');const N=getNotes();await new Promise(r=>setTimeout(r,400));closeOverlays();
-      return [open, !!on&&on.includes('12.26')&&on.includes('19:00'), when.includes('12/27') && when.includes('14:00'), [h1.date,h1.time], [h2.date,h2.time,h2.seatZone,h2.seatNumber,h2.price,h2.memo,h2.tentative],
-        !!N['show_hatshepsut2026__2026-12-26__19:00'], !N['show_hatshepsut2026__2026-12-27__14:00'], document.getElementById('sheet-date').textContent]}""")
-    check('5 회차 바꾸기: 목록(지금 회차 표시) → 그 표만 옮김, 좌석·메모·상태·가격 그대로, 회차 메모는 그대로',
-          got == [True, True, True, ['2026-12-26', '19:00'], ['2026-12-27', '14:00', 'C', 15, 66000, '교환용', True], True, True, '12/27(일)'], got)
+      renderExtraPage('show_hatshepsut2026');const xpT=[...document.querySelectorAll('#frame-show_hatshepsut2026 .xp-when')].map(x=>x.textContent.trim()), xpOk=xpT.length>0&&xpT.every(t=>DF.test(t));
+      return [open, !!on&&on.includes('12/26(토)')&&on.includes('19:00'), when.includes('12/27') && when.includes('14:00'), [h1.date,h1.time], [h2.date,h2.time,h2.seatZone,h2.seatNumber,h2.price,h2.memo,h2.tentative],
+        !!N['show_hatshepsut2026__2026-12-26__19:00'], !N['show_hatshepsut2026__2026-12-27__14:00'], document.getElementById('sheet-date').textContent,
+        mcOk||mcT.slice(0,3), xpOk||[xpT.length,xpT.slice(0,3)]]}""")
+    check("5 회차 바꾸기: 목록(지금 회차 표시) → 그 표만 옮김, 좌석·메모·상태·가격 그대로, 회차 메모는 그대로 / .mc-time·.xp-when 날짜 'MM/DD(요)' (12/5)",
+          got == [True, True, True, ['2026-12-26', '19:00'], ['2026-12-27', '14:00', 'C', 15, 66000, '교환용', True], True, True, '12/27(일)', True, True], got)
     # 6 층 — 좌석표에 층이 둘 이상인 작품만 '1층 | 2층', 저장은 seatFloor. 표기는 '1층 C열 7번' (열 칸에 '1층 C' 든 옛 기록도)
     got = await e4s("""async()=>{const R=window._R;const $=id=>document.getElementById(id);
       localStorage.setItem('ikkisup_records',JSON.stringify([{id:'k1',date:R.date,time:R.time,isBooked:true,status:'관람',seatFloor:'1층',seatZone:'B',seatNumber:5}]));
@@ -905,17 +909,17 @@ async def records1129(b):
     check("6 층: 층 둘 이상 작품만 '1층|2층' 고르기, seatFloor 로 저장(옛 '1층 C' 입력도), 정보만 작품은 없음, 표기 '1층 C열 7번'",
           got == [[True, ['1층', '2층'], '1층', 'B'], ['1층', 'B', 5], ['2층', 'P', 7], ['1층', 'C', 7], False,
                   '1층 C열 7번', '1층 C열 7번', 'C열 7번', 'B구역 3열 5번'], got)
-    # 7 세기 — 회차 기준: 같은 회차 여러 장 = 1, 지난 = 관람, 앞으로(양도 예정 포함) = 예정, 미정 따로, 양도 완료 제외
+    # 7 세기 — 회차 기준: 같은 회차 여러 장 = 1, 지난 = 관람, 앞으로 = 예정, 미정 따로, 양도 제외
     got = await e4s("""async()=>{todayStr='2026-12-26';
       localStorage.setItem("""+HK+""",JSON.stringify([
         {id:'a1',date:'2026-12-20',time:'19:00',status:'',transferTo:''},{id:'a2',date:'2026-12-20',time:'19:00',status:'',transferTo:''},
-        {id:'b1',date:'2026-12-27',time:'14:00',status:'',transferTo:'',selling:true},{id:'b2',date:'2026-12-27',time:'14:00',status:'',transferTo:'',tentative:true},
+        {id:'b1',date:'2026-12-27',time:'14:00',status:'',transferTo:''},{id:'b2',date:'2026-12-27',time:'14:00',status:'',transferTo:'',tentative:true},
         {id:'c1',date:'2026-12-27',time:'19:00',status:'',transferTo:'',tentative:true},
         {id:'d1',date:'2026-12-31',time:'19:00',status:'양도',transferTo:'x'},{id:'d2',date:'2026-12-31',time:'19:00',status:'',tentative:true,transferTo:''}]));
       const it=statsItems().filter(x=>x.key.startsWith('show_hatshepsut2026'));_stMonth='2026-12';renderStats();
       const sum=document.querySelector('#st-body .st-sum')?.innerText, sub=document.querySelector('#st-body .st-sub')?.innerText;
       return [it.length, it.map(x=>x.ds+' '+x.time+' '+x.skip).sort(), sum, sub]}""")
-    check('7 세기: 회차 기준(여러 장=1), 지난=관람·앞으로(양도 예정 포함)=예정, 미정 따로, 양도 완료 제외',
+    check('7 세기: 회차 기준(여러 장=1), 지난=관람·앞으로=예정, 미정 따로, 양도 제외',
           got and got[0] == 4 and got[1] == ['2026-12-20 19:00 ', '2026-12-27 14:00 ', '2026-12-27 19:00 tent', '2026-12-31 19:00 tent'] and got[2] and got[2].startswith('1회 관람 · 예정 1회') and got[3] == '미정 2', got)
     await e4("localStorage.clear()")
     check('페이지 오류 없음 (기록 구조 11/29)', not errs4, '; '.join(errs4)[:200])
@@ -952,15 +956,15 @@ async def daysheet1129(b):
         !!r15&&r15.querySelector('.ds-venue')?.textContent.trim(), r20&&r20.querySelector('.ds-venue')?.textContent.trim()]}""")
     check("시안B 막대는 기록 있는 회차만(내 일정은 항상), 기록 없으면 '+ 예매 기록' 알약·있으면 글자 버튼, 내 일정은 '수정'·동작 줄 없음, 공연장",
           got == [3, [False, True, True], [['+ 예매 기록', True], ['+ 예매 기록', False], None], '수정', True, '예스24아트원 2관', '예스24스테이지 3관'], got)
-    # 표 줄 '정보 복사' — 앞으로의 예매·미정·양도 예정만 (양도 완료·지난 회차·내 일정은 없음), 상태 글자·양도가
+    # 표 줄 '정보 복사' — 앞으로의 예매·미정만 (양도·지난 회차·내 일정은 없음), 상태 글자. 옛 selling 기록은 미정, 양도가 칸 없음(12/5)
     got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
       const tk=async ds=>{await openDay(ds);return [...document.querySelectorAll('#sheet-content .tk-row')].map(r=>[r.querySelector('.tk-st')?.textContent.trim(),
         r.querySelector('.tk-seat')?.textContent.trim(), r.querySelector('.tk-price')?.textContent.trim()||'', r.querySelector('.tk-copy')?.textContent.trim()||''])};
       const a=await tk('2026-12-26'), c=await tk('2026-12-27');todayStr='2026-12-30';const p=await tk('2026-12-26');todayStr='2026-12-01';closeOverlays();
       return [a,c,p]}""")
-    check("시안B 표 줄 '정보 복사'는 앞으로의 예매·미정·양도 예정에만 (양도 완료·지난 회차·내 일정 없음)",
+    check("시안B 표 줄 '정보 복사'는 앞으로의 예매·미정에만 (양도·지난 회차·내 일정 없음), 옛 양도 예정은 미정",
           got == [[['예매', 'B열 3번', '', '정보 복사'], ['미정', 'C열 15번', '', '정보 복사'], ['예매', '1열 5번', '', '']],
-                  [['양도 예정', 'G열 7번', '85,000원', '정보 복사'], ['양도 완료', 'A열 8번', '→ 친구', '']],
+                  [['미정', 'G열 7번', '', '정보 복사'], ['양도', 'A열 8번', '→ 친구', '']],
                   [['관람', 'B열 3번', '', ''], ['미정', 'C열 15번', '', ''], ['관람', '1열 5번', '', '']]], got)
     # 표 메모 — 좌석 줄 아래 전체 폭, 두 줄까지, 없으면 줄 없음 / 표 줄 누르면 그 표 수정
     got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
@@ -1013,7 +1017,7 @@ async def daysheet1129(b):
     await pg5.close()
 
 
-# 날짜 상세 양도 완료 줄 (11/29 결정) — 받은 사람(transferTo)이 있으면 양도가 자리에 '→ 이름'(escape), 없으면 양도가 그대로, 양도 예정은 그대로
+# 날짜 상세 양도 줄 (11/29 결정) — 받은 사람(transferTo)이 있으면 세 번째 칸에 '→ 이름'(escape), 없으면 빈 칸. 옛 양도 예정은 미정(12/5 양도가 칸 없앰)
 async def dsrecv1129(b):
     pg, errs = await page(b)
     ev = pg.evaluate
@@ -1034,11 +1038,11 @@ async def dsrecv1129(b):
       todayStr='2026-12-30';await openDay('2026-12-27');
       const past=[...document.querySelectorAll('#sheet-content .tk-row .tk-price')].map(p=>p.textContent.trim());
       todayStr='2026-12-01';closeOverlays();return [rows,past]}""")
-    check("양도 완료 줄: 받은 사람 있으면 '→ 이름'(가격 없음·escape), 없으면 양도가, 양도 예정 그대로 (지난 날도)",
-          got == [[['양도 예정', 'G열 7번', '85,000원', 0], ['양도 완료', 'A열 8번', '→ <b>친구</b>', 0], ['양도 완료', 'A열 9번', '70,000원', 0]],
-                  ['', '→ <b>친구</b>', '70,000원']], got)
+    check("양도 줄: 받은 사람 있으면 '→ 이름'(가격 없음·escape), 없으면 빈 칸, 옛 양도 예정은 미정 (지난 날도)",
+          got == [[['미정', 'G열 7번', '', 0], ['양도', 'A열 8번', '→ <b>친구</b>', 0], ['양도', 'A열 9번', '', 0]],
+                  ['', '→ <b>친구</b>', '']], got)
     await ev("localStorage.clear()")
-    check('페이지 오류 없음 (양도 완료 받은 사람)', not errs, '; '.join(errs)[:200])
+    check('페이지 오류 없음 (양도 받은 사람)', not errs, '; '.join(errs)[:200])
     await pg.close()
 
 
@@ -1054,7 +1058,7 @@ async def form1129(b):
     await pg6.reload(); await pg6.wait_for_timeout(5000)
     await e6("""window._clip='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:x=>{window._clip=x;return Promise.resolve()}},configurable:true});}catch(e){}""")
     HK = "HUB_NS+'rec_hatshepsut2026'"
-    # 1 복사 글 — 산 값 / 양도 예정 다른 값은 양도가만 / 같은 값이면 산 값 / 좌석·가격 없으면 줄 생략 / 토스트
+    # 1 복사 글 — 산 값(옛 selling·salePrice 는 무시, 12/5) / 좌석·가격 없으면 줄 생략 / 토스트
     got = await e6s("""async()=>{todayStr='2026-12-01';
       localStorage.setItem(""" + HK + """,JSON.stringify([
         {id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,price:70000,status:'',transferTo:''},
@@ -1073,13 +1077,13 @@ async def form1129(b):
       const k=[];for(const r of ['k1','k2','k3']) k.push(await cp('app_ikkisup',R.date,R.time,r));
       localStorage.removeItem('ikkisup_records');return [out,toastTxt,k]}""")
     H = '뮤지컬 하트셉수트\n12/26(토) 19:00\n전성민 여은\n'
-    ok = isinstance(got, list) and got[0] == [H + 'B열 3번\n70,000원', H + 'C열 15번\n70,000원', H + 'D열 1번\n70,000원', H.rstrip('\n')]
-    check('복사 글: 산 값·양도 예정 다른 값은 양도가만·좌석 정확·없는 줄 생략 (11/29)', ok, got if not ok else '')
+    ok = isinstance(got, list) and got[0] == [H + 'B열 3번\n70,000원', H + 'C열 15번\n77,000원', H + 'D열 1번\n70,000원', H.rstrip('\n')]
+    check('복사 글: 산 값(옛 양도가 무시)·좌석 정확·없는 줄 생략 (11/29, 12/5)', ok, got if not ok else '')
     check("복사 토스트 '정보가 복사됐어요'", isinstance(got, list) and '정보가 복사됐어요' in got[1] and '양도' not in got[1], got[1] if isinstance(got, list) else got)
     k = got[2] if isinstance(got, list) else ['', '', '']
     ok = k[0].startswith('뮤지컬 이끼숲\n') and k[0].endswith('\n1층 B열 3번\n조기예매 할인 70,000원') and '\n\n' not in k[0] and '양도' not in k[0] \
-        and k[1].endswith('\n2층 A열 9번\n66,000원') and k[2].endswith('\n1층 C열 2번\n60,000원')
-    check('복사 글: 전용 앱 할인권종 이름 + 산 값, 할인 없으면 값만, 양도 예정 다른 값은 양도가만', ok, k)
+        and k[1].endswith('\n2층 A열 9번\n66,000원') and k[2].endswith('\n1층 C열 2번\n조기예매 할인 70,000원')
+    check('복사 글: 전용 앱 할인권종 이름 + 산 값, 할인 없으면 값만, 옛 양도가는 무시', ok, k)
     await e6("localStorage.removeItem(" + HK + ")")
 
     # 2 달력 월 칩 — 공연 내 일정은 이모지 없이(고른 아이콘도), 기타는 아이콘. 주 보기는 그대로
@@ -1114,7 +1118,7 @@ async def form1129(b):
       return [$('custom-form-title').textContent, vis('cf-icons'), vis('cf-cast'), vis('cf-place'), vis('cf-seat-zone'), vis('cf-colors'),
         vis('xr-st'), !!$('xr-st').closest('#ov-custom'), [...document.querySelectorAll('#xr-st .seg-btn')].map(x=>x.textContent),
         ($('cf-sess-info')||{}).textContent||'', [$('xr-zone').value,$('xr-num').value,$('xr-price').value,$('xr-memo').value], $('cf-sess').innerText.includes('저장돼요')]}""")
-    ok = isinstance(got, list) and got[:8] == ['예매 기록', False, False, False, False, False, True, True] and got[8] == ['예매', '미정', '양도 예정', '양도 완료'] \
+    ok = isinstance(got, list) and got[:8] == ['예매 기록', False, False, False, False, False, True, True] and got[8] == ['예매', '미정', '양도'] \
         and got[9].startswith('전성민 · 여은 · ') and '예스24' in got[9] and got[10] == ['C', '4', '77000', '첫 관람'] and not got[11]
     check('폼: 회차 고르면 같은 창에 기록 칸(제목 예매 기록)·읽기 전용 캐스팅 줄·적은 값 옮김', ok, got)
     await e6("document.getElementById('sheet-custom').scrollTop=0")
@@ -1129,17 +1133,17 @@ async def form1129(b):
     # 저장 형식 = 기록 창 저장과 같은 모양 (id·updatedAt 빼고), 내 일정은 안 생김
     got = await e6s("""async()=>{const $=id=>document.getElementById(id);
       [...document.querySelectorAll('#cf-sess .chips button')].find(b=>b.textContent==='19:00').click();await new Promise(r=>setTimeout(r,200));
-      $('xr-zone').value='C';$('xr-num').value='4';$('xr-price').value='77000';$('xr-memo').value='첫 관람';setXrState('selling');$('xr-sale').value='70000';
+      $('xr-zone').value='C';$('xr-num').value='4';$('xr-price').value='77000';$('xr-memo').value='첫 관람';setXrState('tent');
       await saveCustomEvent();await new Promise(r=>setTimeout(r,300));
       const a=extraRecords(recKeyOf('show_hatshepsut2026'));const formOpen=$('ov-custom').classList.contains('open');
       localStorage.removeItem(""" + HK + """);
       openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','new');
-      $('xr-zone').value='C';$('xr-num').value='4';$('xr-price').value='77000';$('xr-memo').value='첫 관람';setXrState('selling');$('xr-sale').value='70000';
+      $('xr-zone').value='C';$('xr-num').value='4';$('xr-price').value='77000';$('xr-memo').value='첫 관람';setXrState('tent');
       await saveExtraRec();const b2=extraRecords(recKeyOf('show_hatshepsut2026'));closeOverlays();
       const strip=r=>{const o={...r};delete o.id;delete o.updatedAt;return JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]))};
-      const res=[a.length, b2.length, a[0]&&strip(a[0])===strip(b2[0]), a[0]&&[a[0].seatZone,a[0].seatNumber,a[0].price,a[0].memo,a[0].selling,a[0].salePrice,a[0].status], getCustom().length, formOpen];
+      const res=[a.length, b2.length, a[0]&&strip(a[0])===strip(b2[0]), a[0]&&[a[0].seatZone,a[0].seatNumber,a[0].price,a[0].memo,a[0].tentative,'selling' in a[0],a[0].status], getCustom().length, formOpen];
       localStorage.removeItem(""" + HK + """);return res}""")
-    check('폼: 회차 기록 저장 형식이 기록 창과 같음(표 메모·selling·salePrice), 내 일정 안 생김', got == [1, 1, True, ['C', 4, 77000, '첫 관람', True, 70000, ''], 0, False], got)
+    check('폼: 회차 기록 저장 형식이 기록 창과 같음(표 메모·미정 tentative, selling 없음), 내 일정 안 생김', got == [1, 1, True, ['C', 4, 77000, '첫 관람', True, False, ''], 0, False], got)
     # 지난 회차면 '관람 기록'·첫 칸 '관람' / 캐스팅 없는 회차는 '캐스팅 미정'
     got = await e6s("""async()=>{const $=id=>document.getElementById(id);todayStr='2026-12-30';await openCustomForm('2026-12-26');
       $('cf-name').value='하셉';cfNameInput();await pickCfWork('show_hatshepsut2026');$('cf-time').value='';renderCfSess();
@@ -1221,7 +1225,7 @@ async def mcal1129(b):
     got = await e7s("""(()=>{const T=_myCalT; if(!T) return 'no _myCalT'; const bad=[]; const att=getAttended();
       const cells=[...document.querySelectorAll('.mycal .mc-day')];
       cells.forEach(c=>{const ds=c.dataset.ds, n=c.querySelector('.mc-n'); if(!n){bad.push('no .mc-n');return;}
-        const ws=T.shown.filter(x=>x.s.date===ds&&myTicketCls((att[ds]||[]).filter(r=>recHit(r,x.w.id,x.s)))), ic=[...c.querySelectorAll('.mc-r i:not(.g)')];
+        const ws=T.shown.filter(x=>x.s.date===ds&&hasLiveTicket((att[ds]||[]).filter(r=>recHit(r,x.w.id,x.s)))), ic=[...c.querySelectorAll('.mc-r i:not(.g)')];
         if(getComputedStyle(n).fontWeight!==(c.classList.contains('on')?'700':'400')) bad.push(ds+' w'+getComputedStyle(n).fontWeight); if(c.style.getPropertyValue('--c')) bad.push(ds+' --c');
         if(ic.length!==ws.length) bad.push(ds+' icons '+ic.length+'/'+ws.length); if(c.querySelector('.mc-r i.g')) bad.push(ds+' grey');});
       return [cells.some(c=>c.classList.contains('on')), bad.slice(0,4)]})()""")
@@ -1389,8 +1393,8 @@ async def mcalDedup1130(b):
     await pg9.close()
 
 
-# 11/30 그날 상자 디자이너 안 B + 내 표 음영(S2·t=0·d=1): 묶음 이름 없음, 내 일정 줄 → 실선 → 회차 줄.
-# 내 표 있는 줄(예매·양도 예정·공연 내 일정)만 회색 바탕(12/1 --bg3, 예전 연보라) — 미정·양도 완료·기타 내 일정은 없음, 아래 목록은 안 칠함, 이름 중간 안 꺾임
+# 11/30 그날 상자 디자이너 안 B: 묶음 이름 없음, 회차 줄 → 점선(12/5 실선→점선) → 내 일정 줄.
+# 12/5: 줄 바탕은 어디도 칠하지 않는다(예전 내 표 줄 회색 바탕 없앰) — 내 표는 ● 예매 / ○ 미정 표시로만. 옛 양도 예정(selling)은 미정
 async def mcalShade1130(b):
     pg, errs = await page(b)
     e = pg.evaluate
@@ -1405,7 +1409,7 @@ async def mcalShade1130(b):
       return two.sort((a,b)=>cnt(b)-cnt(a))[0]||null}""")
     await es(f"pickSearch('actor', {json.dumps(who)})")
     # 날 A: 회차1 예매 · 회차2 미정 · 다른 작품 예매(00:30) · 🎤 공연 내 일정 · 🎙 공연 내 일정 미정 · 📌 기타
-    # 날 C: 회차 양도 완료 / 날 D: 회차 양도 예정 / _sh.both: 날 A 회차 둘 다 예매(붙은 음영 줄)
+    # 날 C: 회차 양도 / 날 D: 회차 옛 양도 예정(selling → 미정) / _sh.both: 날 A 회차 둘 다 예매(붙은 줄)
     seed = await es("""(()=>{const T=_myCalT; const by={}; T.shown.forEach(x=>{if(x.s.date>=todayStr)(by[x.s.date]=by[x.s.date]||[]).push(x)});
       const days=Object.keys(by).sort(); const A=days.find(d=>by[d].length>=2); const rest=days.filter(d=>d!==A); const C=rest[0], D=rest[1];
       const srt=d=>by[d].sort((a,b)=>(a.s.time||'').localeCompare(b.s.time||'')); const [a1,a2]=srt(A), c1=srt(C)[0], d1=srt(D)[0];
@@ -1413,7 +1417,7 @@ async def mcalShade1130(b):
       const rec=(x,d,o)=>({appId:x.w.id,date:d,time:x.s.time||'',showId:x.s._showId||'',status:'예매',...o});
       window._gS=getAttended; window._cS=getCustom; window._sh={A,C,D,a1:a1.s.time||'',a2:a2.s.time||'',other:other.id,both:false};
       getAttended=()=>{const a={..._gS()}; a[A]=_sh.both?[rec(a1,A),rec(a2,A)]:[rec(a1,A),rec(a2,A,{tentative:true}),{appId:other.id,date:A,time:'00:30',status:'예매'}];
-        a[C]=[rec(c1,C,{transferred:true})]; a[D]=[rec(d1,D,{selling:true})]; return a;};
+        a[C]=[rec(c1,C,{transferred:true})]; a[D]=[rec(d1,D,{tentative:true})]; return a;};
       getCustom=()=>_cS().filter(e=>![A,C,D].some(d=>customOn([e],d).length)).concat(_sh.both?[]:[
         {id:987661,date:A,name:'H.WINTER',time:'23:50',kind:'show',icon:'🎤'},{id:987662,date:A,name:'K.SPRING',time:'23:40',kind:'show',icon:'🎙️',tentative:true},
         {id:987663,date:A,name:'병원',time:'23:30',kind:'etc',icon:'📌'}]);
@@ -1429,30 +1433,29 @@ async def mcalShade1130(b):
     def row(r, t, mine=None):
         return next((x for x in (r['rows'] if isinstance(r, dict) else []) if x['t'] == t and (mine is None or x['mine'] == mine)), None)
     check('그날 상자 B: 묶음 이름(.mg-lbl) 없음', ok and ra['lbl'] == 0, ra)
-    check('그날 상자 B: 이 카드 회차 줄 → 실선(.mg-cut) 하나 → 내 일정 줄(12/1 순서)', ok and ra['cut'] == 1 and re.fullmatch(r'S+CUTM+', ra['order']) is not None, ra.get('order') if ok else ra)
+    check('그날 상자 B: 이 카드 회차 줄 → 점선(.mg-cut) 하나 → 내 일정 줄(12/1 순서)', ok and ra['cut'] == 1 and re.fullmatch(r'S+CUTM+', ra['order']) is not None, ra.get('order') if ok else ra)
     sd = seed if isinstance(seed, list) else [''] * 7
     a1, a2, oth = row(ra, sd[4], False), row(ra, sd[5], False), row(ra, '00:30', True)
     win, spr, pin = row(ra, '23:50', True), row(ra, '23:40', True), row(ra, '23:30', True)
     got = [x and x['sh'] for x in (a1, a2, oth, win, spr, pin)]
-    check('그날 상자 음영: 예매 회차·다른 작품 예매·공연 내 일정(🎤)만 칠함 — 미정 회차·미정 공연 내 일정·기타(📌)는 안 칠함', got == [True, False, True, True, False, False], [seed, got, ra])
+    check('그날 상자 바탕 없음(12/5): 예매·미정·공연 내 일정·기타 어느 줄도 칠하지 않음', got == [False, False, False, False, False, False], [seed, got, ra])
     mk = [x and x['mark'] for x in (a1, a2, oth, win, spr, pin)]
     check("그날 상자 표시: 예매 줄 '예매'·미정 '미정'·공연 내 일정 '예매'/'미정'·기타 표시 없음", mk == ['예매', '미정', '예매', '예매', '미정', ''], mk)
     rc = await es(f"{box}(_sh.C)"); rd = await es(f"{box}(_sh.D)")
-    check('그날 상자 음영: 양도 완료 줄 안 칠함, 양도 예정 줄 칠함, 내 일정 없으면 실선 없음',
-          isinstance(rc, dict) and isinstance(rd, dict) and not any(x['sh'] for x in rc['rows']) and any(x['sh'] for x in rd['rows']) and rc['cut'] == 0 and rd['cut'] == 0, [rc, rd])
+    check("그날 상자: 양도·미정 줄도 바탕 없음, 미정 줄 '미정' 표시, 내 일정 없으면 점선 없음",
+          isinstance(rc, dict) and isinstance(rd, dict) and not any(x['sh'] for x in rc['rows'] + rd['rows']) and any(x['mark'] == '미정' for x in rd['rows']) and rc['cut'] == 0 and rd['cut'] == 0, [rc, rd])
     check('그날 상자 B: 배우 카드 회차 줄에 작품 아이콘·이름', ok and all(len(x['n'].strip()) > 2 for x in ra['rows'] if not x['mine']), ra)
-    # 음영 줄 모양: 달력 상자 안·글자 제자리·다음 줄 점선 없음·둥근 모서리, 붙은 음영 줄 사이 4px
-    geo = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const box=document.querySelector('.mycal .mg-day'), cal=document.getElementById('srch-results').getBoundingClientRect();
-      const rows=[...box.querySelectorAll('.mg-row')], shd=rows.filter(r=>getComputedStyle(r).backgroundColor!=='rgba(0, 0, 0, 0)');
+    # 12/5 줄 모양: 바탕·둥근 모서리·음수 여백 없음, 시각 글자 제자리, 점선(.mg-cut) dashed. 붙은 예매 줄 둘도 바탕 없음
+    geo = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const box=document.querySelector('.mycal .mg-day');
+      const rows=[...box.querySelectorAll('.mg-row')], cs=r=>getComputedStyle(r), cut=box.querySelector('.mg-cut');
       const tx=r=>Math.round(r.querySelector('.mg-t').getBoundingClientRect().left);
-      const after=rows.filter((r,i)=>i>0&&shd.includes(rows[i-1])).map(r=>getComputedStyle(r).borderTopColor);
-      return [shd.length>0 && shd.every(r=>{const b=r.getBoundingClientRect(); return b.left>=cal.left-0.5 && b.right<=cal.right+0.5}),
-        new Set(rows.map(tx)).size===1, after.length>0 && after.every(c=>c==='rgba(0, 0, 0, 0)'), shd.every(r=>getComputedStyle(r).borderTopLeftRadius!=='0px')]})()""")
+      return [rows.length>0 && rows.every(r=>cs(r).backgroundColor==='rgba(0, 0, 0, 0)' && cs(r).borderTopLeftRadius==='0px' && cs(r).marginLeft==='0px'),
+        new Set(rows.map(tx)).size===1, !!cut && cs(cut).borderTopStyle==='dashed', !box.querySelector('.sh-book')]})()""")
     await es("_sh.both=true")
-    gap = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const r=[...document.querySelectorAll('.mycal .mg-day .mg-row')].filter(x=>getComputedStyle(x).backgroundColor!=='rgba(0, 0, 0, 0)').map(x=>x.getBoundingClientRect());
-      return r.length>=2 ? Math.round(r[1].top-r[0].bottom) : 'n'+r.length})()""")
+    gap = await es("""(()=>{_myCalSel=_sh.A; renderSearch(); const r=[...document.querySelectorAll('.mycal .mg-day .mg-row')];
+      return r.length>=2 && r.every(x=>getComputedStyle(x).backgroundColor==='rgba(0, 0, 0, 0)')})()""")
     await es("_sh.both=false; renderSearch()")
-    check('그날 상자 음영 모양: 찾기 결과 폭 안(11/30 D1 — 달력 상자 없음)·글자 제자리·다음 줄 점선 없음·둥근 모서리, 붙은 음영 줄 사이 4px', geo == [True, True, True, True] and gap == 4, [geo, gap])
+    check('그날 상자 줄 모양(12/5): 바탕·둥근 모서리·음수 여백 없음·시각 제자리, .mg-cut 점선, 붙은 예매 줄도 바탕 없음', geo == [True, True, True, True] and gap is True, [geo, gap])
     # 목록은 칠하지 않음 — 예매 줄 바탕 = 표 없는 줄 바탕. 목록은 목록 모드에서만 나와서(12/1) 바꿔 보고 + 내 일정으로 돌린다
     lst = await es("""(()=>{setMyCal(''); const rows=[...document.querySelectorAll('.srch-sess > .srch-row')];
       const bg=r=>getComputedStyle(r).backgroundColor, bk=rows.filter(r=>r.querySelector('.ml-mark.book')), pl=rows.filter(r=>!r.querySelector('.ml-mark'));
@@ -1535,8 +1538,8 @@ async def sheetrec1130(b):
         check(f"회차 창 내 기록({nm}): 한 장 — 표 줄·'수정' 둘 다 그 표 수정 창", r_row == [True, 'h1', False] and r_btn == [True, 'h1', False], [r_row, r_btn])
         o = await open_from(card, '2026-12-27', '14:00')
         s2 = await evs(st) if o == 'ok' else o
-        ok2 = isinstance(s2, dict) and [r[:3] for r in s2['rows']] == [['예매', 'A열 8번', ''], ['양도 완료', 'A열 9번', '→ 친구']] and '수정' in s2['btns']
-        check(f"회차 창 내 기록({nm}): 두 장 — 줄 둘(날짜 창 순서), 양도 완료 '→ 이름'", ok2, s2)
+        ok2 = isinstance(s2, dict) and [r[:3] for r in s2['rows']] == [['예매', 'A열 8번', ''], ['양도', 'A열 9번', '→ 친구']] and '수정' in s2['btns']
+        check(f"회차 창 내 기록({nm}): 두 장 — 줄 둘(날짜 창 순서), 양도 '→ 이름'", ok2, s2)
         r2 = await tap_and_read('2026-12-27', '14:00', card, 1)
         r2b = await tap_and_read('2026-12-27', '14:00', card, '수정')
         check(f"회차 창 내 기록({nm}): 둘째 줄 → 둘째 표, '수정' → 첫 장", r2 == [True, 'h3', False] and r2b == [True, 'h2', False], [r2, r2b])
@@ -1748,7 +1751,7 @@ async def mcalE1_1130(b):
     await pg.wait_for_timeout(400)
     if await es("myCalMode()") != 'cmp':
         await es("localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1'); renderSearch()")
-    # 꾸며 넣기 — 회차 날 A(카드 회차 예매 + 다른 작품 예매 + 기타 🍽️), B(표 없음), T(미정), S(양도 예정), X(양도 완료),
+    # 꾸며 넣기 — 회차 날 A(카드 회차 예매 + 다른 작품 예매 + 기타 🍽️), B(표 없음), T(미정), S(예매 한 장), X(양도),
     # 회차 없는 날 C(다른 작품 기록 둘 + 공연 내 일정 🎤 + 기타 📌 = 넷), E(기타 🕊️ 하나)
     seed = await es("""(()=>{const T=_myCalT; const fut=T.shown.filter(x=>x.s.date>todayStr).sort((a,b)=>(a.s.date+(a.s.time||'')).localeCompare(b.s.date+(b.s.time||'')));
       const byM={}; fut.forEach(x=>{const ym=x.s.date.slice(0,7); (byM[ym]=byM[ym]||new Set()).add(x.s.date)}); const ym=Object.keys(byM).sort().find(k=>byM[k].size>=5);
@@ -1759,7 +1762,7 @@ async def mcalE1_1130(b):
       const rec=(x,o)=>({appId:x.w.id,date:x.s.date,time:x.s.time||'',showId:x.s._showId||'',status:'예매',...o});
       const R={}; const put=(d,r)=>{(R[d]=R[d]||[]).push(r)};
       put(A,rec(first(A),{})); put(A,{appId:other.id,date:A,time:'00:30',status:'예매'});
-      put(Tn,rec(first(Tn),{tentative:true})); put(S,rec(first(S),{selling:true,salePrice:50000})); put(X,rec(first(X),{status:'양도',transferred:true}));
+      put(Tn,rec(first(Tn),{tentative:true})); put(S,rec(first(S),{})); put(X,rec(first(X),{status:'양도',transferred:true}));
       put(C,{appId:other.id,date:C,time:'10:00',status:'예매'}); put(C,{appId:other.id,date:C,time:'11:00',status:'예매'});
       getAttended=()=>{const a={..._gE()}; [A,B,Tn,S,X,C,E].forEach(d=>{a[d]=R[d]||[]}); return a;};
       const cs=[[A,'송년회','23:30','etc','🍽️'],[C,'콘서트','12:00','show','🎤'],[C,'병원','13:00','etc','📌'],[E,'점심','12:00','etc','🕊️']];
@@ -1780,11 +1783,11 @@ async def mcalE1_1130(b):
     # 2. 회차 없는 날은 흐림(숫자는 12/1부터 투명도 대신 --text-dim — B2 검사에서 색 확인·이모지 .5), 회차 날은 진함
     dim = ok and all(cm[k]['no'] == 1 and cm[k]['ro'] is not None and abs(cm[k]['ro'] - .5) < .02 for k in 'CE') and all(cm[k]['no'] == 1 for k in 'ABTSX')
     check('E1 칸: 회차 없는 날은 흐림(숫자 --text-dim·이모지 .5), 회차 날 숫자는 진함', dim, cm)
-    # 3. 표 없는 회차 날(B)·미정(T)·양도 완료(X)는 이모지 없이 진한 숫자
-    check('E1 칸: 표 없는 회차 날은 이모지 없이 진한 숫자(미정·양도 완료도 이모지 없음)', ok and all(cm[k]['cnt'] == 0 and cm[k]['no'] == 1 for k in 'BTX'), ok and {k: cm[k] for k in 'BTX'})
-    # 4. 내 표 날·내 다른 일정은 컬러 이모지(회색 없음) — A: 카드 작품·다른 작품·🍽️, S: 양도 예정도 내 표, E: 🕊️
+    # 3. 표 없는 회차 날(B)·미정(T)·양도(X)는 이모지 없이 진한 숫자
+    check('E1 칸: 표 없는 회차 날은 이모지 없이 진한 숫자(미정·양도도 이모지 없음)', ok and all(cm[k]['cnt'] == 0 and cm[k]['no'] == 1 for k in 'BTX'), ok and {k: cm[k] for k in 'BTX'})
+    # 4. 내 표 날·내 다른 일정은 컬러 이모지(회색 없음) — A: 카드 작품·다른 작품·🍽️, S: 예매 한 장, E: 🕊️
     col = ok and isinstance(seed, dict) and cm['A']['ic'] == [seed['wi'], seed['oi'], '🍽️'] and cm['S']['ic'] == [seed['si']] and cm['E']['ic'] == ['🕊️'] and not any(v['grey'] for v in cm.values())
-    check('E1 칸: 내 표 날·내 다른 일정은 컬러 이모지(회색 없음, 양도 예정 포함)', col, ok and {k: cm[k]['ic'] for k in 'ASE'})
+    check('E1 칸: 내 표 날·내 다른 일정은 컬러 이모지(회색 없음)', col, ok and {k: cm[k]['ic'] for k in 'ASE'})
     # 5. 보라 점 없음
     dots = await es("[document.querySelectorAll('.mycal .mc-grid u').length, /[●○]/.test(document.querySelector('.mycal .mc-grid').textContent)]")
     check('E1 칸: 보라 점(●/○) 없음', dots == [0, False], dots)
@@ -1797,16 +1800,16 @@ async def mcalE1_1130(b):
       const ring = bg ? (()=>{const b=bg.getBoundingClientRect(), w=bg.parentNode.getBoundingClientRect(); return getComputedStyle(bg).borderTopWidth==='2px' && Math.abs(b.top-cr.top)<2 && b.bottom>=w.bottom && Math.abs(b.left-cr.left)<2 && Math.abs(b.right-cr.right)<2})() : cs.boxShadow.includes('inset');
       const r=[c.dataset.ds===_E.A, cs.backgroundColor==='rgba(0, 0, 0, 0)', ring]; myCalPick(_E.A); return r})()""")
     check('E1 칸: 고른 날은 칸 전체 연회색 테두리(막대 줄까지), 채움 없음', sel == [True, True, True], sel)
-    # 8. 그날 상자에서 칠해진 줄(+ 기타 내 일정 줄) 수 = 그날 칸 이모지 수 — '+ 내 일정'·'달력' 둘 다 (A 는 12/26 처럼 표 두 장인 날)
+    # 8. 그날 상자에서 ● 예매 줄(+ 기타 내 일정 줄) 수 = 그날 칸 이모지 수 — '+ 내 일정'·'달력' 둘 다 (A 는 12/26 처럼 표 두 장인 날). 12/5 줄 바탕은 없앰 → 예매 표시로 센다
     cnt = f"""(()=>{{const f={cell}; const out={{}}; ['A','B','T','S','X','C','E'].forEach(k=>{{const ds=_E[k]; _myCalSel=ds; renderSearch(); const box=document.querySelector('.mycal .mg-day');
-      const sh=box?box.querySelectorAll('.mg-row.sh-book').length:-1, etc=box?[...box.querySelectorAll('.mg-row.mine')].filter(r=>!r.querySelector('.ml-mk')).length:-1;
+      const sh=box?[...box.querySelectorAll('.mg-row')].filter(r=>r.querySelector('.ml-mark.book')).length:-1, etc=box?[...box.querySelectorAll('.mg-row.mine')].filter(r=>!r.querySelector('.ml-mk')).length:-1;
       out[k]=[sh, etc, f(ds).cnt]}}); _myCalSel=null; renderSearch(); return out}})()"""
     c1 = await es(cnt)
     await es("document.querySelector('.srch-sess .mc-mine').click()")   # 내 일정 끔(달력만)
     cm2 = await cells(); c2 = await es(cnt)
     await es("document.querySelector('.srch-sess .mc-mine').click()")
     eq = lambda c: isinstance(c, dict) and all(v[0] + v[1] == v[2] for v in c.values())
-    check('E1 칸: 그날 상자 칠한 줄(+기타 내 일정) 수 = 칸 이모지 수, 표 두 장인 날 둘(+ 내 일정·달력)', eq(c1) and eq(c2) and c1['A'][0] == 2 and c2['A'][0] == 1, [c1, c2])
+    check('E1 칸: 그날 상자 예매 줄(+기타 내 일정) 수 = 칸 이모지 수, 표 두 장인 날 둘(+ 내 일정·달력)', eq(c1) and eq(c2) and c1['A'][0] == 2 and c2['A'][0] == 1, [c1, c2])
     check("E1 칸: '달력'이면 이 카드 회차의 내 표만(내 다른 일정 이모지 없음)", isinstance(cm2, dict) and isinstance(seed, dict) and cm2['A']['ic'] == [seed['wi']] and cm2['C']['cnt'] == 0 and cm2['E']['cnt'] == 0, cm2)
     await es("getAttended=_gE; getCustom=_cE; localStorage.removeItem(MYCAL_KEY); localStorage.removeItem(MYMINE_KEY); closeSearch()")
     check('페이지 오류 없음 (E1 칸 11/30)', not errs, '; '.join(errs)[:200])
@@ -1919,15 +1922,14 @@ async def mcalC_1201(b):
         !document.querySelector('.srch-ev-row'), k.join()===[...k].sort().join()]})()""")
     check('C 배우 카드(목록 모드, 12/3): 날짜순 한 목록·요약 줄은 맨 위 하나, 이벤트 행 없음', ac == [True, True, True], ac)
     await es("setMyCal('cmp')")
-    # 그날 상자 예매 줄 바탕 = --bg3(회색), 바탕과 다르고 보라(--custom-bg) 아님 — 라이트·다크
+    # 그날 상자 예매 줄 — 12/5 바탕 없음(예전 --bg3 회색), ● 예매 표시는 그대로 — 라이트·다크
     bk = await es("""(()=>{const T=_myCalT, x=T.shown.filter(x=>x.s.date>=todayStr)[0]; window._gC=window._gC||getAttended;
       getAttended=()=>{const a={..._gC()}; a[x.s.date]=(a[x.s.date]||[]).concat([{appId:x.w.id,date:x.s.date,time:x.s.time||'',showId:x.s._showId||'',status:'예매'}]); return a};
       _myCalYM=x.s.date.slice(0,7); _myCalSel=x.s.date; renderSearch(); const out=[];
-      for(const light of [true,false]){ document.body.classList.toggle('light',light); const r=document.querySelector('.mycal .mg-row.sh-book'); if(!r){out.push('no row');continue;}
-        const p=document.createElement('i'); document.body.appendChild(p); const col=c=>{p.style.color='';p.style.color=c;return getComputedStyle(p).color};
-        const bg=getComputedStyle(r).backgroundColor; out.push([bg===col('var(--bg3)'), bg!==getComputedStyle(document.body).backgroundColor, bg!==col('var(--custom-bg)')]); p.remove(); }
+      for(const light of [true,false]){ document.body.classList.toggle('light',light); const r=[...document.querySelectorAll('.mycal .mg-row')].find(r=>r.querySelector('.ml-mark.book')); if(!r){out.push('no row');continue;}
+        const cs=getComputedStyle(r); out.push([cs.backgroundColor==='rgba(0, 0, 0, 0)', !r.classList.contains('sh-book'), /예매|관람/.test(r.querySelector('.ml-mark.book').textContent)]); }
       document.body.classList.remove('light'); getAttended=_gC; _myCalSel=null; renderSearch(); return out})()""")
-    check('그날 상자 예매 줄 바탕 = --bg3 회색(바탕과 구분·보라 아님, 라이트·다크)', bk == [[True] * 3, [True] * 3], bk)
+    check('그날 상자 예매 줄 바탕 없음·● 예매 표시는 그대로(12/5, 라이트·다크)', bk == [[True] * 3, [True] * 3], bk)
     await es("localStorage.removeItem(MYCAL_KEY); localStorage.removeItem(MYMINE_KEY); closeSearch()")
     check('페이지 오류 없음 (시안 C 12/1)', not errs, '; '.join(errs)[:200])
     await pg.close()
@@ -2068,7 +2070,7 @@ async def mcalBars_1201(b):
 
 # 12/1 '내 일정' 칩 + 알약 [목록 | 달력] — 칩(.mc-mine, 글자는 늘 '내 일정', 켜면 .on·aria-pressed·채운 점)은 보기와 따로 켜고 끄며 MYMINE_KEY('1'|'')에 저장.
 # 예전 저장값 MYCAL_KEY 'cmp' 만 있으면 켬. 목록 + 칩: 그날 이 카드 회차 줄 밑에 내 일정 줄(.srch-row.ml-mine, 시각 순·이 카드 회차 기록 빼고·
-# 회차 없는 날 것은 안 넣음·기록/공연 내 일정엔 ● 예매). 달력 + 칩: 그날 상자 = 회차 줄 → 실선 → 내 일정. 작품 카드에서 기록·내 일정 꾸며 넣기
+# 회차 없는 날 것은 안 넣음·기록/공연 내 일정엔 ● 예매 — 12/5 부터 빈 날짜 칸(.ml-d)에, 그날 첫 내 일정 줄 위 점선). 달력 + 칩: 그날 상자 = 회차 줄 → 점선 → 내 일정. 작품 카드에서 기록·내 일정 꾸며 넣기
 async def mcalMine_1201(b):
     pg, errs = await page(b)
     e = pg.evaluate
@@ -2142,28 +2144,30 @@ async def mcalMine_1201(b):
     rd = """(()=>{const kids=[...document.querySelector('.srch-sess').children].filter(k=>k.matches('.srch-row')); const A=_M.A;
       const iA=kids.map((k,i)=>[k,i]).filter(([k])=>k.dataset.ds===A&&!k.classList.contains('ml-mine')).map(([,i])=>i), last=iA[iA.length-1];
       const mine=[...document.querySelectorAll('.srch-sess .srch-row.ml-mine')], mA=mine.filter(r=>r.dataset.ds===A), first=kids.indexOf(mA[0]);
-      const t=r=>r.querySelector('.ml-t').textContent.trim(), mk=r=>(r.querySelector('.ml-mk')||{textContent:''}).textContent;
+      const t=r=>r.querySelector('.ml-t').textContent.trim(), mk=r=>(r.querySelector('.ml-d .ml-mk')||{textContent:''}).textContent;
       const sRow=kids[last];
       return {n:mine.length, nA:mA.length, nF:mine.filter(r=>r.dataset.ds===_M.F).length, right_after:mA.length>0&&first===last+1&&mA.every((r,j)=>kids[first+j]===r),
         times:mA.map(t), noW:!mA.some(r=>_M.wi&&r.textContent.includes(_M.wi)), other:mA.filter(r=>r.textContent.includes(_M.oi)).map(mk), etc:mA.filter(r=>r.textContent.includes('🍽️')).map(r=>!!r.querySelector('.ml-mk')),
-        show:mA.filter(r=>r.textContent.includes('🎤')).map(mk), bt:mA.map(r=>getComputedStyle(r).borderTopWidth), grey:!!sRow&&mA.every(r=>getComputedStyle(r.querySelector('.ml-t')).color!==getComputedStyle(sRow.querySelector('.ml-t')).color)}})()"""
+        show:mA.filter(r=>r.textContent.includes('🎤')).map(mk), bt:mA.map(r=>getComputedStyle(r).borderTopWidth+' '+getComputedStyle(r).borderTopStyle),
+        stray:mA.some(r=>r.querySelector(':scope > .ml-mk')), mf:mA.map(r=>r.classList.contains('ml-mf')), grey:!!sRow&&mA.every(r=>getComputedStyle(r.querySelector('.ml-t')).color!==getComputedStyle(sRow.querySelector('.ml-t')).color)}})()"""
     r4 = await es(rd)
     ok = isinstance(r4, dict) and isinstance(seed, dict)
     check('목록 + 내 일정: 그날 회차 줄 바로 밑에 내 일정 줄 시각 순(이 카드 회차 기록 빠짐), 회차 없는 날 일정은 없음',
           ok and r4['nA'] == 3 and r4['right_after'] and r4['times'] == ['00:30', '12:00', '23:30'] and r4['noW'] and r4['nF'] == 0, [seed, r4])
-    check('목록 + 내 일정: 다른 작품 표·공연 내 일정엔 ● 예매, 기타는 표시 없음, 구분선 없음·시각 회색',
-          ok and len(r4['other']) == 1 and '예매' in r4['other'][0] and len(r4['show']) == 1 and '예매' in r4['show'][0] and r4['etc'] == [False]
-          and all(x == '0px' for x in r4['bt']) and r4['grey'], r4)
+    check('목록 + 내 일정(12/5): 다른 작품 표·공연 내 일정엔 ● 예매가 날짜 칸(.ml-d)에, 기타는 표시 없음, 그날 첫 줄만 점선(dashed)·나머지 선 없음·시각 회색',
+          ok and len(r4['other']) == 1 and '예매' in r4['other'][0] and len(r4['show']) == 1 and '예매' in r4['show'][0] and r4['etc'] == [False] and not r4['stray']
+          and r4['bt'][0] == '1px dashed' and all(x.startswith('0px') for x in r4['bt'][1:]) and r4['mf'] == [True, False, False] and r4['grey'], r4)
     await es("document.querySelector('.mc-mine').click()")
     off = await es("[document.querySelectorAll('.srch-sess .srch-row.ml-mine').length, document.querySelectorAll('.srch-sess .srch-row').length>0]")
     check('목록 + 내 일정: 칩 끄면 내 일정 줄 사라짐(회차 줄은 그대로)', off == [0, True], off)
-    # 5. 달력 + 칩 — 그날 상자: 회차 줄 → 실선 → 내 일정
+    # 5. 달력 + 칩 — 그날 상자: 회차 줄 → 점선(12/5) → 내 일정, 줄 바탕 없음
     od = await es("""(()=>{localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1'); _myCalYM=_M.A.slice(0,7); _myCalSel=_M.A; renderSearch();
       const box=document.querySelector('.mycal .mg-day'); if(!box) return 'no box';
       const o=[...box.querySelectorAll('.mg-row,.mg-cut')].map(x=>x.classList.contains('mg-cut')?'C':x.classList.contains('mine')?'M':'S').join('');
-      return [o, [...box.querySelectorAll('.mg-row.mine .mg-t')].map(x=>x.textContent.trim()).join(',')]})()""")
+      return [o, [...box.querySelectorAll('.mg-row.mine .mg-t')].map(x=>x.textContent.trim()).join(','), getComputedStyle(box.querySelector('.mg-cut')).borderTopStyle,
+        [...box.querySelectorAll('.mg-row')].every(r=>getComputedStyle(r).backgroundColor==='rgba(0, 0, 0, 0)')]})()""")
     exp = ('S' * seed['n'] if isinstance(seed, dict) else '') + 'CMMM'
-    check('달력 + 내 일정: 그날 상자 = 이 카드 회차 줄 → 실선 → 내 일정 줄(시각 순)', od == [exp, '00:30,12:00,23:30'], [exp, od])
+    check('달력 + 내 일정: 그날 상자 = 이 카드 회차 줄 → 점선(dashed) → 내 일정 줄(시각 순), .mg-row 바탕 없음', od == [exp, '00:30,12:00,23:30', 'dashed', True], [exp, od])
     # 6. 목록 내 일정 줄 누르기 — 기록(다른 작품)은 회차 창, 내 일정은 내 일정 폼
     tp = await es("""async()=>{localStorage.setItem(MYCAL_KEY,''); _myCalSel=null; renderSearch(); const rows=[...document.querySelectorAll('.srch-sess .srch-row.ml-mine')].filter(r=>r.dataset.ds===_M.A);
       const o=rows.find(r=>r.textContent.includes(_M.oi)), c=rows.find(r=>r.textContent.includes('🍽️')); if(!o||!c) return 'no rows';

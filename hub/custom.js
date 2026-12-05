@@ -263,11 +263,11 @@
     const w = _cfWork, v = id => document.getElementById(id).value, set = (id, x) => { document.getElementById(id).value = x ?? ''; };
     // 이미 적은 값은 그대로 — 처음이면 내 일정 칸에서, 회차만 바꾸면 기록 칸에서
     const keep = _cfRec
-      ? { zone: v('xr-zone'), num: v('xr-num'), price: v('xr-price'), memo: v('xr-memo'), st: _xr.st, sale: v('xr-sale'), to: v('xr-trans-to'), floor: _xr.floor }
+      ? { zone: v('xr-zone'), num: v('xr-num'), price: v('xr-price'), memo: v('xr-memo'), st: _xr.st, to: v('xr-trans-to'), floor: _xr.floor }
       : { zone: v('cf-seat-zone'), num: v('cf-seat-num'), price: v('cf-price'), memo: v('cf-comment'), st: document.getElementById('cf-tent').checked ? 'tent' : 'book' };
     xrInit(s.date, s.time || '', w.id, w.kind === 'data' ? s._showId || '' : '', 'new');
     set('xr-zone', keep.zone); set('xr-num', keep.num); set('xr-price', keep.price); set('xr-memo', keep.memo);
-    set('xr-sale', keep.sale); set('xr-trans-to', keep.to);
+    set('xr-trans-to', keep.to);
     _xr.st = keep.st;
     if (_xr.floors && _xr.floors.includes(keep.floor)) _xr.floor = keep.floor;
     renderXrState(); renderXrFloor();

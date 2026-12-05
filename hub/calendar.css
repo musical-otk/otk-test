@@ -137,8 +137,6 @@
     .sess-card.tentative { background: transparent !important; border-style: dashed !important; border-width: 1.5px !important; border-color: currentColor !important; }
     .wk-sess.tentative { border-style: dashed !important; }
     .mark-tent { font-size: var(--fs-c); font-weight: 700; color: var(--text3); border: 1px dashed var(--text3); border-radius: 4px; padding: 0 5px; }
-    /* 양도 예정 (11/29) — 아직 내 표라 작은 꼬리표만, 바탕은 칠하지 않는다 */
-    .mark-sell { font-size: var(--fs-c); font-weight: 700; color: var(--text2); border: 1px solid var(--border); border-radius: var(--r-s); padding: 0 5px; white-space: nowrap; }
     .sess-card.transferred .sess-card-time { text-decoration: line-through; }
     /* 캐스팅의 첫공·막공 — 굵게 대신 이름 뒤 작은 회색 글자 (굵게는 켜 둔 관심 배우, 11/29) */
     .fl-tag { font-size: var(--fs-c); font-weight: 400; color: var(--text3); white-space: nowrap; }

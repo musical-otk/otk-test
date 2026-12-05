@@ -29,7 +29,7 @@
     .session-row.ds-none .session-name, .session-row.ds-none .session-cast, .session-row.ds-none .session-cast b { color: var(--text3); }
     .session-row.ds-none .ds-ic { opacity: .55; }
     .ds-info { font-size: var(--fs-c); color: var(--text3); margin-top: 2px; }
-    /* 표 줄 — 상태 | 좌석 | 양도가 | 정보 복사. 표마다 subgrid 로 칸을 맞추고 줄 전체를 누르면 그 표 수정 */
+    /* 표 줄 — 상태 | 좌석 | 받은 사람 | 정보 복사. 표마다 subgrid 로 칸을 맞추고 줄 전체를 누르면 그 표 수정 */
     .tk-list { margin-top: 4px; display: grid; grid-template-columns: auto auto 1fr auto auto; column-gap: 10px; align-items: center; }
     .tk-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
     .tk-row > span, .tk-row > button { min-height: 38px; display: flex; align-items: center; }
@@ -44,7 +44,7 @@
     .tk-st.st-seen { color: var(--attended); } .tk-st.st-seen i { background: var(--attended); }
     .tk-seat { font-size: var(--fs-b); font-weight: 600; color: var(--text1); white-space: nowrap; }
     .tk-row.sold .tk-seat { color: var(--text3); text-decoration: line-through; font-weight: 400; }
-    .tk-price { font-size: var(--fs-s); color: var(--text2); white-space: nowrap; min-width: 0; overflow: hidden; }   /* 양도 완료 '→ 이름'이 길어도 줄 밖으로 안 나가게 */
+    .tk-price { font-size: var(--fs-s); color: var(--text2); white-space: nowrap; min-width: 0; overflow: hidden; }   /* 양도 '→ 이름'이 길어도 줄 밖으로 안 나가게 */
     .tk-copy { height: 36px; padding: 0 0 0 8px; background: none; border: none; font-family: inherit; cursor: pointer;
                font-size: var(--fs-s); font-weight: 500; color: var(--text3); white-space: nowrap; justify-content: flex-end; }
     .tk-edit { font-size: var(--fs-c); font-weight: 400; color: var(--text3); white-space: nowrap; justify-content: flex-end; }

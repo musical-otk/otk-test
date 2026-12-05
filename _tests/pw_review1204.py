@@ -77,14 +77,14 @@ async def records(b):
       const s=rowsOf(w).find(s=>s.date>todayStr); return {id:w.id, ds:s.date, time:s.time||'', sid:s._showId||''}})()""")
     if not isinstance(w, dict):
         check('[흐름] 기록: 정보만 작품 찾기', False, w); await pg.context.close(); return
-    # 한 장 예매(좌석·메모·가격), 같은 회차 한 장 더 양도 완료(받은 사람)
+    # 한 장 예매(좌석·메모·가격), 같은 회차 한 장 더 양도(받은 사람)
     await es(pg, """w=>{openExtraRec(w.ds,w.time,w.id,w.sid); document.getElementById('xr-zone').value='B'; document.getElementById('xr-num').value='7';
       document.getElementById('xr-memo').value='첫 표 메모'; document.getElementById('xr-price').value='77000'; setXrState('book'); return xrSave()}""", w)
     await es(pg, """w=>{openExtraRec(w.ds,w.time,w.id,w.sid,'new'); document.getElementById('xr-zone').value='C'; document.getElementById('xr-num').value='9';
       setXrState('sold'); document.getElementById('xr-trans-to').value='친구'; return xrSave()}""", w)
     await pg.reload(); await pg.wait_for_timeout(1500)
     got = await es(pg, """w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>[r.seatZone,r.seatNumber,r.memo,r.price,r.transferred,r.transferTo])""", w)
-    check('[흐름] 기록 저장 → 다시 열기: 같은 회차 두 장(예매 B7 메모·가격 / 양도 완료 C9 받은 사람) 그대로', got == [['B', 7, '첫 표 메모', 77000, False, ''], ['C', 9, '', None, True, '친구']], got)
+    check('[흐름] 기록 저장 → 다시 열기: 같은 회차 두 장(예매 B7 메모·가격 / 양도 C9 받은 사람) 그대로', got == [['B', 7, '첫 표 메모', 77000, False, ''], ['C', 9, '', None, True, '친구']], got)
     # 수정 후 다시 열기 — 첫 장 좌석만 바꾸면 메모는 남는다
     await es(pg, """w=>{const r=(getAttended()[w.ds]||[]).find(r=>r.appId===w.id&&!r.transferred); openExtraRec(w.ds,w.time,w.id,w.sid,r.rid);
       document.getElementById('xr-num').value='8'; return xrSave()}""", w)
@@ -92,7 +92,7 @@ async def records(b):
     got = await es(pg, "w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>[r.seatNumber,r.memo,r.transferred])", w)
     check('[흐름] 기록 고치기 → 다시 열기: 고친 칸만 바뀌고 메모·둘째 장은 그대로', got == [[8, '첫 표 메모', False], [9, '', True]], got)
 
-    # 백업 왕복 — 예매·미정·양도 예정·양도 완료·여러 장 + 회차 메모 + 내 일정
+    # 백업 왕복 — 예매·미정·옛 양도 예정(selling → 미정으로 읽음, 12/5)·양도·여러 장 + 회차 메모 + 내 일정
     key = await es(pg, "id=>recKeyOf(id)", w['id'])
     recs = [
         {'id': 'xa', 'date': w['ds'], 'time': w['time'], 'seatZone': 'B', 'seatNumber': 8, 'memo': '첫 표 메모', 'price': 77000, 'status': ''},
@@ -117,7 +117,7 @@ async def records(b):
     after = await es(pg, "k=>[localStorage.getItem(k), localStorage.getItem(HUB_NS+'notes'), localStorage.getItem(HUB_NS+'custom')]", key)
     st1 = await es(pg, "w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>tkState(r))", w)
     check('[흐름] 백업 → 지움 → 덮어쓰기 복원: 기록·회차 메모·내 일정 글자 그대로', after == before, [before, after] if after != before else '')
-    check('[흐름] 백업 왕복: 여러 장 상태(예매·양도 완료·양도 예정·미정) 그대로', st0 == st1 == ['book', 'sold', 'selling', 'tent'], [st0, st1])
+    check('[흐름] 백업 왕복: 여러 장 상태(예매·양도·옛 양도 예정=미정·미정) 그대로', st0 == st1 == ['book', 'sold', 'tent', 'tent'], [st0, st1])
     # 합치기 — 기기에 한 장 고친 상태에서 같은 백업을 합치면 기기 쪽(고친 것)이 남고 장 수는 늘지 않는다
     await es(pg, "k=>{const l=JSON.parse(localStorage.getItem(k)); l[0].memo='기기에서 고침'; localStorage.setItem(k,JSON.stringify(l))}", key)
     await es(pg, "openSettings()"); await pg.wait_for_timeout(300)

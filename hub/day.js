@@ -4,9 +4,9 @@
   const hubRecOk = app => !!(app && app.kind !== 'data' && app.kind !== 'extra' && app.appUrl && impAppOk(app));
   const hubEditable = app => !!app && (app.kind === 'extra' || app.kind === 'data' || (canJump(app) && hubRecOk(app)));
   // 날짜 창 표 줄 — 표마다 한 줄(상태·좌석·표 메모), 누르면 그 표 수정. 양도 정보 복사도 표마다 그 표 좌석으로 (리뷰 11/29 B8·B9)
-  // 시안 B (11/29): 상태 | 좌석 | 양도가 | 정보 복사, 표 메모는 그 아래 두 줄까지. 복사는 앞으로의 예매·미정·양도 예정만
-  const tkStOf = (r, past) => r.transferred ? ['sold', '양도 완료'] : r.tentative ? ['tent', '미정'] : past ? ['seen', '관람']
-    : r.selling ? ['sell', '양도 예정'] : ['book', '예매'];
+  // 시안 B (11/29): 상태 | 좌석 | 받은 사람 | 정보 복사, 표 메모는 그 아래 두 줄까지. 복사는 앞으로의 예매·미정만
+  // 상태는 예매·미정·양도 셋 (12/5 — '양도 예정'은 없앴다. 옛 selling 기록은 getAttended 에서 미정으로 읽는다)
+  const tkStOf = (r, past) => r.transferred ? ['sold', '양도'] : r.tentative ? ['tent', '미정'] : past ? ['seen', '관람'] : ['book', '예매'];
   // 누를 수 있는 표 줄은 끝에 회색 '수정 ›' (11/29 사용자 지적 — 누를 수 있는 줄인지 몰랐다). 내 일정은 첫 줄 '수정'이 있어 mark=false
   const tkLine = (st, lbl, seat, price, copy, memo, open, mark = !!open) =>
     `<div class="tk-row${st === 'sold' ? ' sold' : ''}${open ? ' tap' : ''}"${open ? ` onclick="${open}"` : ''}>` +
@@ -23,9 +23,8 @@
       const open = !ed && !jump ? '' : viaEv ? `evRec('${app.id}','${ds}','${jsq(time)}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
         : ed ? `openExtraRec('${ds}','${jsq(time)}','${app.id}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')`
         : `jumpToApp('${app.id}','${ds}','${jsq(time)}',true)`;
-      // 양도 완료는 받은 사람이 있으면 양도가 자리에 '→ 이름' (11/29), 없으면 양도가 그대로
-      const price = st === 'sold' && r.transferTo ? '→ ' + escHtml(r.transferTo)
-        : (st === 'sell' || st === 'sold') && Number(r.salePrice) > 0 ? Number(r.salePrice).toLocaleString() + '원' : '';
+      // 양도는 받은 사람이 있으면 세 번째 칸에 '→ 이름' (11/29)
+      const price = st === 'sold' && r.transferTo ? '→ ' + escHtml(r.transferTo) : '';
       const copy = !noCopy && !past && st !== 'sold'
         ? `<button class="tk-copy" onclick="event.stopPropagation();copyEvTransfer('${app.id}','${ds}','${jsq(time)}','${jsq(sid || r.showId || '')}','${jsq(r.rid)}')">정보 복사</button>` : '';
       return tkLine(st, lbl, fmtSeat(r), price, copy, r.memo, open);
