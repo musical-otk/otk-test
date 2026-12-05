@@ -4,8 +4,9 @@
 # [흐름] 은 다시 깨지기 쉬운 사용자 흐름(기록 저장·백업 왕복·주 시작 요일·월 경계·탭 접기·배우 카드 작품 토글·설정 바뀐 점).
 import sys, os, asyncio, json
 from playwright.async_api import async_playwright
-OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
-os.makedirs(OUT, exist_ok=True)
+import pwkit
+from pwkit import settle   # 고정 잠 대신: 요청이 다 끝나고 조용해질 때까지(길어도 원래 시간)
+OUT = pwkit.out_dir()   # 인자 없으면 %TEMP%\mudi-tests\<시각>_<파일>\ (저장소 밖)
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')
 R = []
 
@@ -16,13 +17,14 @@ def check(name, ok, info=''):
 
 async def page(b, prep=None):
     ctx = await b.new_context(viewport={'width': 390, 'height': 900}, service_workers='block', accept_downloads=True)
-    pg = await ctx.new_page()
+    await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+    pg = await ctx.new_page(); pwkit.track(pg)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
-    await pg.goto(BASE); await pg.wait_for_timeout(1200)
+    await pg.goto(BASE); await settle(pg, 1200)
     if prep:
-        await pg.evaluate(prep); await pg.reload(); await pg.wait_for_timeout(1200)
-    await pg.evaluate("ensureCatalog()"); await pg.wait_for_timeout(1500)
+        await pg.evaluate(prep); await pg.reload(); await settle(pg, 1200)
+    await pg.evaluate("ensureCatalog()"); await settle(pg, 1500)
     return pg, errs
 
 
@@ -82,13 +84,13 @@ async def records(b):
       document.getElementById('xr-memo').value='첫 표 메모'; document.getElementById('xr-price').value='77000'; setXrState('book'); return xrSave()}""", w)
     await es(pg, """w=>{openExtraRec(w.ds,w.time,w.id,w.sid,'new'); document.getElementById('xr-zone').value='C'; document.getElementById('xr-num').value='9';
       setXrState('sold'); document.getElementById('xr-trans-to').value='친구'; return xrSave()}""", w)
-    await pg.reload(); await pg.wait_for_timeout(1500)
+    await pg.reload(); await settle(pg, 1500)
     got = await es(pg, """w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>[r.seatZone,r.seatNumber,r.memo,r.price,r.transferred,r.transferTo])""", w)
     check('[흐름] 기록 저장 → 다시 열기: 같은 회차 두 장(예매 B7 메모·가격 / 양도 C9 받은 사람) 그대로', got == [['B', 7, '첫 표 메모', 77000, False, ''], ['C', 9, '', None, True, '친구']], got)
     # 수정 후 다시 열기 — 첫 장 좌석만 바꾸면 메모는 남는다
     await es(pg, """w=>{const r=(getAttended()[w.ds]||[]).find(r=>r.appId===w.id&&!r.transferred); openExtraRec(w.ds,w.time,w.id,w.sid,r.rid);
       document.getElementById('xr-num').value='8'; return xrSave()}""", w)
-    await pg.reload(); await pg.wait_for_timeout(1500)
+    await pg.reload(); await settle(pg, 1500)
     got = await es(pg, "w=>(getAttended()[w.ds]||[]).filter(r=>r.appId===w.id).map(r=>[r.seatNumber,r.memo,r.transferred])", w)
     check('[흐름] 기록 고치기 → 다시 열기: 고친 칸만 바뀌고 메모·둘째 장은 그대로', got == [[8, '첫 표 메모', False], [9, '', True]], got)
 
@@ -208,8 +210,8 @@ async def tabfold(b):
         await es(pg, f"switchView('{ids[0]}')"); await pg.wait_for_timeout(300); await es(pg, f"switchView('{ids[1]}')"); await pg.wait_for_timeout(300)
     s2 = await es(pg, st)
     await es(pg, "switchView('cal')"); await pg.wait_for_timeout(200)
-    await pg.reload(); await pg.wait_for_timeout(1800); s3 = await es(pg, st)
-    await es(pg, "toggleTabsOpen()"); await pg.reload(); await pg.wait_for_timeout(1800); s4 = await es(pg, st)
+    await pg.reload(); await settle(pg, 1800); s3 = await es(pg, st)
+    await es(pg, "toggleTabsOpen()"); await pg.reload(); await settle(pg, 1800); s4 = await es(pg, st)
     check('[흐름] 탭 접기: 접음 → 펼침 → 작품 두 번 바꿔도 펼친 채 → 다시 열어도 펼친 채 → 접고 다시 열면 접힌 채',
           [s0, s1, s2, s3, s4] == [[True, False, True, False], [True, True, True, True], [True, True, True, True], [True, True, True, True], [True, False, True, False]],
           [ids, s0, s1, s2, s3, s4])
@@ -250,7 +252,7 @@ async def actorworks(b):
     await es(pg, "n=>pickSearch('actor',n)", B); await pg.wait_for_timeout(300); g = await es(pg, chips)
     await es(pg, "closeSearch()"); await es(pg, "openSearch()")
     await es(pg, "n=>pickSearch('actor',n)", A); await pg.wait_for_timeout(300); f2 = await es(pg, chips)
-    await pg.reload(); await pg.wait_for_timeout(1200); await es(pg, "ensureCatalog()"); await pg.wait_for_timeout(1500)
+    await pg.reload(); await settle(pg, 1200); await es(pg, "ensureCatalog()"); await settle(pg, 1500)
     await es(pg, "openSearch()"); await es(pg, "n=>pickSearch('actor',n)", A); await pg.wait_for_timeout(400); f3 = await es(pg, chips)
     want = [1] + [0] * (n - 1)
     check("[흐름] 배우 카드 거른 상태 기억: 배우마다 저장(꺼 둔 작품 id), 다른 배우는 모두, 돌아와도·새로고침 뒤에도 그대로",
@@ -302,7 +304,7 @@ async def fixes(b):
       localStorage.setItem(HUB_NS+'apps',JSON.stringify(apps));
       localStorage.setItem(HUB_NS+'xrec',JSON.stringify([{id:'r1',date:ds,time:X,seatZone:X,memo:X,status:'양도',transferTo:X}]));
       localStorage.setItem(HUB_NS+'tab_fold','fixed');}""", [ds, XIMG])
-    await pg.reload(); await pg.wait_for_timeout(1500)
+    await pg.reload(); await settle(pg, 1500)
     await es(pg, "renderTabs(); renderCalendar(); setCalView('week'); renderCalendar(); setCalView('month'); renderCalendar()")
     await es(pg, "ds=>openDay(ds)", ds); await pg.wait_for_timeout(600)
     await pg.screenshot(path=os.path.join(OUT, 'rv_fix_xss_day.png'))
@@ -827,7 +829,7 @@ async def cform1205(b):
       await applyRestore('overwrite'); const e=getCustom().find(e=>e.id===id); return e&&[e.transferred,e.transferTo]}""", sv['cid'])
     check('[12/5c 3] 백업 → 지움 → 덮어쓰기 복원: 양도 내 일정(transferred·transferTo) 그대로', bk == [True, '트친 A'], bk)
     await pg.wait_for_timeout(1500); await pg.wait_for_load_state(); await pg.wait_for_timeout(1000)   # 복원 뒤 다시 불러온다(location.reload)
-    await es(pg, "setTheme('light'); ensureCatalog()"); await pg.wait_for_timeout(1000)
+    await es(pg, "setTheme('light'); ensureCatalog()"); await settle(pg, 1000)
     # 4. 아이콘 한 줄 (360·390)
     for wd in (360, 390):
         await pg.set_viewport_size({'width': wd, 'height': 800})
@@ -863,12 +865,66 @@ async def cform1205(b):
     await pg.context.close()
 
 
+# ── 12/5 이벤트 창: 회차마다 다른 같은 이벤트 — 공통 문장은 위에 한 번, 다른 부분은 그 회차 줄에 (고정 데이터, 실제 작품 안 씀) ──
+async def evsplit1205(b):
+    pg, errs = await page(b)
+    SH = '플래시 없이 사진·동영상 촬영 가능'
+    u = await es(pg, """(SH)=>{const L=ds=>ds.map(d=>({description:d})), r=(ds)=>{const x=evSplitDesc(L(ds)); return x&&[x.head, ...ds.map(x.mid)]};
+      return {
+        sachun: r(['M10. 슬픈 거짓말 ('+SH+')','M11. 네가 날 원할 때 ('+SH+')','M2. 나는 떠나네 ('+SH+')']),
+        nested: r(['M13 그래도 돼 (커튼콜 뒤 회차별 넘버로 스페셜 커튼콜, 촬영 가능(플래시·삼각대 불가))','M1 안부 (커튼콜 뒤 회차별 넘버로 스페셜 커튼콜, 촬영 가능(플래시·삼각대 불가))']),
+        scene: r(['밤 하늘에 묻는다 (본 공연 종료 후 스페셜 커튼콜 무대. 재입장 불가.)','절반은 신, 절반은 인간 (본 공연 종료 후 스페셜 커튼콜 무대. 재입장 불가.)']),
+        numsOnly: r(['M4. 이름이 필요해','M13. 우리만의 이상촌']),
+        plain: r(['에필로그 종료 후 배우 인사 시작 시점부터 촬영 가능','해당 기간 커튼콜 촬영 가능']),
+        midword: r(['배우 막공 · 커튼콜부터 플래시를 사용하지 않는 사진 및 영상 촬영 가능','총 막공 · 커튼콜부터 플래시를 사용하지 않는 사진 및 영상 촬영 가능']),
+        prefix: r(['유료 1매당 1개, 이 회차 책갈피: 공범이 된 목격자 (총 3종), 매표소에서 수령','유료 1매당 1개, 이 회차 책갈피: 심폐소생일지 (총 3종), 매표소에서 수령']),
+      }}""", SH)
+    ok = isinstance(u, dict)
+    check("[12/5 evsplit] 앞 공통 없이 뒤 '(공통)'만 — 머리 '회차마다 넘버가 다름(아래) · 공통', 줄엔 넘버만",
+          ok and u['sachun'] == ['회차마다 넘버가 다름(아래) · ' + SH, 'M10. 슬픈 거짓말', 'M11. 네가 날 원할 때', 'M2. 나는 떠나네'], u if not ok else u['sachun'])
+    check("[12/5 evsplit] 공통 문장 안에 괄호가 또 있어도 끝 괄호 덩어리 통째로 공통",
+          ok and u['nested'] == ['회차마다 넘버가 다름(아래) · 커튼콜 뒤 회차별 넘버로 스페셜 커튼콜, 촬영 가능(플래시·삼각대 불가)', 'M13 그래도 돼', 'M1 안부'], u if not ok else u['nested'])
+    check("[12/5 evsplit] 넘버 번호 없는 곡 이름이면 '회차마다 다름(아래)', 곡 이름 속 쉼표 그대로",
+          ok and u['scene'] == ['회차마다 다름(아래) · 본 공연 종료 후 스페셜 커튼콜 무대. 재입장 불가.', '밤 하늘에 묻는다', '절반은 신, 절반은 인간'], u if not ok else u['scene'])
+    check("[12/5 evsplit] 공통 없이 넘버만 적힌 줄들도 회차 줄로, 넘버 아닌 다른 문장끼리는 나누지 않음(null)",
+          ok and u['numsOnly'] == ['회차마다 넘버가 다름(아래)', 'M4. 이름이 필요해', 'M13. 우리만의 이상촌'] and u['plain'] is None, u if not ok else [u['numsOnly'], u['plain']])
+    check("[12/5 evsplit] 낱말 중간('배우 막공'/'총 막공')에서 자르지 않음(null), 하트비트 앞 공통 꼴은 그대로",
+          ok and u['midword'] is None and u['prefix'] == ['유료 1매당 1개, 이 회차 책갈피: 회차마다 다름 (아래) (총 3종), 매표소에서 수령', '공범이 된 목격자', '심폐소생일지'],
+          u if not ok else [u['midword'], u['prefix']])
+    # 창: 가짜 작품·회차 3개(오늘 뒤), 공지 원문 2개, 회차 하나는 '<b>' 가 든 넘버(그대로 글자로)
+    sh = await es(pg, """(SH)=>{const d=n=>{const t=new Date(todayStr+'T00:00:00'); t.setDate(t.getDate()+n); return localYmd(t)};
+      const id='t_evsplit', w={id, name:'나눔극', icon:'', color:'#888'};
+      _catalogRows[id]=[{date:d(1),time:'15:00',cast1:'가배우'},{date:d(1),time:'19:00',cast1:'나배우'},{date:d(2),time:'14:00',cast1:'다배우'}];
+      const ev=(ds,t,m,url)=>({name:'스페셜 커튼콜 데이',startDate:ds,endDate:ds,times:[t],description:m+' ('+SH+')',url});
+      const U1='https://x.com/a/status/1', U2='https://x.com/a/status/2';
+      _evGroups=[{w,name:'스페셜 커튼콜 데이',list:[ev(d(1),'15:00','M10. 슬픈 거짓말',U1),ev(d(1),'19:00','M11. <b>네가</b>',U1),ev(d(2),'14:00','M2. 나는 떠나네',U2)]}];
+      openEvGroup(0);
+      const B=document.getElementById('ev-sheet-body'), q=s=>[...B.querySelectorAll(s)];
+      const r={items:q('.ev-item').length, head:q('.ev-item-desc').map(x=>x.textContent), links:q('.ev-link').map(a=>[a.textContent.trim(),a.getAttribute('href')]),
+        notes:q('.ev-sess').map(x=>(x.querySelector('.ev-sess-note')||{}).textContent||''), bold:!!B.querySelector('.ev-sess-note b')};
+      return r}""", SH)
+    ok = isinstance(sh, dict)
+    check("[12/5 evsplit] 창: 설명 덩어리 하나(머리 '회차마다 넘버가 다름(아래) · 공통'), 회차 줄마다 그 회차 넘버",
+          ok and sh['items'] == 1 and sh['head'] == ['회차마다 넘버가 다름(아래) · ' + SH]
+          and sh['notes'] == ['M10. 슬픈 거짓말', 'M11. <b>네가</b>', 'M2. 나는 떠나네'] and not sh['bold'], sh)
+    check("[12/5 evsplit] 창: 공지 원문이 둘이면 머리에 링크 둘(원문 1·원문 2), 덩어리는 하나",
+          ok and [x[1] for x in sh['links']] == ['https://x.com/a/status/1', 'https://x.com/a/status/2'] and [x[0] for x in sh['links']] == ['원문 1 ↗', '원문 2 ↗'], sh)
+    await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(OUT, 'evsplit_1205.png'))
+    await es(pg, "closeEvSheet()")
+    check('[12/5 evsplit] 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205)
+
+
 async def main():
+    pwkit.list_and_exit([f.__name__ for f in SECTIONS])
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
-        only = os.environ.get('RV_ONLY')   # 예: RV_ONLY=fixes — 몇 개만 다시 돌릴 때
-        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205):
-            if only and f.__name__ not in only.split(','): continue
+        only = pwkit.wanted() or [x for x in os.environ.get('RV_ONLY', '').split(',') if x]   # 예: --only fixes / RV_ONLY=fixes — 몇 개만 다시 돌릴 때
+        for f in SECTIONS:
+            if only and f.__name__ not in only: continue
             try: await f(b)
             except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])
         await b.close()

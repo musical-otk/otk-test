@@ -1,0 +1,6 @@
+# 검사 결과는 저장소 밖(%TEMP%\mudi-tests\)에 쓴다. 혹시 여기 생겨도 커밋에 안 들어가게.
+# 입력 파일(import_sample.csv 등)은 여기 해당하지 않는다.
+*.png
+*.json
+cform*/
+__pycache__/

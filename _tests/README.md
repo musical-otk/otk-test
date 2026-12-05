@@ -4,17 +4,57 @@
 
 허브(otk-test → otk-schedule)를 고친 뒤 원본에 반영하기 전에 돌린다. `_` 로 시작하는 폴더라 GitHub Pages 에는 공개되지 않는다.
 
-## 돌리는 법
+## 빠르게 돌리기 — run.py (12/5)
+
+> **에이전트 규칙: 고친 뒤엔 `run.py quick`, 내보내기(otk-schedule 반영·푸시) 전에 `run.py all` 한 번.**
+> 매번 전부 다시 돌리지 않는다. FAIL 이 나면 그 구역만 `-k <구역>` 으로 다시.
 
 ```bash
-# 1) 로컬 서버 (D:\workspace 에서)
-python -m http.server 8765 --bind 127.0.0.1
+# D:\workspace\otk-test 에서. 서버는 run.py 가 직접 띄운다(여러 갈래·HTTP/1.1 ThreadingHTTPServer — 8765 가 비면 8765, 아니면 빈 포트). 하루 지난 github 캐시도 시작할 때 한 번에 새로 받는다
+python _tests/run.py quick          # 바뀐 파일(git diff HEAD + 새 파일)에 걸린 구역만 — 아래 표(MAP)
+python _tests/run.py all            # 전부(pw_upgrade 빼고 — offline·origin 포함, origin 용 127.0.0.2:8766 서버도 run.py 가 띄움), 6갈래 동시
+python _tests/run.py release        # all + pw_upgrade(옛 0.18.5 허브 올리기 — 실제 망 필요, 따로 서버를 띄움, 다른 갈래가 끝난 뒤 혼자 돈다)
+python _tests/run.py -k mcal        # 이름에 mcal 이 들어간 구역만 (예: -k review:fixes, -k extra)
+python _tests/run.py quick --list   # 무엇을 돌릴지만 보기
+#   -j N 갈래 수 · --since REF quick 비교 기준(커밋한 뒤면 --since HEAD~1) · --files hub/day.js,hub/sheets.css quick 에 바뀐 파일 직접
+#   --live 캐시 없이 실제 사이트 · 워크트리: OTK_BASE=http://127.0.0.1:8765/<폴더>/ 를 주면 그 서버를 쓴다
+```
+
+- 끝에 늘 `FAIL` 줄 전부(어느 구역인지 붙여서), `SUMMARY n / m`, 걸린 시간, `결과 폴더:` 한 줄이 나온다.
+- **결과 파일은 저장소 밖**: 스크린샷·다운로드·백업 파일·로그는 `%TEMP%\mudi-tests\<실행시각>\`(run.py 는 그 안에 구역별 폴더·`.log`·`results.json`). `pw_*.py` 를 혼자 돌릴 때도 인자가 없으면 `%TEMP%\mudi-tests\<시각>_<파일>\` 에 쓰고 끝에 경로를 찍는다(인자를 주면 그 폴더). 7일 지난 실행 폴더는 run.py 가 시작할 때 지운다. 그래도 `_tests/` 에 png·json 이 생기면 `_tests/.gitignore` 가 커밋에서 뺀다(입력 파일 `import_sample.csv` 는 그대로).
+- **구역** = 검사 파일 안의 `async def` 하나(새 페이지에서 시작). `pw_features.py`·`pw_review1204.py` 는 구역으로 나뉘어 따로 돈다(`python _tests/pw_features.py --list`). 나머지 파일은 파일 하나가 구역 하나.
+- 각 `pw_*.py` 는 예전처럼 혼자 돌려도 된다. `OTK_BASE` 가 없으면 그 프로세스 안에 여러 갈래 서버를 띄우므로 8765 서버가 없어도 된다(있어도 안 쓴다 — `python -m http.server` 는 한 갈래라 연결을 거절해 'X is not defined'·동명이인 검사 FAIL 같은 들쭉날쭉한 실패를 냈다. 꼭 쓰려면 `OTK_BASE=http://127.0.0.1:8765/otk-test/`). 몇 구역만: `python _tests/pw_features.py <폴더> --only extra,mcal1129` (review 는 `RV_ONLY=` 도 그대로).
+- **github 데이터 캐시**: 허브가 받는 `musical-otk.github.io`·`api.github.com` 은 `pwkit.netcache` 가 `page.route` 로 가로채 `%TEMP%\mudi-tests\_netcache\` 에서 준다. 하루 지나면 새로 받는다(한 번 돌리는 동안은 같은 데이터, API 횟수 제한 403 이 오면 전에 받은 정상 응답을 쓴다). 망이 끊겨도 캐시가 있으면 돈다. 실제 사이트로: `--live` 또는 `OTK_LIVE=1`.
+- **기다리기**: 불러오기를 기다리던 긴 고정 잠(새로 고침·`openSearch()`·`ensureCatalog()`·`heartWork()` 뒤 1.5~8초)은 `settle(pg, 원래ms)` — 요청이 다 끝나고 0.35초 조용하면 바로 다음, 길어도 원래 시간. 화면 전환용 짧은 잠(1초 미만)과 복원·가져오기 뒤 `location.reload` 를 기다리는 잠은 그대로 두었다.
+
+### quick 표(MAP)에 구역 넣기
+
+`run.py` 위쪽 `MAP` 에 한 줄: `'<파일키>:<구역 함수 이름>': '<그 구역이 쓰는 hub 파일들, .js 빼고 띄어 쓰기>'`.
+
+```python
+MAP = {
+    'features:mcal1129': 'calendar catalog custom search tabs',
+    'review:fix1206':    'day extra search',        # ← 새 구역
+```
+
+1. 검사 파일에 `async def fix1206(b):` 를 만들고 그 파일의 구역 목록(`SECTIONS`)에 넣는다 — 안 넣으면 돌지 않는다.
+2. `MAP` 에 그 구역이 부르는 함수가 있는 `hub/*.js` 를 적는다(어느 함수가 어느 파일인지는 hub/README.md).
+3. CSS 는 따로 안 적는다 — `CSS` 표가 calendar.css→calendar, search.css→search, sheets.css→창 쪽 파일로 넘긴다.
+4. `CORE`(index.html·apps.js·init.js·base.css)가 바뀌면 전부, hub 쪽이 조금이라도 바뀌면 `ALWAYS`(pw_full·lint)도 같이 돈다. 검사 파일(`pw_*.py`·`lint.py`)만 바뀌면 그 파일 구역만. `pwkit.py`·`run.py` 가 바뀐 건 quick 에서 따로 안 돌린다 — 내보내기 전 `all` 로.
+5. 새 검사 파일이면 `FILES` 에도 한 줄(`'키': ('pw_x.py', 구역으로 나뉘나, 'all' 또는 'release')`).
+
+## 돌리는 법 (파일 하나씩)
+
+```bash
+# 1) 로컬 서버 — 이제 따로 안 띄워도 된다(pw_full·features·review·backup·import 는 스스로 띄움).
+#    pw_offline 은 OTK_BASE 가 필요하다: run.py 로 돌리거나, python -m http.server 8765 --bind 127.0.0.1 후 그대로
 
 # 2) 동작 테스트 (크롬 필요 — playwright, channel='chrome')
-PYTHONIOENCODING=utf-8 python _tests/pw_full.py <스크린샷폴더>
-PYTHONIOENCODING=utf-8 python _tests/pw_backup.py <다운로드폴더>
-PYTHONIOENCODING=utf-8 python _tests/pw_features.py <스크린샷폴더>
-PYTHONIOENCODING=utf-8 python _tests/pw_import.py <스크린샷폴더>   # 다른 앱 기록(CSV) 가져오기 — 가짜 샘플 import_sample.csv, 이끼숲 앱 src 필요
+# <폴더> 는 빼도 된다 — 없으면 %TEMP%\mudi-tests\<시각>_<파일>\ (저장소 밖), 끝에 '결과 폴더:' 로 찍는다
+PYTHONIOENCODING=utf-8 python _tests/pw_full.py [스크린샷폴더]
+PYTHONIOENCODING=utf-8 python _tests/pw_backup.py [다운로드폴더]
+PYTHONIOENCODING=utf-8 python _tests/pw_features.py [스크린샷폴더] [--only basic,extra] [--list]
+PYTHONIOENCODING=utf-8 python _tests/pw_import.py [스크린샷폴더]   # 다른 앱 기록(CSV) 가져오기 — 가짜 샘플 import_sample.csv, 이끼숲 앱 src 필요
 
 PYTHONIOENCODING=utf-8 python _tests/pw_offline.py   # 오프라인으로 다시 열기 — sw.js 가 index.html·hub/ 파일을 다 받아 두었는지
 PYTHONIOENCODING=utf-8 python _tests/pw_upgrade.py   # 0.18.5(otk-schedule) → 새 허브 올리기: 옛 데이터·옛 백업·sw 넘어가기·오프라인·Vercel 규칙 (임시 폴더에 복사해 따로 띄움, 8765 서버 필요 없음, 네트워크 필요)
@@ -25,7 +65,7 @@ PYTHONIOENCODING=utf-8 python _tests/pw_origin.py   # 다른 주소에서 열기
 
 # 3) 정적 검사 (deno lint — hub/*.js, 그리고 sw.js 가 hub/ 파일을 모두 미리 받는지)
 python _tests/lint.py
-#    (require-await 2건은 알고 있는 스타일 지적)
+#    (require-await 2건은 알고 있는 스타일 지적 — 끝내는 코드는 1. 끝의 PASS 두 줄·SUMMARY 2 / 2 로 본다)
 ```
 
 모두 `SUMMARY n / n` 이어야 한다. `sw.js` 의 CACHE_NAME 을 올리는 것도 잊지 않는다.

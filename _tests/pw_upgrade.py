@@ -139,6 +139,9 @@ async def make_old_data(pg):
       // 정보만 작품 하나(지난 회차 1 + 앞으로 4) · 전용 앱 날골(지난 1 + 앞으로 1)
       // 지난 회차가 있는 작품을 먼저, 없으면 앞으로 4회차만 있어도
       const want = (rows, needPast) => rows && (!needPast || rows.filter(r=>r.date<todayStr).length>=1) && rows.filter(r=>r.date>=todayStr).length>=4;
+      // 정보만 작품 목록은 discoverApps(apps.json·GitHub API)가 끝나야 생긴다 — wait_ready 는 내장 프리셋만 보므로
+      // 망이 느리면 0개인 채로 골라 '없음'으로 멈췄다(12/5). 생길 때까지 최대 30초
+      for (let i=0;i<150 && !allPresets().some(p=>p.kind==='data');i++) await new Promise(r=>setTimeout(r,200));
       const datas = allPresets().filter(p=>p.kind==='data');
       let D=null, DR=null;
       for (const needPast of [true, false]) for (const p of datas.map(p=>p.id)) {
@@ -200,7 +203,7 @@ async def make_old_data(pg):
     await ev("""async([ds,ds2,jpg])=>{
       await openCustomForm(ds); const $=id=>document.getElementById(id);
       setCfKind('show'); $('cf-name').value='업그레이드테스트 뮤지컬'; $('cf-time').value='19:30'; $('cf-seat-zone').value='R석 E'; $('cf-seat-num').value='4';
-      $('cf-cast').value='홍길동'; $('cf-place').value='어느 극장'; $('cf-price').value='88000'; $('cf-vendor').value='인터파크'; setCfState('tent');
+      $('cf-cast').value='홍길동'; $('cf-place').value='어느 극장'; $('cf-price').value='88000'; $('cf-vendor').value='인터파크'; if (typeof setCfState === 'function') setCfState('tent'); else $('cf-tent').checked=true;   // 0.18.5 는 미정 체크칸
       $('cf-comment').value='내 일정 메모'; _customPendingPhotos=[jpg]; await saveCustomEvent();
       await openCustomForm(ds2); setCfKind('etc'); _cfIcon='✈️'; $('cf-name').value='출장'; $('cf-time').value='';
       toggleCfMulti(true); $('cf-end').value=ds2.slice(0,8)+String(+ds2.slice(8)+2).padStart(2,'0'); await saveCustomEvent();

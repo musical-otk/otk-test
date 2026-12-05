@@ -3,8 +3,10 @@
 # 이끼숲 앱 src(D:\workspace\ikkisup2026)를 같은 로컬 서버에서 열어 앱 쪽 기록도 본다.
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
+import pwkit
+from pwkit import settle   # 고정 잠 대신: 요청이 다 끝나고 조용해질 때까지(길어도 원래 시간)
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+OUT = pwkit.out_dir()   # 인자 없으면 %TEMP%\mudi-tests\<시각>_<파일>\ (저장소 밖)
 CSV = os.path.join(HERE, 'import_sample.csv')
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
@@ -16,14 +18,15 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         ctx = await b.new_context(viewport={'width': 390, 'height': 900})
-        pg = await ctx.new_page()
+        await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+        pg = await ctx.new_page(); pwkit.track(pg)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         ev = pg.evaluate
-        await pg.goto(BASE); await pg.wait_for_timeout(1000)
-        await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(4000)
+        await pg.goto(BASE); await settle(pg, 1000)
+        await ev("localStorage.clear()"); await pg.reload(); await settle(pg, 4000)
         await ev("openSettings()"); await pg.wait_for_timeout(300)
-        await pg.set_input_files('#import-file', CSV); await pg.wait_for_timeout(6000)
+        await pg.set_input_files('#import-file', CSV); await settle(pg, 6000)
         check('기본 기간은 올해부터', await ev("_imp.range") == 'year')
         await ev("_imp.range='all';renderImport()"); await pg.wait_for_timeout(300)
         await (await pg.query_selector('#set-import')).screenshot(path=os.path.join(OUT, 'import_preview.png'))
@@ -60,7 +63,7 @@ async def main():
         check('없는 작품은 🎭 공연 일정(좌석·여러 줄 메모)', g.get('kind') == 'show' and g.get('seatZone') == 'B' and '여러 줄 메모도' in g.get('comment', ''), g)
         check('못 읽는 좌석은 메모에 원문', any(c['name'] == '없는 뮤지컬' and '비지정 3열 중앙' in c.get('comment', '') for c in cu))
         # 다시 가져오기
-        await ev("openSettings()"); await pg.set_input_files('#import-file', CSV); await pg.wait_for_timeout(6000)
+        await ev("openSettings()"); await pg.set_input_files('#import-file', CSV); await settle(pg, 6000)
         await ev("_imp.range='all';renderImport()")
         st = await ev("(()=>{const L=impPlan().list;return {nw:L.filter(x=>x.state==='new').length, again:L.filter(x=>x.state==='again').length}})()")
         check('같은 파일 다시 가져오면 새로 넣을 것 0', st['nw'] == 0 and st['again'] > 0, st)
@@ -81,7 +84,7 @@ async def main():
         check('같은 날 같은 이름이라도 시간이 다르면(낮·밤) 다른 공연', await ev("impPlan().list.find(x=>x.r['제목']==='곤 투모로우'&&x.ds==='2016-08-13').state") != 'have')
         # 이끼숲 앱을 직접 열어 본다 (같은 주소라 같은 저장소)
         ap = await ctx.new_page(); aerr = []; ap.on('pageerror', lambda e: aerr.append(str(e)))
-        await ap.goto('http://127.0.0.1:8765/ikkisup2026/'); await ap.wait_for_timeout(3000)
+        await ap.goto(BASE.split('/otk-test/')[0] + '/ikkisup2026/'); await ap.wait_for_timeout(3000)   # 허브와 같은 서버(run.py 는 다른 포트일 수 있다)
         check('이끼숲 앱이 오류 없이 열림', not aerr, '; '.join(aerr)[:200])
         check('이끼숲 앱 화면에 가져온 좌석', 'A열 16번' in await ap.evaluate("document.body.innerText"))
         await ap.screenshot(path=os.path.join(OUT, 'ikkisup_after_import.png'))

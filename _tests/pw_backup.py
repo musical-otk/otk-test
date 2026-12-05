@@ -1,5 +1,8 @@
 import sys, os, asyncio, json
 from playwright.async_api import async_playwright
+import pwkit
+from pwkit import settle   # 고정 잠 대신: 요청이 다 끝나고 조용해질 때까지(길어도 원래 시간)
+OUT = pwkit.out_dir()   # 다운로드·백업 파일 폴더 — 인자 없으면 %TEMP%\mudi-tests\<시각>_<파일>\ (저장소 밖)
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 
@@ -13,11 +16,12 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
-        pg = await ctx.new_page()
+        await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+        pg = await ctx.new_page(); pwkit.track(pg)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         ev = pg.evaluate
-        await pg.goto(BASE); await pg.wait_for_timeout(1500)
+        await pg.goto(BASE); await settle(pg, 1500)
         # 준비: 허브 메모+사진, 앱 기록, 캐시, 다른 이름공간
         await ev('''(async()=>{
           const pid = await PhotoDB.put('data:image/png;base64,AAAA');
@@ -31,7 +35,7 @@ async def main():
         async with pg.expect_download() as di:
             await pg.click('button:has-text("사진까지 백업")')
         dl = await di.value
-        path = os.path.join(sys.argv[1], dl.suggested_filename); await dl.save_as(path)
+        path = os.path.join(OUT, dl.suggested_filename); await dl.save_as(path)
         d = json.load(open(path, encoding='utf-8'))
         check('파일 이름', dl.suggested_filename.startswith('mudi_backup_') and dl.suggested_filename.endswith('_photos.json'), dl.suggested_filename)
         check('허브 키는 접두어 없이', 'notes' in d['hub'] and 'theme' in d['hub'] and not any(k.startswith('hub_') or k.startswith('test_hub_') for k in d['hub']))
@@ -45,7 +49,9 @@ async def main():
         check('복원 안내 상자', await ev("!!document.querySelector('#set-restore .rs-box')"))
         await pg.click('#set-restore button:has-text("합치기")'); await pg.wait_for_timeout(2500)
         ids = await ev("JSON.parse(localStorage.getItem('ever_records')).map(r=>r.id)")
-        check('합치기: id 합집합, 같은 회차 다른 id 는 기기 유지', ids == [2, 9, 3], ids)
+        # 12/5 규칙 바뀜(20874e2, restore-stats.js): id 가 있으면 id 로만 합친다 — 같은 회차(11/10)라도 id 가 다르면(9·1) 둘 다 둔다.
+        # id 없는 옛 표만 회차·좌석이 같을 때 같은 표로 본다
+        check('합치기: id 합집합, 같은 회차라도 id 가 다르면 둘 다 둠', ids == [2, 9, 1, 3], ids)
         check('합치기: 설정성 키는 기기 값', await ev("localStorage.getItem(HUB_NS+'theme')") == 'light')
         nid = await ev("JSON.parse(localStorage.getItem(HUB_NS+'notes')).k1.photoIds[0]")
         has = await ev(f"PhotoDB.getMany([{nid}]).then(m=>!!m[{nid}])")
@@ -67,7 +73,7 @@ async def main():
 
         # ── 다시 깨질 수 있는 경우 (리뷰 11/15) ──
         def write_bak(name, hub, device='other-device', apps=None):
-            fp = os.path.join(sys.argv[1], name)
+            fp = os.path.join(OUT, name)
             json.dump({'app': 'mu:di', 'format': 1, 'at': '2026-11-15T00:00:00Z', 'device': device,
                        'hub': {k: json.dumps(v, ensure_ascii=False) for k, v in hub.items()}, 'apps': apps or {}},
                       open(fp, 'w', encoding='utf-8'), ensure_ascii=False)

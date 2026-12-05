@@ -21,4 +21,12 @@ r = subprocess.run(['deno', 'lint', '--rules-exclude=no-unused-vars,no-inner-dec
 out = re.sub(r'\x1b\[[0-9;]*m', '', r.stdout + r.stderr)
 out = re.sub(r'(?:file:///)?' + re.escape(str(root)).replace('\\\\', r'[\\/]') + r'[\\/]hub[\\/]', 'hub/', out, flags=re.I)
 print(out)
+# run.py 가 모아 볼 수 있게 PASS/FAIL 두 줄 — 끝내는 코드(exit)는 예전 그대로
+KNOWN = ("'pickFilterActor'", "'ensureExtraApp'")   # 알고 있는 require-await 2건
+errs = re.findall(r'error\[([\w-]+)\]: (.*)', out)
+new = [f'{k}: {m}' for k, m in errs if not (k == 'require-await' and any(n in m for n in KNOWN))]
+ok_run = r.returncode == 0 or bool(errs)   # deno 가 아예 안 돈 경우(없음 등)는 FAIL
+print(('PASS ' if not missing else 'FAIL ') + 'lint: sw.js 가 index.html 의 hub 파일을 모두 미리 받음' + (f'  [{", ".join(missing)}]' if missing else ''))
+print(('PASS ' if ok_run and not new else 'FAIL ') + 'lint: deno lint 새 지적 없음(알고 있는 require-await 2건 빼고)' + (f'  [{"; ".join(new)[:300]}]' if new else '' if ok_run else f'  [deno 실행 실패 {r.returncode}]'))
+print(f'SUMMARY {int(not missing) + int(ok_run and not new)} / 2')
 sys.exit(r.returncode or (1 if missing else 0))

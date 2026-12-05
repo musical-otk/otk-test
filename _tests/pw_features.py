@@ -2,7 +2,9 @@
 # 로컬 서버가 먼저 떠 있어야 한다: D:\workspace 에서 python -m http.server 8765 --bind 127.0.0.1
 import sys, os, re, asyncio, json
 from playwright.async_api import async_playwright
-OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+import pwkit
+from pwkit import settle   # 고정 잠 대신: 요청이 다 끝나고 조용해질 때까지(길어도 원래 시간)
+OUT = pwkit.out_dir()   # 인자 없으면 %TEMP%\mudi-tests\<시각>_<파일>\ (저장소 밖)
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 def check(name, ok, info=''):
@@ -14,16 +16,17 @@ NOLIST = "[...document.querySelectorAll('#srch-results .srch-sess > .srch-row, #
 
 async def page(b, touch=False):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=touch, is_mobile=touch)
-    pg = await ctx.new_page()
+    await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+    pg = await ctx.new_page(); pwkit.track(pg)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
-    await pg.goto(BASE); await pg.wait_for_timeout(1500)
+    await pg.goto(BASE); await settle(pg, 1500)
     return pg, errs
 
 
-async def main():
-    async with async_playwright() as p:
-        b = await p.chromium.launch(channel='chrome')
+# ── 구역: 달력·찾기·내 일정 등 (첫 페이지) ──
+async def basic(b):
+    if True:
         pg, errs = await page(b, touch=True)
         ev = pg.evaluate
         lab = lambda: ev("document.getElementById('cal-month-label').textContent")
@@ -52,7 +55,7 @@ async def main():
         check('눈금 안내 문구', '날짜를 눌러 확인해 주세요' in src)
 
         # ── 사진만 있는 회차 ──
-        await ev("heartWork('show_mahagonny2026')"); await pg.wait_for_timeout(2500)
+        await ev("heartWork('show_mahagonny2026')"); await settle(pg, 2500)
         await ev("""(()=>{const s=schedules['show_mahagonny2026'].find(r=>r.date>=todayStr);window._t=s;
           const n=getNotes();n[noteKeyFor('show_mahagonny2026',s.date,s)]={memo:'',photoIds:[999999]};saveNotes(n);
           currentYear=+s.date.slice(0,4);currentMonth=+s.date.slice(5,7)-1;renderCalendar();})()""")
@@ -75,7 +78,7 @@ async def main():
         n = await ev("getNotes()"); await ev("unheartWork('show_mahagonny2026')")
 
         # ── 찾기 ──
-        await ev("openSearch()"); await pg.wait_for_timeout(4000); await ev("renderSearch()"); await pg.wait_for_timeout(300)
+        await ev("openSearch()"); await settle(pg, 4000); await ev("renderSearch()"); await pg.wait_for_timeout(300)
         secs = await pg.eval_on_selector_all('#srch-results .flt-sec', 'e=>e.map(x=>x.textContent)')
         check('찾기 목록: 공연 중 / 공연 예정', any(s.startswith('공연 중') for s in secs) and any(s.startswith('공연 예정') for s in secs), secs)
         await ev("pickSearch('work','show_mahagonny2026')"); await pg.wait_for_timeout(400)
@@ -93,7 +96,7 @@ async def main():
         await ev("closeSearch()")
 
         # ── 찾기 작품 상세 '내 달력' ──
-        await ev("openSearch()"); await pg.wait_for_timeout(1500)
+        await ev("openSearch()"); await settle(pg, 1500)
         await ev("""(()=>{const g=getAttended;window._g=g;const s=rowsOf(catalog('all').works.find(w=>w.id==='show_mahagonny2026')).find(r=>r.date>=todayStr);
           window._ds=s.date;getAttended=()=>{const a={...g()};a[s.date]=[{appId:'show_turing2026',date:s.date,time:'20:00'}];return a;}})()""")
         await ev("pickSearch('work','show_mahagonny2026')"); await pg.wait_for_timeout(300)
@@ -119,7 +122,7 @@ async def main():
         await ev("localStorage.removeItem(MYCAL_KEY); localStorage.removeItem(MYMINE_KEY); getAttended=_g; closeSearch()")
 
         # ── 관심함 ON/OFF ──
-        await ev("heartWork('show_turing2026')"); await pg.wait_for_timeout(2000)
+        await ev("heartWork('show_turing2026')"); await settle(pg, 2000)
         await ev("openHearts()"); await pg.wait_for_timeout(400)
         btn = '.hp-sw >> nth=0'   # 12/5 ON/OFF 알약 → 스위치(aria-checked)
         t0 = await pg.get_attribute(btn, 'aria-checked'); await pg.click(btn); await pg.wait_for_timeout(200)
@@ -263,7 +266,7 @@ async def main():
         if await ev(has_chip):
             await pg.click('#set-chip .chip-pv[data-v="fill"]'); await pg.wait_for_timeout(200)
             a = await ev("[localStorage.getItem(HUB_NS+'chip_style'), document.getElementById('cal-grid').classList.contains('chip-fill'), document.querySelector('#set-chip .chip-pv.on')?.dataset.v]")
-            await pg.reload(); await pg.wait_for_timeout(2500); await ev("openSettings()"); await pg.wait_for_timeout(300)
+            await pg.reload(); await settle(pg, 2500); await ev("openSettings()"); await pg.wait_for_timeout(300)
             r = await ev("[document.getElementById('cal-grid').classList.contains('chip-fill'), document.querySelector('#set-chip .chip-pv.on')?.dataset.v]")
             check('달력 모양: 고르면 저장되고 다시 열어도 유지', a == ['fill', True, 'fill'] and r == [True, 'fill'], [a, r])
         else:
@@ -289,21 +292,25 @@ async def main():
             check('달력 모양: 백업·복원에 들어감', False, '설정 없음')
         await ev("()=>{try{setChipStyle('text')}catch(e){};saveCustom(getCustom().filter(e=>e.id!=='chipT'));closeSettings();renderCalendar()}")
         check('페이지 오류 없음 (1)', not errs, '; '.join(errs)[:200])
+        await pg.context.close()
 
-        # ── 기타 ──
+
+# ── 구역: 기타·옮기기·복사·붙여넣기 (둘째 페이지) ──
+async def extra(b):
+    if True:
         pg2, errs2 = await page(b)
         e2 = pg2.evaluate
         for recs, want, label in (([], ['none', False], '기타 정리: 기록 없으면 뺌'),
                                    ([{'date': '2026-12-31', 'time': '20:00', 'showId': 'x'}], [True, False], '기타 정리: 기록 있으면 ♥ 없이 예매 회차만')):
             await e2("""r=>{localStorage.removeItem(HUB_NS+'extra_tidied');addExtraApp();saveExtraRecords(r);}""", recs)
-            await pg2.reload(); await pg2.wait_for_timeout(2500)
+            await pg2.reload(); await settle(pg2, 2500)
             got = await e2("[getApps().find(a=>a.id===EXTRA_ID)?.viaActor ?? 'none', getHearts().works.includes(EXTRA_ID)]")
             check(label, got == want, got)
             await e2("saveExtraRecords([]);saveApps(getApps().filter(a=>a.id!==EXTRA_ID))")
         await e2("""()=>{localStorage.setItem(HUB_NS+'extra_tidied','1');const a=getApps();a.push({...EXTRA_APP,viaActor:true});saveApps(a);
           saveExtraRecords([{date:'2026-12-18',time:'20:00',show:'H.WINTER',showId:'hwinter2026',seat:'B열 3번'}]);
           const n=getNotes();n[noteKeyFor(EXTRA_ID,'2026-12-18',{time:'20:00',_showId:'hwinter2026'})]={memo:'메모',photoIds:[]};saveNotes(n);}""")
-        await pg2.reload(); await pg2.wait_for_timeout(6000)
+        await pg2.reload(); await settle(pg2, 6000)
         got = await e2("""({extra:extraRecords().length, show:extraRecords(recKeyOf('show_hwinter2026')).map(r=>r.seat),
            note:(getNotes()[noteKeyFor('show_hwinter2026','2026-12-18',{time:'20:00'})]||{}).memo, hasExtra:getApps().some(a=>a.id===EXTRA_ID)})""")
         check('기타 → 작품으로 옮긴 공연(H.WINTER): 예매·좌석·메모가 따라옴', got == {'extra': 0, 'show': ['B열 3번'], 'note': '메모', 'hasExtra': False}, got)
@@ -313,7 +320,7 @@ async def main():
             await e2("localStorage.clear()")
             await e2(f"""r=>{{localStorage.setItem(APPS_KEY,JSON.stringify([{old}]));saveHearts({{...getHearts(),works:['show_ripley2026']}});
               saveFilter({{v:3,offWorks:['show_ripley2026'],offActors:[],off:[]}});saveExtraRecords(r,HUB_NS+'rec_ripley2026');}}""", recs)
-            await pg2.reload(); await pg2.wait_for_timeout(7000)
+            await pg2.reload(); await settle(pg2, 7000)
             got = await e2("[getApps().map(a=>a.id).sort(), getHearts().works, getFilter().offWorks]")
             want = [['app_ripley2026'], ['app_ripley2026'], ['app_ripley2026']] if not recs else [['show_ripley2026'], ['show_ripley2026'], ['show_ripley2026']]
             check(label, got == want, got)
@@ -325,29 +332,29 @@ async def main():
         # ♥ 없이 예매 기록만 있어도 '아직 달력에 넣은 공연이 없어요' 안내는 숨긴다 (♥ 이전 백업 복원, 11/14)
         await e2("localStorage.clear()")
         await e2("localStorage.setItem('ikkisup_records', JSON.stringify([{id:'x',date:'2026-12-01',time:'20:00',isBooked:true}]))")
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         check('♥ 없이 기록만 있어도 빈 안내 숨김', await e2("getHearts().works.length===0 && document.getElementById('hub-empty').hidden"))
         # 전용 페이지에만 예매 기록이 있고 허브에 안 넣은 작품 → ♥ 없이 '예매만'으로 들어와 달력에 (요청 폼 11/13 FATED)
         await e2("localStorage.clear()")
         await e2("localStorage.setItem('fated_records', JSON.stringify([{id:'x1',date:'2026-12-01',time:'20:00',isBooked:true}]))")
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         got = await e2("[getApps().map(a=>[a.id,!!a.viaActor]), getHearts().works, (getAttended()['2026-12-01']||[]).length]")
         check('예매 기록만 있는 전용 페이지 작품도 달력에 (♥ 없이)', got == [[['app_fated', True]], [], 1], got)
         # 정보만 작품이 전용 페이지로 바뀔 때 — 사진·메모만 남긴 회차가 있으면 예전 항목을 지우지 않는다 (리뷰 11/15)
         rip = "localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_ripley2026',name:'리플리',icon:'🎭',color:'#888',kind:'data',scheduleUrl:SITE+'/shows/ripley2026.json',appUrl:'',recordsKey:HUB_NS+'rec_ripley2026'}]))"
         await e2("localStorage.clear()"); await e2(rip)
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         dropped = await e2("!getApps().some(a=>a.id==='show_ripley2026')")
         await e2("localStorage.clear()"); await e2(rip)
         await e2("localStorage.setItem(HUB_NS+'notes', JSON.stringify({'show_ripley2026__2026-12-23__19:30':{memo:'사진만',photoIds:[]}}))")
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         kept = await e2("getApps().some(a=>a.id==='show_ripley2026')")
         check('정보만→전용 페이지: 메모만 있는 작품은 남김 (메모 없으면 옮김)', dropped and kept, [dropped, kept])
         # 정보만 작품 예매 기록 → 양도글 복사 (11/17): 제목·날짜·캐스트·좌석 범위, 가격 없음, 지난 회차엔 버튼 없음
         hat = "localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#888',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))"
         await e2("localStorage.clear()"); await e2(hat)
         await e2("localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:1,price:77000,status:''}]))")
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         import re
         # 회차 자세히 창(내 기록 보기 옆)에도 버튼 — 사용자가 여기서 찾음(11/17). 11/29부터 이름 '정보 복사'(이모지 없음),
         # 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정만 (지난 회차·기록 없음·양도만 있으면 없음). 옛 selling 기록은 미정(12/5)
@@ -506,7 +513,7 @@ async def main():
         await e2("localStorage.clear()")
         sd = await e2("fetch(SITE+'/ikkisup2026/schedule.json').then(r=>r.json()).then(j=>{const s=(j.schedule||j).find(x=>x.date>='2026-11-20');return [s.date,s.time]})")
         await e2(f"localStorage.setItem('ikkisup_records', JSON.stringify([{{id:'i1',date:'{sd[0]}',time:'{sd[1]}',isBooked:true,seatFloor:'1층',seatZone:'C',seatNumber:7}}]))")
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         got = await e2(f"""(async()=>{{todayStr='2026-11-01';await openDay('{sd[0]}');const h=document.body.innerHTML.includes('>정보 복사</button>');
           let t='';try{{Object.defineProperty(navigator,'clipboard',{{value:{{writeText:x=>{{t=x;return Promise.resolve()}}}},configurable:true}});}}catch(e){{}}
           copyEvTransfer('app_ikkisup','{sd[0]}','{sd[1]}','');await new Promise(r=>setTimeout(r,50));return [h,t]}})()""")
@@ -514,7 +521,7 @@ async def main():
         # 내 일정 추가 공연명 자동완성 (11/17): 별칭으로 작품이 뜨고, 고르면 회차 칩 → 그 작품 예매 기록으로 저장
         await e2("localStorage.clear()")
         await e2("localStorage.setItem(HUB_NS+'custom', JSON.stringify([{id:1,kind:'show',date:'2026-10-01',time:'19:00',name:'레미제라블',color:'#888',photoIds:[]}]))")
-        await pg2.reload(); await pg2.wait_for_timeout(8000)
+        await pg2.reload(); await settle(pg2, 8000)
         got = await e2("""(async()=>{await openCustomForm('2026-12-26');await ensureCatalog();
           const n=document.getElementById('cf-name');n.value='하셉';cfNameInput();
           const sug=document.getElementById('cf-sugg').innerText;
@@ -535,7 +542,7 @@ async def main():
         check('회차 없는 날은 내 일정으로', got == [True, 1], got)
         await e2("localStorage.clear()")
         # 안 넣은 전용 페이지 작품의 예매 기록 — 새 창이 아니라 허브 안 임시 탭으로 (11/18)
-        await pg2.reload(); await pg2.wait_for_timeout(1500)
+        await pg2.reload(); await settle(pg2, 1500)
         got = await e2("""(async()=>{await ensureCatalog();let opened=0;window.open=()=>{opened++};
           const p=allPresets().find(x=>x.appUrl&&x.deepLink!==false&&!x.kind&&!getApps().some(a=>a.id===x.id));
           await sessTap(p.id,'2026-12-26','15:00','');await new Promise(r=>setTimeout(r,300));
@@ -561,7 +568,7 @@ async def main():
         check('붙여넣기 읽기: 둥근 따옴표·끝 쉼표·한글 항목·날짜 모양, 못 읽는 항목은 따로',
               got == [[['가상의 공연', '2026-12-26', '15:00', '1층 C열 7번', '55000', ''], ['레미', '2027-01-10', '14:00', '', '', '가, 나']], 3, True, ['2026-12-01 19:30']], got)
         # 붙여넣기 → 미리보기 → 넣기: 허브 회차는 예매 기록, 없는 공연은 🎭 내 일정, 다시 붙이면 겹치지 않음
-        await pg2.reload(); await pg2.wait_for_timeout(1500)
+        await pg2.reload(); await settle(pg2, 1500)
         txt = '[{"name":"하트셉수트","date":"2026-12-26","time":"19:00","seat":"B열 3번","price":66000,"memo":"붙여넣기"},{"name":"가상의 공연","date":"2026-12-27","time":"14:00","place":"어느 극장"},{"name":"빠짐"}]'
         got = await e2("""async(txt)=>{openSettings();openPaste();document.getElementById('paste-text').value=txt;await readPaste();
           const L=impPlan().list.map(x=>[x.kind,x.state]);const box=document.getElementById('set-import').innerText;const items=[...document.querySelectorAll('#set-import .imp-item')].map(e=>e.innerText.replace(/\\s+/g,' ').trim());
@@ -578,14 +585,14 @@ async def main():
         import urllib.parse, base64
         js = '[{"name":"링크로 온 공연","date":"2027-02-01","time":"19:30","place":"어느 극장"}]'
         await e2("localStorage.clear()")
-        await pg2.goto('about:blank'); await pg2.goto(BASE + '#add=' + urllib.parse.quote(js)); await pg2.wait_for_timeout(4000)   # 새로 여는 경우
+        await pg2.goto('about:blank'); await pg2.goto(BASE + '#add=' + urllib.parse.quote(js)); await settle(pg2, 4000)   # 새로 여는 경우
         got = await e2("""[location.hash, document.getElementById('ov-settings').classList.contains('open'), !!_imp&&_imp.rows.map(r=>r['제목']+' '+r._ds+' '+r._time), getCustom().length]""")
         check('#add= 링크 → 미리보기 (저절로 저장 안 함, 주소에서 지움)', got == ['', True, ['링크로 온 공연 2027-02-01 19:30'], 0], got)
         await e2("location.hash='#add=" + base64.urlsafe_b64encode(js.encode()).decode().rstrip('=') + "'"); await pg2.wait_for_timeout(1500)
         got = await e2("""[location.hash, !!_imp&&_imp.rows.map(r=>r['제목'])]""")
         check('열려 있는 중에 온 링크(base64)도 받음', got == ['', ['링크로 온 공연']], got)
         # 내 일정 공연 카드 — 회차 카드와 같은 모양, 버튼은 [✏️ 수정] 하나·삭제는 수정 창 안 (A안 11/20) · 미정은 점선
-        await e2("localStorage.clear()"); await pg2.reload(); await pg2.wait_for_timeout(2500)
+        await e2("localStorage.clear()"); await pg2.reload(); await settle(pg2, 2500)
         # 회차를 못 찾은 기록도 날짜 상세에 — 허브가 새 스케줄을 받기 전엔 '일정 없음'만 떴다 (샤이닝 2차, 11/26)
         got = await e2("""async()=>{
           saveApps([{id:'app_t',name:'시험앱',icon:'✨',color:'#555',scheduleUrl:'x',appUrl:'',kind:'data',recordsKey:'k_app_t'}]);
@@ -667,31 +674,14 @@ async def main():
         await e2("localStorage.clear()")
         check('페이지 오류 없음 (2)', not errs2, '; '.join(errs2)[:200])
 
-        await review1129(b)
-        await records1129(b)
-        await daysheet1129(b)
-        await dsrecv1129(b)
-        await form1129(b)
-        await mcal1129(b)
-        await mcal1130(b)
-        await mcalDedup1130(b)
-        await mcalShade1130(b)
-        await sheetrec1130(b)
-        await mcalB2D1_1130(b)
-        await mcalSwipe1130(b)
-        await mcalE1_1130(b)
-        await mcalC_1201(b)
-        await mcalBars_1201(b)
-        await mcalMine_1201(b)
+        await pg2.context.close()
 
-        print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
-        await b.close()
 
 # 사용자 리뷰 11/29 'A. 고장' 7개 — 다시 깨질 수 있는 것
 async def review1129(b):
     pg3, errs3 = await page(b)
     e3 = pg3.evaluate
-    await e3("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(2500)
+    await e3("localStorage.clear()"); await pg3.reload(); await settle(pg3, 2500)
     await e3("ensureCatalog()"); await pg3.wait_for_timeout(500)
     # A1 토스트가 열린 창(날짜 상세) 위에 — 예전엔 z-index 40 이라 창(.overlay 200) 뒤에 깔렸다
     got = await e3("""async()=>{await openDay(todayStr);toast('토스트 검사');await new Promise(r=>setTimeout(r,350));
@@ -708,7 +698,7 @@ async def review1129(b):
       return [document.getElementById('ov-detail').classList.contains('open'), t.includes('아직 못 받았어요'), t.includes(nm), nm]}""")
     check('A2 새 작품 회차 저장 직후 날짜 창에 캐스팅 (못 받았어요 아님)', got[:3] == [True, False, True], got)
     # A2 망이 멈춰도 저장은 3초쯤에서 끝나고, 찾기에서 받아 둔 회차로 캐스팅이 나온다 (스케줄 요청을 10초 늦춤)
-    await e3("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(2500)
+    await e3("localStorage.clear()"); await pg3.reload(); await settle(pg3, 2500)
     await e3("ensureCatalog()"); await pg3.wait_for_timeout(500)
     async def slow(route):
         await asyncio.sleep(10)
@@ -722,11 +712,11 @@ async def review1129(b):
       return [dt<4000, document.getElementById('ov-detail').classList.contains('open'), t.includes('아직 못 받았어요'), t.includes(nm), dt]}""")
     await pg3.unroute('**/ikkisup2026/schedule.json*')
     check('A2 스케줄 요청이 10초 늦어도 저장 후 4초 안에 날짜 창에 캐스팅', got[:4] == [True, True, False, True], got)
-    await e3("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(2500)
+    await e3("localStorage.clear()"); await pg3.reload(); await settle(pg3, 2500)
     hat = "localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#888',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))"
     await e3(hat)
     await e3("localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([{id:'h1',date:'2026-12-26',time:'19:00',show:'하트셉수트',seatZone:'B',seatNumber:3,status:'양도',transferTo:'친구A'}]))")
-    await pg3.reload(); await pg3.wait_for_timeout(6000)
+    await pg3.reload(); await settle(pg3, 6000)
     # A3 (예전: 양도 표에도 날짜 창 '양도 정보 복사') / 양도를 껐다 켜도(저장 사이에 껴도) 받은 사람 그대로
     got = await e3("""async()=>{todayStr='2026-12-01';await openDay('2026-12-26');const btn=document.getElementById('sheet-content').innerHTML.includes('>정보 복사</button>');
       const $=id=>document.getElementById(id);
@@ -797,9 +787,9 @@ async def records1129(b):
     async def e4s(js):   # 예전 화면(구현 전)에서는 없는 요소에 걸려 멈춘다 — 멈추지 않고 FAIL 로
         try: return await e4(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
-    await e4("localStorage.clear()"); await pg4.reload(); await pg4.wait_for_timeout(2500)
+    await e4("localStorage.clear()"); await pg4.reload(); await settle(pg4, 2500)
     await e4("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#888',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
-    await pg4.reload(); await pg4.wait_for_timeout(5000)
+    await pg4.reload(); await settle(pg4, 5000)
     clip = """window._clip='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:x=>{window._clip=x;return Promise.resolve()}},configurable:true});}catch(e){}"""
     await e4(clip)
     HK = "HUB_NS+'rec_hatshepsut2026'"
@@ -933,9 +923,9 @@ async def daysheet1129(b):
     async def e5s(js):
         try: return await e5(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
-    await e5("localStorage.clear()"); await pg5.reload(); await pg5.wait_for_timeout(2500)
+    await e5("localStorage.clear()"); await pg5.reload(); await settle(pg5, 2500)
     await e5("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#d08a2e',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
-    await pg5.reload(); await pg5.wait_for_timeout(5000)
+    await pg5.reload(); await settle(pg5, 5000)
     HK = "HUB_NS+'rec_hatshepsut2026'"
     LONG = '예매내역서 캡처함 · 입금 확인되면 친구한테 넘기기로 했고 현장 수령은 내가 감. 신분증 꼭 챙기기'
     seed = """localStorage.setItem(""" + HK + """,JSON.stringify([
@@ -1024,9 +1014,9 @@ async def dsrecv1129(b):
     async def evs(js):
         try: return await ev(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
-    await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(2500)
+    await ev("localStorage.clear()"); await pg.reload(); await settle(pg, 2500)
     await ev("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#d08a2e',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
-    await pg.reload(); await pg.wait_for_timeout(5000)
+    await pg.reload(); await settle(pg, 5000)
     got = await evs("""async()=>{todayStr='2026-12-01';
       localStorage.setItem(HUB_NS+'rec_hatshepsut2026',JSON.stringify([
         {id:'s1',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'G',seatNumber:7,status:'',transferTo:'',selling:true,salePrice:85000},
@@ -1053,9 +1043,9 @@ async def form1129(b):
     async def e6s(js):
         try: return await e6(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
-    await e6("localStorage.clear()"); await pg6.reload(); await pg6.wait_for_timeout(2500)
+    await e6("localStorage.clear()"); await pg6.reload(); await settle(pg6, 2500)
     await e6("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#d08a2e',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
-    await pg6.reload(); await pg6.wait_for_timeout(5000)
+    await pg6.reload(); await settle(pg6, 5000)
     await e6("""window._clip='';try{Object.defineProperty(navigator,'clipboard',{value:{writeText:x=>{window._clip=x;return Promise.resolve()}},configurable:true});}catch(e){}""")
     HK = "HUB_NS+'rec_hatshepsut2026'"
     # 1 복사 글 — 산 값(옛 selling·salePrice 는 무시, 12/5) / 좌석·가격 없으면 줄 생략 / 토스트
@@ -1184,7 +1174,7 @@ async def mcal1129(b):
         try: return await e7(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e7("localStorage.removeItem(MYCAL_KEY); localStorage.removeItem(MYMINE_KEY)")
-    await e7("openSearch()"); await pg7.wait_for_timeout(1500)
+    await e7("openSearch()"); await settle(pg7, 1500)
     # 앞으로 회차가 두 작품 이상인 배우 / 한 작품뿐인 배우
     who = await e7s("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; if(!acts.has(n))acts.set(n,new Set()); acts.get(n).add(w.id)})}));
       const multi=[...acts.entries()].find(([n,ws])=>ws.size>1), one=[...acts.entries()].find(([n,ws])=>ws.size===1);
@@ -1298,7 +1288,7 @@ async def mcal1130(b):
         try: return await e8(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e8("localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1')")
-    await e8("openSearch()"); await pg8.wait_for_timeout(1500)
+    await e8("openSearch()"); await settle(pg8, 1500)
     who = await e8s("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; if(!acts.has(n))acts.set(n,new Set()); acts.get(n).add(w.id)})}));
       const m=[...acts.entries()].find(([n,ws])=>ws.size>1); return m&&m[0]}""")
     await e8s(f"pickSearch('actor', {json.dumps(who)})")
@@ -1366,7 +1356,7 @@ async def mcalDedup1130(b):
         try: return await e9(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e9("localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1')")
-    await e9("openSearch()"); await pg9.wait_for_timeout(1500)
+    await e9("openSearch()"); await settle(pg9, 1500)
     who = await e9s("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; acts.set(n,(acts.get(n)||0)+1)})}));
       const m=[...acts.entries()].find(([n,c])=>c>=4); return m&&m[0]}""")
     await e9s(f"pickSearch('actor', {json.dumps(who)})")
@@ -1402,7 +1392,7 @@ async def mcalShade1130(b):
         try: return await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1')")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     # 앞으로 한 날에 회차가 둘 이상인 날이 가장 많은 배우
     who = await es("""async()=>{await ensureCatalog(); const m=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return; const key=n+'|'+s.date; m.set(key,(m.get(key)||0)+1)})}));
       const two=[...m.entries()].filter(([k,c])=>c>=2).map(([k])=>k.split('|')[0]); const cnt=n=>two.filter(x=>x===n).length;
@@ -1494,13 +1484,13 @@ async def sheetrec1130(b):
     async def evs(js):
         try: return await ev(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
-    await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(2500)
+    await ev("localStorage.clear()"); await pg.reload(); await settle(pg, 2500)
     await ev("localStorage.setItem(HUB_NS+'apps', JSON.stringify([{id:'show_hatshepsut2026',name:'하트셉수트',icon:'🌙',color:'#d08a2e',kind:'data',scheduleUrl:SITE+'/shows/hatshepsut2026.json',appUrl:'',recordsKey:HUB_NS+'rec_hatshepsut2026'}]))")
     await ev("""localStorage.setItem(HUB_NS+'rec_hatshepsut2026',JSON.stringify([
         {id:'h1',date:'2026-12-26',time:'15:00',show:'하트셉수트',seatZone:'B',seatNumber:1,price:77000,status:'',memo:'표 메모 하나'},
         {id:'h2',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:8,status:''},
         {id:'h3',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:9,status:'양도',transferTo:'친구'}]))""")
-    await pg.reload(); await pg.wait_for_timeout(5000)
+    await pg.reload(); await settle(pg, 5000)
     W = 'show_hatshepsut2026'
     # 시트 읽기 — 표 줄, 아래 버튼, 자리(캐스팅 < 내 기록 < 이벤트)
     st = """(()=>{const b=document.getElementById('ev-sheet-body'); const kids=[...b.children];
@@ -1564,7 +1554,7 @@ async def mcalB2D1_1130(b):
         try: return await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.removeItem(MYCAL_KEY); localStorage.removeItem(MYMINE_KEY)")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     # 앞으로 회차가 두 작품 이상이고, 한 작품에 같은 날 두 회차가 있는 배우
     # (같은 날 두 회차가 있는 첫 작품에 다른 날 회차가 넷 이상)
     who = await es("""async()=>{await ensureCatalog(); const acts=new Map(), per=new Map();
@@ -1599,8 +1589,11 @@ async def mcalB2D1_1130(b):
     seed = await es("""(()=>{const T=_myCalT; const fut=T.shown.filter(x=>x.s.date>=todayStr).sort((a,b)=>(a.s.date+(a.s.time||'')).localeCompare(b.s.date+(b.s.time||'')));
       const by={}; fut.forEach(x=>{const k=x.w.id+'|'+x.s.date; (by[k]=by[k]||[]).push(x)}); const dup=Object.values(by).find(a=>a.length>=2);
       const W=dup[0].w, ws=fut.filter(x=>x.w.id===W.id), other=fut.filter(x=>x.w.id!==W.id);
-      const D2=dup[0].s.date, rest=ws.filter(x=>x.s.date!==D2);
-      const r1=rest[0], r2=rest[1], r3=rest[2], tn=rest[3]||other[0], X=(other[1]||other[0]).s.date;
+      const D2=dup[0].s.date;
+      // 12/5: 날짜마다 첫 회차만 — r1·r2·r3·미정 회차가 같은 날이면(하루 두 회차) 미정 칸에 r3 표 이모지가 같이 떠 오늘 날짜·실제 데이터에 따라 FAIL 했다.
+      // 규칙(미정 회차 날엔 이모지 없음)은 그대로, 서로 다른 날로만 고른다
+      const used=new Set([D2]), rest=ws.filter(x=>!used.has(x.s.date)&&used.add(x.s.date));
+      const r1=rest[0], r2=rest[1], r3=rest[2], tn=rest[3]||other.find(x=>!used.has(x.s.date))||other[0], X=(other[1]||other[0]).s.date;
       window._gB=getAttended; window._cB=getCustom; window._eB=eventsOf;
       const rec=(x,o)=>({appId:x.w.id,date:x.s.date,time:x.s.time||'',showId:x.s._showId||'',status:'예매',...o});
       getAttended=()=>{const a={..._gB()}; [[dup[0],{}],[r3,{}],[tn,{tentative:true}]].forEach(([x,o])=>{a[x.s.date]=(a[x.s.date]||[]).concat([rec(x,o)])}); return a;};
@@ -1672,7 +1665,7 @@ async def mcalSwipe1130(b):
         try: return await e(js, arg) if arg is not None else await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.setItem(MYCAL_KEY,'cal'); localStorage.setItem(MYMINE_KEY,'')")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     lab = "(()=>{const h=document.querySelector('.mycal .mc-hd span'); return h?h.textContent.trim():null})()"
     # 셀렉터로 고른 요소에서 터치 시작·끝 (터치는 맨 안쪽 요소에서 일어나 위로 올라간다)
     async def swipe(sel, x1, x2, y1=300, y2=300, ms=0):
@@ -1741,7 +1734,7 @@ async def mcalE1_1130(b):
         try: return await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1')")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     # 앞으로 회차가 두 작품 이상, 한 달에 회차 날이 다섯 이상인 배우
     who = await es("""async()=>{await ensureCatalog(); const acts=new Map(); catalog('all').works.forEach(w=>rowsOf(w).forEach(s=>{if(s.date<=todayStr)return; getActorFields(s).forEach(k=>{const n=s[k]; if(!n)return;
         if(!acts.has(n))acts.set(n,{ws:new Set(),ds:{}}); const a=acts.get(n); a.ws.add(w.id); const ym=s.date.slice(0,7); (a.ds[ym]=a.ds[ym]||new Set()).add(s.date)})}));
@@ -1826,7 +1819,7 @@ async def mcalC_1201(b):
         try: return await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.setItem(MYCAL_KEY,'cmp'); localStorage.setItem(MYMINE_KEY,'1')")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     # 지난 회차 없는 작품 NP(배역 둘 이상, 앞으로 회차 셋 이상) / 지난 회차 있는 작품 WP / 두 작품 이상이고 지난 회차 있는 배우
     pick = await es("""async()=>{await ensureCatalog(); const ws=catalog('all').works.filter(w=>rowsOf(w).filter(s=>s.date>=todayStr).length>=3);
       const np=ws.find(w=>!rowsOf(w).some(s=>s.date<todayStr)&&new Set(rowsOf(w).flatMap(s=>getActorFields(s))).size>=2), wp=ws.find(w=>rowsOf(w).some(s=>s.date<todayStr));
@@ -1945,7 +1938,7 @@ async def mcalBars_1201(b):
         try: return await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.setItem(MYCAL_KEY,'cal'); localStorage.setItem(MYMINE_KEY,'')")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     # 한 달에 회차 날이 가장 많은 작품·달
     pick = await es("""async()=>{await ensureCatalog(); let best=null; catalog('all').works.forEach(w=>{const m={}; rowsOf(w).forEach(s=>{if(s.date<todayStr)return; (m[s.date.slice(0,7)]=m[s.date.slice(0,7)]||new Set()).add(s.date)});
         Object.entries(m).forEach(([ym,d])=>{if(!best||d.size>best[2]) best=[w.id,ym,d.size]})}); return best}""")
@@ -2078,7 +2071,7 @@ async def mcalMine_1201(b):
         try: return await e(js)
         except Exception as ex: return 'ERR ' + str(ex).splitlines()[0][:160]
     await e("localStorage.removeItem(MYCAL_KEY); localStorage.removeItem(MYMINE_KEY)")
-    await e("openSearch()"); await pg.wait_for_timeout(1500)
+    await e("openSearch()"); await settle(pg, 1500)
     W = await es("""async()=>{await ensureCatalog(); const w=catalog('all').works.find(w=>rowsOf(w).filter(s=>s.date>=todayStr).length>=5); return w&&w.id}""")
     await es(f"pickSearch('work', {json.dumps(W)})")
     # 칩·알약 읽기 — 머리줄(목록: .srch-list-hd / 달력: .mycal .mc-hd) 안 .mc-ctl 에 칩 + 두 칸, 칩이 알약 왼쪽
@@ -2119,8 +2112,8 @@ async def mcalMine_1201(b):
     await es("document.querySelectorAll('.mc-seg button')[1].click()"); s4 = await es(st)   # 달력·켬
     await es("document.querySelector('.mc-mine').click()"); s5 = await es(st)   # 달력·끔
     await es("document.querySelector('.mc-mine').click()")
-    await pg.reload(); await pg.wait_for_timeout(2500)
-    await es("openSearch()"); await pg.wait_for_timeout(1200)
+    await pg.reload(); await settle(pg, 2500)
+    await es("openSearch()"); await settle(pg, 1200)
     await es(f"(async()=>{{await ensureCatalog(); pickSearch('work', {json.dumps(W)})}})()"); await pg.wait_for_timeout(300)
     s6 = await es(st)                                                  # 새로 열어도 달력·켬
     check('내 일정 칩: 켜고 꺼도 보기 그대로, MYMINE_KEY 저장(\'1\'/\'\'), 다시 그려도·새로 열어도 그대로',
@@ -2198,7 +2191,7 @@ async def tabfold1203(b):
     await ev("document.getElementById('tabs-tog').click()")
     a = await ev(ST)
     check('펼침: ▴ 8, 탭은 아이콘 아래 한 줄·옆으로 밀기', a == [True, '▴ 8', 'true', True, True, True], a)
-    await pg.reload(); await pg.wait_for_timeout(1500)
+    await pg.reload(); await settle(pg, 1500)
     a = await ev(ST)
     check('다시 열어도 접기·펼치기·펼침 상태 기억', a == [True, '▴ 8', 'true', True, True, True], a)
     # 펼친 줄 끝으로 밀어 둔 채 길게 눌러 끌기 — 순서가 바뀌고 저장된다
@@ -2222,6 +2215,25 @@ async def tabfold1203(b):
     await ev("localStorage.clear()")
     check('페이지 오류 없음 (작품 탭 접기 12/3)', not errs, '; '.join(errs)[:200])
     await pg.close()
+
+
+# 구역 순서 = 예전 한 줄로 돌던 순서. run.py 가 이 이름으로 나눠 돌린다(OTK_ONLY / --only)
+SECTIONS = [basic, extra, review1129, records1129, daysheet1129, dsrecv1129, form1129, mcal1129, mcal1130, mcalDedup1130,
+            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201]
+# tabfold1203 은 예전부터 불리지 않는다(같은 검사가 pw_review1204.py tabfold 에 있다) — 그대로 둔다
+
+
+async def main():
+    pwkit.list_and_exit([f.__name__ for f in SECTIONS])
+    only = pwkit.wanted()
+    async with async_playwright() as p:
+        b = await p.chromium.launch(channel='chrome')
+        for f in SECTIONS:
+            if only and f.__name__ not in only: continue
+            try: await f(b)
+            except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])
+        await b.close()
+    print('\nSUMMARY', sum(1 for r in R if r[1]), '/', len(R))
 
 
 if __name__ == '__main__':

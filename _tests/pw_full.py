@@ -1,6 +1,8 @@
 import sys, os, asyncio, json
 from playwright.async_api import async_playwright
-OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+import pwkit
+from pwkit import settle, until   # 고정 잠 대신: 요청이 다 끝나고 조용해질 때까지(길어도 원래 시간)
+OUT = pwkit.out_dir()   # 인자 없으면 %TEMP%\mudi-tests\<시각>_<파일>\ (저장소 밖)
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 def check(name, ok, info=''):
@@ -10,14 +12,15 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
-        pg = await ctx.new_page()
+        await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+        pg = await ctx.new_page(); pwkit.track(pg)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         ev = pg.evaluate
         async def fresh():
             await pg.goto(BASE); await pg.wait_for_timeout(300)
-            await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(1500)
-            await ev("discoverApps(true)"); await pg.wait_for_timeout(5000)
+            await ev("localStorage.clear()"); await pg.reload(); await settle(pg, 1500)
+            await ev("discoverApps(true)"); await settle(pg, 5000)
         await fresh()
         pid = lambda n: f"allPresets().find(p=>p.name==='{n}').id"
 
@@ -63,7 +66,7 @@ async def main():
         await ev("closeOverlays()")
 
         # 4. 필터 끈 상태 + 내 기록 모드 + 주간
-        await ev(f"heartWork({pid('V에버애프터')})"); await pg.wait_for_timeout(2500)
+        await ev(f"heartWork({pid('V에버애프터')})"); await settle(pg, 2500)
         await ev("localStorage.setItem('ever_records', JSON.stringify([{id:'r1',date:'2026-11-14',time:'15:00'}]))")
         await ev(f"toggleWorkOn({pid('V에버애프터')})")
         await ev("setCalMode('mine'); setCalView('week'); weekStart = sundayOf(new Date('2026-11-14T00:00:00')); renderCalendar()")
@@ -88,7 +91,7 @@ async def main():
         check('m.diary → 달력', await ev("currentView==='cal'"))
 
         # 7. 종료 작품 — 탭 자동 숨김, +N 에서 열기
-        await ev(f"heartWork({pid('아웃캐스트')})"); await pg.wait_for_timeout(3000)
+        await ev(f"heartWork({pid('아웃캐스트')})"); await settle(pg, 3000)
         tabs = await ev("[...document.querySelectorAll('#app-tabs .app-btn')].map(b=>b.textContent.trim())")
         check('종료 작품은 탭에 없음, +N 있음', not any('아웃캐스트' in x for x in tabs) and any(x.startswith('+') for x in tabs), str(tabs))
         await ev("openHiddenApps()"); await pg.wait_for_timeout(200)
@@ -96,14 +99,14 @@ async def main():
         await ev("closeHiddenApps()")
 
         # 8. '기타' 빼기 → 다시 열어도 안 살아남 / 찾기에서 다시 넣기
-        await ev("unheartWork(EXTRA_ID)"); await pg.reload(); await pg.wait_for_timeout(3500)
+        await ev("unheartWork(EXTRA_ID)"); await pg.reload(); await settle(pg, 3500)
         # 앞에서 기타 예매를 하나 저장했으니 ♥ 를 빼도 예매 회차만 남는다(탭·♥ 없이) — 11/7 결정과 같게
         check('기타 ♥ 빼면 예매 회차만 남음', await ev("(getApps().find(a=>a.id===EXTRA_ID)||{}).viaActor===true && !getHearts().works.includes(EXTRA_ID)"))
-        await ev("heartWork(EXTRA_ID)"); await pg.wait_for_timeout(1500)
+        await ev("heartWork(EXTRA_ID)"); await settle(pg, 1500)
         check('기타 다시 넣기', await ev("getApps().some(a=>a.id===EXTRA_ID) && getHearts().works.includes(EXTRA_ID)"))
 
         # 9. 동기화
-        await ev("syncNow(true)"); await pg.wait_for_timeout(4000)
+        await ev("syncNow(true)"); await settle(pg, 4000)
         check('동기화 후 오류 없음', not errs, '; '.join(errs)[:120])
 
         # 10. v1 필터 옮기기
@@ -142,15 +145,16 @@ async def main():
         np_ = await npi.value
         check('요청 폼 새 창', 'docs.google.com/forms' in np_.url, np_.url[:80]); await np_.close()
         await pg.click('#ov-settings button:has-text("기록 새로고침")'); await pg.wait_for_timeout(300)
-        await pg.click('#sync-btn'); await pg.wait_for_timeout(3000)
+        # 고정 잠 대신 조건 기다리기(12/5) — 기한은 원래 시간 그대로, 넘기면 아래 check 가 예전처럼 FAIL
+        await pg.click('#sync-btn'); await until(pg, "!_syncing", 3000)
         check('공연 정보 새로 받기 끝남', await ev("!_syncing"))
-        await pg.wait_for_timeout(4000)
+        await until(pg, "!document.getElementById('sync-btn').classList.contains('spinning') && !!localStorage.getItem(SNAP_KEY)", 4000); await pg.wait_for_timeout(200)
         check('첫 받기 → 비교 기준 저장', await ev("!!localStorage.getItem(SNAP_KEY) && JSON.parse(localStorage.getItem(DIFF_KEY)).first===true"))
         # 지난 지문을 일부러 바꿔 둔다: 한 작품 캐스팅 1칸, 한 회차 빼기, 이벤트 1개 빼기, 한 작품 통째로 빼기(새 작품)
         info = await ev('''(()=>{const S=JSON.parse(localStorage.getItem(SNAP_KEY));const ids=Object.keys(S).filter(i=>Object.keys(S[i].sess).length>2&&Object.keys(S[i].ev).length);
           const a=ids[0],b=ids[1];const ks=Object.keys(S[a].sess);S[a].sess[ks[0]]=S[a].sess[ks[0]].replace(/=([^|]+)/,'=옛배우');delete S[a].sess[ks[1]];
           delete S[a].ev[Object.keys(S[a].ev)[0]];delete S[b];localStorage.setItem(SNAP_KEY,JSON.stringify(S));return [a,b];})()''')
-        await pg.click('#sync-btn'); await pg.wait_for_timeout(6000)
+        await pg.click('#sync-btn'); await until(pg, "!document.getElementById('sync-btn').classList.contains('spinning')", 6000); await pg.wait_for_timeout(200)
         d = await ev("JSON.parse(localStorage.getItem(DIFF_KEY))")
         w = (d.get('works') or [{}])[0]
         check('비교: 캐스팅·새 회차·새 이벤트', w.get('id')==info[0] and len(w.get('cast',[]))==1 and len(w.get('added',[]))==1 and len(w.get('ev',[]))==1, json.dumps(w, ensure_ascii=False)[:200])
