@@ -277,7 +277,7 @@
     .ev-item-hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .ev-item-name { font-weight: 700; font-size: var(--fs-b); }
     .ev-item-when { font-size: var(--fs-s); color: var(--text3); }
-    .ev-item-desc { font-size: var(--fs-b); color: var(--text2); margin-top: 4px; line-height: 1.6; white-space: pre-line; }
+    .ev-item-desc { font-size: var(--fs-b); color: var(--text2); margin-top: 4px; line-height: 1.6; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
     .ev-link { display: inline-block; margin-top: 6px; font-size: var(--fs-s); color: var(--custom); text-decoration: none; }
     .ev-sess { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--border); font-size: var(--fs-b); }
     .ev-sess-when { flex: none; font-weight: 600; min-width: 92px; }

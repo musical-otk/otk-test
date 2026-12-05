@@ -802,9 +802,89 @@
     {
       "name": "SPECIAL CURTAINCALL WEEK",
       "startDate": "2026-12-01",
+      "endDate": "2026-12-01",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M13 바다의 노래 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-02",
+      "endDate": "2026-12-02",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M08 숫자들 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-03",
+      "endDate": "2026-12-03",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M08 숫자들 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-04",
+      "endDate": "2026-12-04",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M08 숫자들 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-05",
+      "endDate": "2026-12-05",
+      "color": "#2E5E6E",
+      "times": [
+        "15:00"
+      ],
+      "description": "M06 기원 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-05",
+      "endDate": "2026-12-05",
+      "color": "#2E5E6E",
+      "times": [
+        "19:00"
+      ],
+      "description": "M05 붉은 나무 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-06",
       "endDate": "2026-12-06",
       "color": "#2E5E6E",
-      "description": "1차: 공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가) · 12/1 M13 바다의 노래 · 12/2~12/4 M08 숫자들 · 12/5 15시 M06 기원 · 12/5 19시 M05 붉은 나무 · 12/6 M13 바다의 노래",
+      "times": [
+        "14:00"
+      ],
+      "description": "M13 바다의 노래 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-06",
+      "endDate": "2026-12-06",
+      "color": "#2E5E6E",
+      "times": [
+        "18:00"
+      ],
+      "description": "M13 바다의 노래 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
       "url": "https://x.com/nangman_b20/status/2126269830911136255"
     },
     {
@@ -818,9 +898,100 @@
     {
       "name": "SPECIAL CURTAINCALL WEEK",
       "startDate": "2026-12-15",
+      "endDate": "2026-12-15",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M07 생의 음악 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-16",
+      "endDate": "2026-12-16",
+      "color": "#2E5E6E",
+      "times": [
+        "16:00"
+      ],
+      "description": "M07 생의 음악 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-16",
+      "endDate": "2026-12-16",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M05 붉은 나무 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-17",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M04 언 페어 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-18",
+      "color": "#2E5E6E",
+      "times": [
+        "20:00"
+      ],
+      "description": "M05 붉은 나무 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-19",
+      "color": "#2E5E6E",
+      "times": [
+        "15:00"
+      ],
+      "description": "M04 언 페어 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-19",
+      "color": "#2E5E6E",
+      "times": [
+        "19:00"
+      ],
+      "description": "M06 기원 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-20",
       "endDate": "2026-12-20",
       "color": "#2E5E6E",
-      "description": "2차: 공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가) · 12/15·12/16 16시 M07 생의 음악 · 12/16 20시·12/18 M05 붉은 나무 · 12/17·12/19 15시·12/20 14시 M04 언 페어 · 12/19 19시 M06 기원 · 12/20 18시 M06 기원+M07 생의 음악",
+      "times": [
+        "14:00"
+      ],
+      "description": "M04 언 페어 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
+      "url": "https://x.com/nangman_b20/status/2126269830911136255"
+    },
+    {
+      "name": "SPECIAL CURTAINCALL WEEK",
+      "startDate": "2026-12-20",
+      "endDate": "2026-12-20",
+      "color": "#2E5E6E",
+      "times": [
+        "18:00"
+      ],
+      "description": "M06 기원+M07 생의 음악 (공연 종료 후 무대 정리 뒤 스페셜 커튼콜, 시작 지점부터 플래시 없이 사진·동영상 촬영 가능(좌석 이동·삼각대 불가))",
       "url": "https://x.com/nangman_b20/status/2126269830911136255"
     },
     {

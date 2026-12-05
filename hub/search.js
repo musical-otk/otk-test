@@ -284,21 +284,51 @@
   const evItem = (e, noWhen, when) => `<div class="ev-item">
       <div class="ev-item-hd"><span class="ev-item-name">${e.name}</span>${noWhen ? '' : `<span class="ev-item-when">${when || evWhenTxt(e)}</span>`}</div>
       ${e.description ? `<div class="ev-item-desc">${evDescLines(e.description)}</div>` : ''}
-      ${e.url ? `<a class="ev-link" href="${e.url}" target="_blank" rel="noopener">원문 보기 ↗</a>` : ''}
+      ${(e.urls || (e.url ? [e.url] : [])).map((u, i, us) => `<a class="ev-link" href="${u}" target="_blank" rel="noopener">${us.length > 1 ? `원문 ${i + 1}` : '원문 보기'} ↗</a>`).join(' ')}
     </div>`;
-  // 같은 이벤트가 회차마다 설명 한 군데만 다를 때(하트비트 책갈피 종류) — 공통 앞뒤와 회차별 부분으로 나눈다.
-  // 앞뒤는 낱말 경계까지 물린다. 다른 부분이 길거나 비면 null (설명을 따로따로 보여 준다)
+  // 같은 이벤트가 회차마다 설명 한 군데만 다를 때 — 공통 부분은 위에 한 번, 회차마다 다른 부분은 그 회차 줄에.
+  // ① 데이터 규칙 꼴 '회차마다 다른 것 (공통 문장)'(사춘기·수레바퀴 커튼콜 넘버, 스킬 data-only.md 이벤트 규칙, 12/5) — 끝 괄호 안이 모두 같으면 그게 공통
+  // ② 아니면 공통 앞뒤(하트비트 책갈피 종류) — 낱말 경계까지 물린다. 공통이 하나도 없으면 넘버 목록('M4. …')일 때만.
+  // 다른 부분이 길거나 비면 null (설명을 따로따로 보여 준다)
+  const evEsc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const evTailParen = d => {   // 끝 괄호 덩어리의 여는 괄호 자리 — 안에 괄호가 또 있어도 짝을 맞춘다. 없으면 -1
+    if (!d.endsWith(')')) return -1;
+    for (let i = d.length - 1, n = 0; i >= 0; i--) { if (d[i] === ')') n++; else if (d[i] === '(' && !--n) return i; }
+    return -1;
+  };
+  const evDiffNote = mids => `회차마다 ${mids.every(m => /^(M\d+|\d+\.)/.test(m)) ? '넘버가 ' : ''}다름(아래)`;
+  const evParenOk = t => { let n = 0; for (const c of t) { if (c === '(') n++; else if (c === ')' && --n < 0) return false; } return !n; };
   function evSplitDesc(list) {
     const ds = [...new Set(list.map(e => e.description || ''))];
     if (ds.length < 2) return null;
+    const ps = ds.map(evTailParen), sh = ps[0] > 0 ? ds[0].slice(ps[0] + 1, -1).trim() : '';
+    if (sh.length >= 8 && ps.every((p, i) => p > 0 && ds[i].slice(p + 1, -1).trim() === sh)) {
+      const mid = d => { const p = evTailParen(d); return (p > 0 ? d.slice(0, p) : d).trim(); };
+      if (ds.every(d => mid(d) && mid(d).length <= 40)) return { head: evDiffNote(ds.map(mid)) + ' · ' + sh, mid };
+    }
     const cut = /[\s:,(·]/;
     let a = 0; while (ds.every(d => d[a] === ds[0][a]) && a < ds[0].length) a++;
     while (a > 0 && !cut.test(ds[0][a - 1])) a--;
     let z = 0; while (ds.every(d => d[d.length - 1 - z] === ds[0][ds[0].length - 1 - z]) && z < ds[0].length - a) z++;
     while (z > 0 && !/[\s,()·]/.test(ds[0][ds[0].length - z])) z--;
+    // 앞이 같지 않으면 뒤 공통만 — ' (…)'·' · …'·', …' 처럼 끊는 표시로 시작하고 괄호 짝이 맞을 때만, 아니면 공통 없음으로
+    let suf = '';
+    if (!a && z) {
+      suf = ds[0].slice(ds[0].length - z);
+      if (!/^(\s+\(|\s*[·,—/])/.test(suf) || !evParenOk(suf)) { z = 0; suf = ''; }
+      suf = suf.trim().replace(/^[,·—/]\s*/, '');
+      if (suf[0] === '(' && evTailParen(suf) === 0) suf = suf.slice(1, -1).trim();
+      if (suf && suf.length < 8) return null;
+    }
     const mid = d => d.slice(a, d.length - z).trim();
-    if (!a || ds.some(d => !mid(d) || mid(d).length > 30)) return null;
-    return { head: ds[0].slice(0, a).trimEnd() + ' 회차마다 다름 (아래)' + ds[0].slice(ds[0].length - z), mid };
+    if (ds.some(d => !mid(d) || mid(d).length > (a ? 30 : 40) || !evParenOk(mid(d)))) return null;
+    if (a) {
+      const pre = ds[0].slice(0, a).trimEnd();
+      return { head: pre + (pre.endsWith('(') ? '' : ' ') + '회차마다 다름 (아래)' + ds[0].slice(ds[0].length - z), mid };
+    }
+    // 공통이 하나도 없으면 넘버 목록일 때만 (아나키스트 'M4. …' 만 적힌 커튼콜)
+    if (!suf && !ds.every(d => /^(M\d+|\d+\.)/.test(d))) return null;
+    return { head: evDiffNote(ds.map(mid)) + (suf ? ' · ' + suf : ''), mid };
   }
   // 그 회차 표 전부 — 날짜 창 표 줄과 같은 기준(recHit)·같은 순서
   const evRecsOf = (w, s) => (getAttended()[s.date] || []).filter(x => recHit(x, w.id, s));
@@ -381,15 +411,16 @@
       const own = split && list.find(e => evAt(e, s.date, s.time));
       return `<div class="ev-sess${past ? ' past' : ''}">
         <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}</span>
-        <span class="ev-sess-cast">${castHtml(w, s)}${own ? `<span class="ev-sess-note">${split.mid(own.description || '')}</span>` : ''}</span>
+        <span class="ev-sess-cast">${castHtml(w, s)}${own ? `<span class="ev-sess-note">${evEsc(split.mid(own.description || ''))}</span>` : ''}</span>
         ${evRecBtn(w, s)}
       </div>`;
     }).join('');
     showEvSheet(`${w.icon ? w.icon + ' ' : ''}${name} · ${w.name}`,
-      // 회차마다 나뉜 같은 이벤트는 설명·원문이 같으면 한 번만 — 날짜는 아래 회차 목록이 보여 준다
-      (split ? evItem({ ...list[0], description: split.head }, rows.length > 0)
-        : list.filter((e, i) => list.findIndex(x => (x.description || '') === (e.description || '') && (x.url || '') === (e.url || '')) === i)
-        .map(e => evItem(e, rows.length > 0)).join('')) + sess +
+      // 회차마다 나뉜 같은 이벤트는 설명·원문이 같으면 한 번만 — 날짜는 아래 회차 목록이 보여 준다.
+      // 공지가 둘 이상(사춘기 커튼콜 데이 1·2차 공지)이면 원문 링크만 위에 하나씩 (12/5)
+      (split ? evItem({ ...list[0], description: split.head, urls: [...new Set(list.map(e => e.url).filter(Boolean))] }, rows.length > 0)
+        : list.filter((e, i) => list.findIndex(x => (x.description || '') === (e.description || '')) === i)
+        .map(e => evItem({ ...e, urls: [...new Set(list.filter(x => (x.description || '') === (e.description || '')).map(x => x.url).filter(Boolean))] }, rows.length > 0)).join('')) + sess +
       `<div class="ev-foot"><button class="ev-btn ev-plain" onclick="evToWork('${w.id}')">작품 보기 ›</button></div>`);
     pushRecent({ t: 'q', n: name });   // 이벤트는 친 글자 말고 이벤트 이름
   }
