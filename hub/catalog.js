@@ -201,8 +201,8 @@
       const state = !rows.length ? '' : left ? ` · 남은 ${left}회` : ' · 종료';
       const on = isTabVisible(getApps().find(a => a.id === id) || { id });
       return `<div class="hp-row" onclick="closeHearts();showSearch();pickSearch('work','${id}')">
-        <span class="hp-name">${escHtml(w.icon || '')} ${escHtml(w.fullName || w.name)}</span>
-        <span class="hp-sub">${[kind(w), dates.length && `~${dates[dates.length - 1].slice(5).replace('-', '/')}`, state.replace(/^ · /, '')].filter(Boolean).join(' · ')}</span>
+        <span class="hp-txt"><span class="hp-name">${escHtml(w.icon || '')} ${escHtml(w.fullName || w.name)}</span>
+        <span class="hp-sub">${[kind(w), dates.length && `~${dates[dates.length - 1].slice(5).replace('-', '/')}`, state.replace(/^ · /, '')].filter(Boolean).join(' · ')}</span></span>
         <button class="fx-swbtn hp-sw" role="switch" aria-checked="${on}" aria-label="위쪽 작품 버튼 줄에 보이기" title="위쪽 작품 버튼 줄에 보이기" onclick="event.stopPropagation();cycleVisibility('${id}');renderHearts()">${fxSw(on)}</button>
         <button class="srch-heart on" title="관심 빼기" onclick="event.stopPropagation();unheartFromBox('work','${id}')">♥</button>
       </div>`;

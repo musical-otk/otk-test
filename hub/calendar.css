@@ -144,6 +144,10 @@
     /* 안 가는 회차 — 회차가 적으면 시각을 그대로 적는다. */
     .sess-dim { display: flex; align-items: center; gap: 3px; padding: 0 2px; min-width: 0;
                 font-size: 8.5px; font-weight: 600; line-height: 1.5; color: var(--text3); }
+    /* 큰 달력 막대·눈금 작품색 — 다크에선 어두운 작품색(FATED 등)을 주간 보기처럼 밝힌다 (12/5) */
+    .sess-dim i, .sess-axis i { background: var(--c); }
+    body:not(.light) .sess-dim i, body:not(.light) .sess-axis i { background: color-mix(in srgb, var(--c) 62%, var(--text1)); }
+    @supports (color: oklch(from red l c h)) { body:not(.light) .sess-dim i, body:not(.light) .sess-axis i { background: oklch(from var(--c) max(l, .66) c h); } }
     .sess-dim i { width: 3px; height: 7px; border-radius: 1px; flex-shrink: 0; display: block; }
     .sess-dim span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sess-dim { flex-wrap: wrap; column-gap: 3px; row-gap: 0; }

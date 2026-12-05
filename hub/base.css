@@ -173,6 +173,10 @@
     .hp-row { display: flex; align-items: center; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
     .hp-name { font-size: var(--fs-b); font-weight: 700; flex-shrink: 0; }
     .hp-ended { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 12px 2px; font-size: var(--fs-b); color: var(--text3); cursor: pointer; font-family: inherit; }
+    /* 관심 작품 줄: 이름 아래 설명 — 360 에서 끝 날짜·남은 회차가 잘렸다 (12/5) */
+    .hp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .hp-txt .hp-name { flex-shrink: 1; }
+    .hp-txt .hp-sub { white-space: normal; }
     .hp-sub { font-size: var(--fs-s); color: var(--text3); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #home-search { padding: 4px 16px 12px; }
     .hs-bar { display: flex; gap: 6px; align-items: center; position: sticky; top: 0; z-index: 3; background: var(--bg1); padding: 6px 0; }

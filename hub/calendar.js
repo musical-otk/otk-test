@@ -431,11 +431,11 @@
       // 회차가 적으면 시각을 그대로, 몰린 날만 축으로 접는다.
       const restLines = rest.length > 0 && rest.length <= MAX_TIME_LINES;
       const restRows = restLines ? rest.map(({ s }) =>
-              `<div class="sess-dim"><i style="background:${s._app.color}"></i>` +
+              `<div class="sess-dim"><i style="--c:${s._app.color}"></i>` +
               `<span>${fmtTime(s.time)}</span><span class="sess-dim-name">${escHtml(sessName(s._app, s))}</span></div>`) : [];
       const restBadges = rest.length === 0 || restLines ? ''
           : (usedAxis = true, `<div class="sess-axis">${rest.map(({ s }) =>
-              `<i style="left:${axisPos(s.time)}%;background:${s._app.color}"></i>`).join('')}</div>`);
+              `<i style="left:${axisPos(s.time)}%;--c:${s._app.color}"></i>`).join('')}</div>`);
 
       const customBadges = showC.map(e => `
         <div class="sess-card${e.tentative ? ' tentative' : ''}" style="--c:${e.color || COLOR_PALETTE[0]}">
