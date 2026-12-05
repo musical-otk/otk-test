@@ -326,8 +326,11 @@
     return lines.size ? `<div class="ev-cast">${[...lines.values()].map(g =>
       `<div class="ev-cast-row">${g.lbl ? `<span class="ev-cast-lbl">${g.lbl}</span>` : ''}<span>${g.names.map(n => castName(w, n, f, fl)).join(' · ')}</span></div>`).join('')}</div>` : '';
   };
-  function showEvSheet(title, html) {
-    document.getElementById('ev-sheet-title').textContent = title;
+  // sub: 제목 아래 작은 회색 줄(회차 날짜·시각) — 360 에서 시각만 다음 줄로 떨어졌다 (12/5 나안)
+  function showEvSheet(title, html, sub) {
+    const t = document.getElementById('ev-sheet-title');
+    t.textContent = title;
+    if (sub) { const d = document.createElement('div'); d.className = 'ev-sheet-sub'; d.textContent = sub; t.appendChild(d); }
     document.getElementById('ev-sheet-body').innerHTML = html;
     document.getElementById('ov-ev').classList.add('open');
     document.querySelector('#ov-ev .sheet').scrollTop = 0;   // 회차·이벤트 창을 같이 쓰니 지난번 내린 자리로 열리지 않게 (12/5)
@@ -342,11 +345,11 @@
     const first = (typeof i === 'string' ? evs.find(e => e.name === i) : evs[i]) || evs[0];   // 날짜 상세에서는 이름으로 넘어온다
     const s = rowsOf(w).find(x => x.date === ds && (x.time || '') === time && (!showId || x._showId === showId)) || { date: ds, time, _showId: showId };
     const d = new Date(ds + 'T00:00:00');
-    showEvSheet(`${w.icon ? w.icon + ' ' : ''}${w.name} · ${evMd(ds)}(${DOW[d.getDay()]}) ${time}`,
+    showEvSheet(`${w.icon ? w.icon + ' ' : ''}${w.name}`,
       evCast(w, s) + evRecHtml(w, s) +
       (first ? [first, ...evs.filter(e => e !== first)].map(e => evItem(e, false, evAllWhen(w, e))).join('') : '') +
       `<div class="ev-foot">${evCopyBtn(w, s)}${evRecBtn(w, s)}${(app => app && app.appUrl && app.kind !== 'data' && app.kind !== 'extra'
-        ? `<button class="ev-btn ev-plain" onclick="closeEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`);
+        ? `<button class="ev-btn ev-plain" onclick="closeEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`, `${evMd(ds)}(${DOW[d.getDay()]}) ${time}`);
   }
   // 정보 복사 — 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정 표가 있을 때만(양도·지난 회차 없음). 그 표 좌석으로
   const evCopyBtn = (w, s) => {

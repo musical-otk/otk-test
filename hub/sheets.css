@@ -373,3 +373,6 @@
       position: absolute; bottom: calc(20px + env(safe-area-inset-bottom));
       color: rgba(255,255,255,0.7); font-size: var(--fs-b); font-weight: 600;
     }
+
+    /* 회차 자세히 제목 아래 날짜·시각 (12/5) */
+    .ev-sheet-sub { font-size: var(--fs-s); font-weight: 600; color: var(--text2); margin-top: 2px; }
