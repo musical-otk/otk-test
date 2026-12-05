@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V에버애프터 정산판</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="theme-color" content="#161318">
+<style>
+/* 글꼴은 같은 주소에 둔다 — 이미지 저장 때 그림 안에 넣어야 해서.
+   필요한 글자만 남긴 판이다: 카드에 한글 문구를 더하면 scripts/subset_recap_fonts.py 를 다시 돌린다 */
+@font-face { font-family: Gowun;  src: url("recap/fonts/GowunBatang-Regular.woff2") format("woff2"); }
+@font-face { font-family: GowunB; src: url("recap/fonts/GowunBatang-Bold.woff2") format("woff2"); }
+@font-face { font-family: Fell;   src: url("recap/fonts/IMFellEnglish-Regular.woff2") format("woff2"); }
+@font-face { font-family: FellI;  src: url("recap/fonts/IMFellEnglish-Italic.woff2") format("woff2"); }
+@font-face { font-family: FellSC; src: url("recap/fonts/IMFellEnglishSC-Regular.woff2") format("woff2"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #121014; }
+body { color: #a8a0b2; font-family: Gowun, 'Apple SD Gothic Neo', 'Malgun Gothic', serif; min-height: 100vh; }
+
+/* ── 조작부 (카드 밖) ── */
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 14px; max-width: 1228px; margin: 0 auto; }
+.tools a { color: #7f7688; text-decoration: none; font-size: 14px; margin-right: auto; padding: 6px 2px; }
+.tools a:hover { color: #b9afc0; }
+.btn { font: 14px Gowun, serif; color: #b9afc0; background: #221e27; border: 1px solid rgba(218,212,232,.22); border-radius: 3px; padding: 8px 16px; cursor: pointer; letter-spacing: .05em; }
+.btn:hover:not(:disabled) { border-color: rgba(218,212,232,.45); color: #d8d0de; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn[hidden] { display: none; }
+.stage { padding: 0 14px 24px; }
+/* 카드는 1200×900 그대로 두고 축소해서 보여 준다. 프레임이 축소된 크기를 차지해야 가로로 넘치지 않는다 */
+.frame { position: relative; margin: 0 auto; overflow: hidden; }
+.scaler { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.msg { text-align: center; color: #7f7688; font-size: 13px; padding: 8px 16px 0; min-height: 1.6em; }
+
+/* ── 정산판 카드 (이미지로 저장되는 부분) ──
+   안개(feTurbulence)·모래시계 색조·꽃잎 그림자는 그림에 미리 구워 두었다 (recap/img/).
+   저장본이 화면과 같게 나오도록 CSS 필터·마스크·혼합 모드는 카드에서 쓰지 않는다 */
+#card { --ink: #b9afc0; --mute: #7f7688; --line: rgba(218,212,232,.22); --sil: #a8a0b2;
+  width: 1200px; height: 900px; position: relative; color: var(--ink); font-family: Gowun; overflow: hidden; padding: 40px 48px 34px;
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; gap: 22px 56px;
+  background: #1f1b25 url("recap/img/bg.jpg") 0 0 / 1200px 900px no-repeat; }
+#card::after { content: ""; position: absolute; inset: 9px; border: 1px solid var(--line); pointer-events: none; z-index: 3; }
+#card > * { position: relative; z-index: 2; }
+#card .pt { position: absolute; z-index: 4; pointer-events: none; }
+
+.head { grid-column: 1 / 3; display: grid; grid-template-columns: 300px 1fr; gap: 50px; align-items: end; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.head .logo { width: 290px; display: block; }
+.tot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; position: relative; }
+.hgw { position: absolute; right: 96px; bottom: 0; width: 250px; height: 232px; pointer-events: none; }
+.hgw img { display: block; width: 250px; height: 232px; }
+.tot .t small { display: block; font: 10.5px FellSC; letter-spacing: .35em; color: var(--mute); }
+.tot .t b { font: 400 62px Fell; line-height: 1; }
+.tot .t i { font: 16px Fell; font-style: normal; color: var(--mute); }
+.metal { background: linear-gradient(180deg, #cbbfcd 0%, #9d90a3 55%, #6a5d70 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tot .tf { font: 31px FellI; text-align: right; padding-right: 200px; position: relative; line-height: 1.05; }
+.tot .tf span { padding-left: 1.6em; }
+.tot .m { font-size: 13px; color: var(--mute); line-height: 1.8; text-align: right; position: relative; white-space: nowrap; }
+.tot .m em { font: 15px Fell; font-style: normal; color: var(--ink); }
+
+.board { display: grid; grid-template-columns: 30px repeat(3, 136px) 104px; gap: 12px 14px; align-content: space-between; }
+/* 배역 이름 — 공식 캐릭터 포스터처럼 한글 세로쓰기, 사진 높이 가운데 */
+.labw { align-self: start; height: 136px; display: flex; align-items: center; justify-content: center; }
+.lab { writing-mode: vertical-rl; text-orientation: upright; font: 21px GowunB; letter-spacing: .12em; color: var(--rc); line-height: 1; }
+.cell { width: 136px; }
+.cell .ph { position: relative; width: 136px; height: 136px; overflow: hidden; border-radius: 2px; outline: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); outline-offset: -1px; }
+.cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cell .cap { display: flex; justify-content: space-between; align-items: baseline; margin-top: 7px; }
+.cell .cap .nm { font: 13.5px GowunB; color: #b0a7b8; }
+.cell .cap b { font: 400 17px Fell; color: var(--rc); }
+.cell .cap b span { font: 11px Fell; color: var(--mute); }
+.cell .bar { height: 2px; background: rgba(218,212,232,.12); margin-top: 5px; }
+.cell .bar i { display: block; height: 100%; background: var(--rc); }
+.spc { align-self: stretch; justify-content: flex-end; padding-left: 12px; border-left: 1px dashed rgba(200,112,104,.45); display: flex; flex-direction: column; gap: 10px; }
+.sph { font: 10px GowunB; letter-spacing: .25em; color: #c87068; }
+.mini { display: flex; gap: 8px; align-items: flex-end; }
+.mini img { width: 52px; height: 52px; object-fit: cover; border-radius: 2px; outline: 1px solid rgba(200,112,104,.6); outline-offset: -1px; flex-shrink: 0; }
+.mini .nm { display: block; white-space: nowrap; font: 12px GowunB; color: #b0a7b8; }
+.mini b { font: 400 15px Fell; color: #c87068; } .mini b span { font: 10px Fell; color: var(--mute); }
+
+.right { display: flex; flex-direction: column; min-width: 0; }
+.maps h4 { font: 400 9.5px FellSC; letter-spacing: .4em; color: var(--sil); }
+.fl { font: 9px FellSC; letter-spacing: .2em; color: var(--mute); margin: 8px 0 4px; }
+.stagebar { margin: 0 14px 6px; border: 1px solid rgba(200,190,215,.3); border-top: 2px solid #a8a0b2; text-align: center; font: 8px FellSC; letter-spacing: .5em; color: var(--sil); padding: 3px 0 2px; }
+.grid { display: grid; grid-template-columns: 14px repeat(22, 1fr) 14px; gap: 2px; align-items: center; }
+.grid b { font: 400 9px FellSC; color: var(--mute); text-align: center; }
+.grid i { aspect-ratio: 1; border-radius: 1.5px; }
+.grid i.na { outline: 1px solid rgba(218,212,232,.12); outline-offset: -1px; }
+.leg { font-size: 11px; color: var(--mute); display: flex; gap: 14px; justify-content: flex-end; margin-top: 8px; }
+.leg span { display: flex; gap: 5px; align-items: center; }
+.leg i { width: 9px; height: 9px; border-radius: 1.5px; display: inline-block; }
+.foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+.st { display: flex; gap: 14px; white-space: nowrap; min-width: 0; }
+.st > div { padding-left: 10px; border-left: 1px solid var(--line); }
+.st small { display: block; font: 8.5px FellSC; letter-spacing: .2em; color: var(--mute); margin-bottom: 5px; }
+.st b { font: 400 13px GowunB; color: #b0a7b8; }
+.st .x { font: 12px Fell; font-style: normal; color: var(--mute); margin: 0 2px; }
+.st em { font: 17px Fell; font-style: normal; color: #c87068; }
+.foot .r { white-space: nowrap; font: 9.5px FellSC; letter-spacing: .25em; color: var(--mute); text-align: right; line-height: 1.8; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="tools">
+  <a href="./">‹ 앱으로</a>
+  <button class="btn" id="btn-share" hidden disabled>공유</button>
+  <button class="btn" id="btn-save" disabled>이미지 저장</button>
+</div>
+<div class="stage"><div class="frame" id="frame"><div class="scaler" id="scaler"><div id="card"></div></div></div></div>
+<div class="msg" id="msg">기록을 불러오는 중…</div>
+
+<script src="recap/lib/modern-screenshot.js"></script>
+<script>
+// ═══ 바꿀 일이 있으면 여기만 ═══════════════════════════════════════════
+// 사진 — recap/profile/ 에 파일을 넣고 한 줄만 고친다. pos 는 object-position (가로 세로: 얼굴이 가운데 오게)
+const PHOTOS = {
+  '이승준': { file: '이승준.jpg', pos: '50% 18%' },
+  '이준우': { file: '이준우.jpg', pos: '50% 18%' },
+  '랑연':   { file: '랑연.jpg',   pos: '50% 18%' },
+  '박경호': { file: '박경호.jpg', pos: '50% 18%' },
+  '권태하': { file: '권태하.jpg', pos: '50% 18%' },
+  '정단비': { file: '정단비.jpg', pos: '50% 18%' },
+  '이동연': { file: '이동연.jpg', pos: '50% 18%' },
+  '함태규': { file: '함태규.jpg', pos: '50% 18%' },
+  '공현비': { file: '공현비.jpg', pos: '50% 18%' },
+};
+// 특별 공연(크로스 캐스팅) 작은 사진 — 원래 배역 사진과 따로 바꿀 수 있다
+const SPECIAL_PHOTOS = {
+  '이준우': { file: '이준우.jpg', pos: '50% 18%' },
+  '함태규': { file: '함태규.jpg', pos: '50% 18%' },
+};
+const ROLE_COLOR = { francis: '#7f8dd1', remy: '#c87068', joy: '#c6906f' };
+// MOST SEEN PAIR 를 이루는 배역 — 2~3개. 특공 회차의 레미는 그날 레미를 한 배우로 센다
+const PAIR_ROLES = ['francis', 'remy', 'joy'];
+const APP_PREFIX = 'ever_';          // index.html 의 APP_PREFIX 와 같아야 한다
+const FILE_NAME  = 'V에버애프터_정산판';
+// ════════════════════════════════════════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const photoSrc = f => 'recap/profile/' + encodeURIComponent(f);
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(APP_PREFIX + k)) ?? d; } catch { return d; } };
+
+// 서비스워커가 네트워크 우선으로 받아 캐시에 남긴다 — 오프라인이면 마지막으로 받은 판
+async function getJson(name, fallback) {
+  try { const r = await fetch(name, { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch {}
+  return fallback;
+}
+
+// 정산에 넣을 기록 — 막공까지 예매한 회차 전부. 양도·미정(isBooked:false)만 뺀다
+function countedRecords() {
+  return lsGet('records', []).filter(r => r && r.date && r.status !== '양도' && r.isBooked !== false);
+}
+
+// ── 좌석 배치도 — seating.json 하나만 본다 (22칸 격자) ──
+const PAL = ['rgba(218,212,232,.10)', '#6b3a46', '#9c4a44', '#d99a8f'];
+function seatMap(seating, fl, heat) {
+  const f = seating.floors.find(x => x.name === fl);
+  if (!f) return '';
+  let h = `<div class="fl">${fl.replace('층', 'F')}</div>` + (fl === '1층' ? `<div class="stagebar">STAGE</div>` : '') + `<div class="grid">`;
+  for (const r of f.rows) {
+    const cells = Array(22).fill(null);
+    for (const [s, a, b] of r.segments) for (let n = a; n <= b; n++) cells[s + n - a] = n;
+    h += `<b>${r.row}</b>`;
+    for (const n of cells) {
+      if (n === null) { h += `<i></i>`; continue; }
+      if ((r.unavailable || []).includes(n)) { h += `<i class="na"></i>`; continue; }
+      h += `<i style="background:${PAL[Math.min(heat[`${fl}-${r.row}-${n}`] || 0, 3)]}"></i>`;
+    }
+    h += `<b>${r.row}</b>`;
+  }
+  return h + `</div>`;
+}
+
+// 가장 많이 — 같으면 그 횟수에 먼저 닿은 쪽
+function topByFirstReach(keysPerRecord) {
+  const cnt = {}, reachedAt = {};
+  keysPerRecord.forEach((keys, i) => keys.forEach(k => { cnt[k] = (cnt[k] || 0) + 1; reachedAt[k + '#' + cnt[k]] = i; }));
+  let best = null;
+  for (const k of Object.keys(cnt)) {
+    const c = cnt[k], at = reachedAt[k + '#' + c];
+    if (!best || c > best.c || (c === best.c && at < best.at)) best = { k, c, at };
+  }
+  return best;
+}
+
+const fmtDate = d => d.replace(/-/g, '.');
+function periodText(first, last) {
+  if (first === last) return fmtDate(first);
+  return fmtDate(first) + ' – ' + (first.slice(0, 4) === last.slice(0, 4) ? fmtDate(last.slice(5)) : fmtDate(last));
+}
+
+const PETALS = [   // [파일, 왼쪽, 위, 폭, 회전, 불투명] — 그림자를 구운 꽃잎이라 상자는 사방 8px 크다
+  ['00', 1120,  88, 36, -15, .9 ], ['04', 880, 228, 26,  20, .9 ], ['07', 600, 372, 30,  50, .85],
+  ['01',  604, 790, 30, -30, .8 ], ['02', 1158, 600, 30,  -5, .95], ['05', 1164, 800, 28, 35, .9 ],
+  ['06', 1146, 858, 46, -20, .95],
+];
+
+function render(info, schedule, seating, records) {
+  const roles = info.roles;
+  const showKey = s => s.date + ' ' + s.time;
+  const schedByKey = new Map(schedule.map(s => [showKey(s), s]));
+  // 기록에 캐스트가 비어 있으면 스케줄에서 채운다
+  const castOf = r => { const s = schedByKey.get(showKey(r)) || {}; const c = {}; roles.forEach(ro => { c[ro.key] = r[ro.key] || s[ro.key] || ''; }); return c; };
+  const sorted = records.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const casts = sorted.map(castOf);
+
+  const count = (role, actor) => casts.filter(c => c[role] === actor).length;
+  const total = (role, actor) => schedule.filter(s => s[role] === actor).length;
+  // 특별 공연 — show-info.json crossCast (원래 명단에 없는 배우가 그 배역을 맡는 회차)
+  const cross = (info.crossCast && info.crossCast.shows) || [];
+  const spRole = cross.length ? cross[0].role : null;
+  const spActors = [...new Set(cross.map(s => s.actor))];
+
+  const cellCounts = roles.flatMap(ro => ro.actors.map(a => count(ro.key, a)));
+  const max = Math.max(1, ...cellCounts);
+  const num = (n, t) => `<b>${n || ''} <span>/ ${t}</span></b>`;
+  const img = (p, a) => p ? `<img src="${photoSrc(p.file)}" style="object-position:${p.pos}" alt="${esc(a)}">` : '';
+
+  let board = `<div class="board">`;
+  for (const ro of roles) {
+    const rc = ROLE_COLOR[ro.key] || '#b9afc0';
+    board += `<div class="labw" style="--rc:${rc}"><div class="lab">${esc(ro.label)}</div></div>`;
+    board += ro.actors.map(a => { const n = count(ro.key, a);
+      return `<div style="--rc:${rc}"><div class="cell"><div class="ph">${img(PHOTOS[a], a)}</div><div class="cap"><span class="nm">${esc(a)}</span>${num(n, total(ro.key, a))}</div><div class="bar"><i style="width:${(n / max * 100).toFixed(1)}%"></i></div></div></div>`;
+    }).join('');
+    board += ro.key === spRole && spActors.length
+      ? `<div class="spc"><div class="sph">특별 공연</div>${spActors.map(a =>
+          `<div class="mini">${img(SPECIAL_PHOTOS[a] || PHOTOS[a], a)}<div><span class="nm">${esc(a)}</span>${num(count(spRole, a), cross.filter(s => s.actor === a).length)}</div></div>`).join('')}</div>`
+      : `<div></div>`;
+  }
+  board += `</div>`;
+
+  // 좌석
+  const heat = {};
+  sorted.forEach(r => { if (r.seatFloor && r.seatZone && r.seatNumber) { const k = `${r.seatFloor}-${r.seatZone}-${r.seatNumber}`; heat[k] = (heat[k] || 0) + 1; } });
+  const seatCount = Object.keys(heat).length;
+
+  // 아래 숫자 — 배우는 배역을 가리지 않고 한 사람으로 센다 (이준우 프란체스+특공 레미)
+  const most = topByFirstReach(casts.map(c => [...new Set(Object.values(c).filter(Boolean))]));
+  const pair = topByFirstReach(casts.map(c => PAIR_ROLES.every(k => c[k]) ? [PAIR_ROLES.map(k => c[k]).join('|')] : []));
+
+  const n = records.length;
+  // 기록이 없어도 자리는 남긴다 — 빠지면 문구가 오른쪽으로 밀려 모래시계에 겹친다
+  const meta = n ? `${periodText(sorted[0].date, sorted[n - 1].date)}<br>좌석 <em>${seatCount}</em>곳`
+                 : `<span style="visibility:hidden">2026.10.24 – 12.28<br>좌석 <em>0</em>곳</span>`;
+  const stats = most ? `<div class="st" id="st"><div><small>MOST SEEN</small><b>${esc(most.k)}</b> <em>${most.c}</em></div>` +
+    (pair ? `<div><small>MOST SEEN PAIR</small><b>${pair.k.split('|').map(esc).join(' <i class="x">×</i> ')}</b> <em>${pair.c}</em></div>` : '') + `</div>` : '<div></div>';
+  const [y0, y1] = [info.startDate, info.endDate];
+
+  $('card').innerHTML =
+    PETALS.map(([f, l, t, w, rot, op]) => `<img class="pt" src="recap/img/petals/${f}.png" alt="" style="left:${l - 8}px;top:${t - 8}px;width:${w + 16}px;transform:rotate(${rot}deg);opacity:${op}">`).join('') +
+    `<div class="head"><div class="hgw"><img src="recap/img/hourglass.png" alt=""></div><div><img class="logo" src="recap/img/logo.png" alt="V에버애프터"></div>
+      <div class="tot"><div class="t"><small>TOTAL</small><b class="metal">${n}</b> <i>/ ${schedule.length}</i></div><div class="tf metal">Tempus fugit,<br><span>amor manet</span></div><div class="m">${meta}</div></div></div>
+    ${board}
+    <div class="right"><div class="maps"><h4>SEATS</h4>${seatMap(seating, '1층', heat)}${seatMap(seating, '2층', heat)}
+      <div class="leg">${[[1, '1회'], [2, '2회'], [3, '3회+']].map(([k, t]) => `<span><i style="background:${PAL[k]}"></i>${t}</span>`).join('')}</div></div>
+      <div class="foot">${stats}<span class="r" id="credit">MUSICAL V EVER AFTER<br>${fmtDate(y0)} – ${fmtDate(y1)}</span></div></div>`;
+}
+
+// 세 이름 조합이 길면 오른쪽 문구에 닿지 않게 글자를 줄인다
+function fitFooter() {
+  const st = $('st'), cr = $('credit');
+  if (!st) return;
+  const names = st.querySelectorAll('b');
+  for (let fs = 13; fs >= 10; fs -= 0.5) {
+    names.forEach(b => b.style.fontSize = fs + 'px');
+    if (st.scrollWidth <= st.clientWidth && st.getBoundingClientRect().right <= cr.getBoundingClientRect().left - 12) return;
+  }
+}
+
+function fitScreen() {
+  const avail = Math.min(1200, document.documentElement.clientWidth - 28);
+  const s = avail / 1200;
+  $('scaler').style.transform = `scale(${s})`;
+  $('frame').style.width = 1200 * s + 'px';
+  $('frame').style.height = 900 * s + 'px';
+}
+
+async function waitImages() {
+  await Promise.all([...$('card').querySelectorAll('img')].map(im => im.complete ? null : new Promise(r => { im.onload = im.onerror = r; })));
+  await document.fonts.ready;
+}
+
+// ── 이미지 ──
+async function makeImage() {
+  await waitImages();
+  return modernScreenshot.domToPng($('card'), { scale: 2, width: 1200, height: 900, backgroundColor: '#1f1b25' });
+}
+async function makeBlob() { return (await fetch(await makeImage())).blob(); }
+
+async function saveImage() {
+  const b = $('btn-save'); b.disabled = true; $('msg').textContent = '이미지를 만드는 중…';
+  try {
+    const url = URL.createObjectURL(await makeBlob());
+    const a = document.createElement('a'); a.href = url; a.download = FILE_NAME + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('msg').textContent = '';
+  } catch (e) { $('msg').textContent = '이미지를 만들지 못했습니다'; console.error(e); }
+  b.disabled = false;
+}
+async function shareImage() {
+  const b = $('btn-share'); b.disabled = true; $('msg').textContent = '이미지를 만드는 중…';
+  try {
+    const file = new File([await makeBlob()], FILE_NAME + '.png', { type: 'image/png' });
+    $('msg').textContent = '';
+    await navigator.share({ files: [file], title: 'V에버애프터 정산판' });
+  } catch (e) { if (e && e.name !== 'AbortError') { $('msg').textContent = '공유하지 못했습니다'; console.error(e); } }
+  b.disabled = false;
+}
+function canShareFiles() {
+  try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })); }
+  catch { return false; }
+}
+
+async function init() {
+  fitScreen();
+  addEventListener('resize', fitScreen);
+  const [info, schedule, seating] = await Promise.all([
+    getJson('show-info.json', null), getJson('schedule.json', null), getJson('seating.json', null)]);
+  if (!info || !seating) { $('msg').textContent = '공연 정보를 불러오지 못했습니다. 연결을 확인해 주세요.'; return; }
+  render(info, schedule || lsGet('schedule', []), seating, countedRecords());
+  await waitImages();
+  fitFooter();
+  $('msg').textContent = '';
+  $('btn-save').disabled = false; $('btn-save').onclick = saveImage;
+  if (canShareFiles()) { const s = $('btn-share'); s.hidden = false; s.disabled = false; s.onclick = shareImage; }
+  window.RECAP_READY = true;
+}
+init();
+</script>
+</body>
+</html>
