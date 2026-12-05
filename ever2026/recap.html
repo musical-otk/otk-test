@@ -205,9 +205,12 @@ function canShareFiles() {
 }
 
 async function init() {
-  const [L, schedule, base, labels, fonts] = await Promise.all([
-    getJson('recap/layout.json', null), getJson('schedule.json', null),
-    loadImage('recap/img/static.jpg').catch(() => null), loadImage('recap/img/stats.png').catch(() => null), loadFonts()]);
+  // 자리표를 먼저 받고, 그림은 자리표에 적힌 버전으로 받는다 — 캐시에 남은 옛 그림과 새 자리표가 섞이지 않게
+  const fontsP = loadFonts();
+  const [L, schedule] = await Promise.all([getJson('recap/layout.json', null), getJson('schedule.json', null)]);
+  const v = L && L.version ? '?v=' + L.version : '';
+  const [base, labels, fonts] = await Promise.all([
+    loadImage('recap/img/static.jpg' + v).catch(() => null), loadImage('recap/img/stats.png' + v).catch(() => null), fontsP]);
   if (!L || !base || !labels) { $('msg').textContent = '정산판을 불러오지 못했습니다. 연결을 확인해 주세요.'; return; }
   gowunBLoaded = Array.isArray(fonts) && fonts.some(f => f.status === 'fulfilled' && f.value === 'GowunB');
   const d = compute(L, schedule || lsGet('schedule', []), countedRecords());
