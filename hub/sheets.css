@@ -38,9 +38,9 @@
     .tk-st { gap: 6px; font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
     .tk-st i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; }
     .tk-st.st-book { color: var(--custom); } .tk-st.st-book i { background: var(--custom); }
-    .tk-st.st-tent { color: var(--text2); } .tk-st.st-tent i { border: 1.5px dashed var(--text2); }
-    .tk-st.st-sell { color: var(--custom); } .tk-st.st-sell i { border: 2px solid var(--custom); }
-    .tk-st.st-sold { color: var(--text3); } .tk-st.st-sold i { background: var(--text3); }
+    /* 예매 ● / 미정 ○ / 양도 회색 ○ — 찾기 목록(.ml-mark)과 같은 모양 (12/5) */
+    .tk-st.st-tent { color: var(--custom); } .tk-st.st-tent i { border: 1.5px solid var(--custom); }
+    .tk-st.st-sold { color: var(--text3); } .tk-st.st-sold i { border: 1.5px solid var(--text3); }
     .tk-st.st-seen { color: var(--attended); } .tk-st.st-seen i { background: var(--attended); }
     .tk-seat { font-size: var(--fs-b); font-weight: 600; color: var(--text1); white-space: nowrap; }
     .tk-row.sold .tk-seat { color: var(--text3); text-decoration: line-through; font-weight: 400; }
