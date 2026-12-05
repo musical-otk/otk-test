@@ -108,7 +108,7 @@
     .ml-mark.tent i { background: none; border: 1.5px solid var(--custom); }
     .ml-mark.sold { color: var(--text3); } .ml-mark.sold i { background: none; border: 1.5px solid var(--text3); }
     .ml-mark + .ml-mark { margin-left: 6px; }
-    .ml-mk { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+    .ml-mk { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; overflow: hidden; }   /* 좁은 칸 밖으로 안 나가게 (12/5) */
     .ml-mk .ml-mark { margin: 0; }
     .mc-none { color: var(--text3); font-size: var(--fs-c); }
     .mc-sess { display: grid; grid-template-columns: 40px 1fr; gap: 1px 8px; padding: 5px 0; border-top: 1px dashed var(--border); cursor: pointer; }

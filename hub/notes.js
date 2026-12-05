@@ -72,6 +72,7 @@
     _noteFromDay = det.classList.contains('open');
     det.classList.remove('open');
     document.getElementById('ov-note').classList.add('open');
+    document.getElementById('sheet-note').scrollTop = 0;   // 지난번 내린 자리로 열리지 않게 (12/5)
   }
   function closeNoteForm() {
     document.getElementById('ov-note').classList.remove('open');
@@ -134,8 +135,9 @@
     else notes[_noteKey] = { memo, photoIds };
     saveNotes(notes);
     await Promise.all(oldIds.map(id => PhotoDB.remove(id)));
+    const back = _noteFromDay;
     closeNoteForm();
-    openDay(_customFormDs);
+    openDay(_customFormDs, back);
   }
 
   // ── 사진 뷰어 ──

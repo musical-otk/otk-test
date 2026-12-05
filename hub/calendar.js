@@ -47,8 +47,9 @@
   }
   const sessMarkText = (recs, past) => sessParts(recs, past).map(x => x.text).join(' · ');
   // 찾기 카드 — 같은 상태를 점 + 글자로(🎫·✓·↪ 빼고). 예매·관람 ● / 미정 ○ / 양도 회색 ○
+  // 시각·날짜 아래 좁은 칸에 들어가니 짧은 표시만 — 양도에 받은 사람은 붙이지 않는다(이벤트 글자와 겹쳤다, 12/5)
   const sessMarkHtml = (recs, past) => sessParts(recs, past)
-    .map(p => `<span class="ml-mark ${p.st}"><i></i>${escHtml(p.text.replace(/^(🎫|✓|↪)\s*/u, ''))}</span>`).join('');
+    .map(p => `<span class="ml-mark ${p.st}"><i></i>${escHtml(p.st === 'sold' ? '양도' : p.text.replace(/^(🎫|✓|↪)\s*/u, ''))}</span>`).join('');
   // 찾기 카드 목록·그날 상자 — 시각 아래 칸에 세로로 (여러 장이면 상태마다 한 줄)
   const sessMarkBox = (recs, past) => { const h = sessMarkHtml(recs, past); return h ? `<span class="ml-mk">${h}</span>` : ''; };
 

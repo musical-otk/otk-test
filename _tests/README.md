@@ -17,6 +17,7 @@ PYTHONIOENCODING=utf-8 python _tests/pw_features.py <스크린샷폴더>
 PYTHONIOENCODING=utf-8 python _tests/pw_import.py <스크린샷폴더>   # 다른 앱 기록(CSV) 가져오기 — 가짜 샘플 import_sample.csv, 이끼숲 앱 src 필요
 
 PYTHONIOENCODING=utf-8 python _tests/pw_offline.py   # 오프라인으로 다시 열기 — sw.js 가 index.html·hub/ 파일을 다 받아 두었는지
+PYTHONIOENCODING=utf-8 python _tests/pw_upgrade.py   # 0.18.5(otk-schedule) → 새 허브 올리기: 옛 데이터·옛 백업·sw 넘어가기·오프라인·Vercel 규칙 (임시 폴더에 복사해 따로 띄움, 8765 서버 필요 없음, 네트워크 필요)
 
 PYTHONIOENCODING=utf-8 python _tests/pw_origin.py   # 다른 주소에서 열기 — 먼저: python -m http.server 8766 --bind 127.0.0.2
 

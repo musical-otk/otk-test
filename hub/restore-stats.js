@@ -5,20 +5,25 @@
     box.innerHTML = u ? `<div class="rs-box">${localStamp(u.at)} 복원 전으로 되돌릴 수 있어요 (하루 동안).
       <div class="rs-btns"><button onclick="undoRestore()">↩ 복원 되돌리기</button><button onclick="localStorage.removeItem(UNDO_KEY);renderRestoreBox()">되돌리기 안 함</button></div></div>` : '';
   }
-  // 합치기 — 기록(id 가 있는 배열)은 id 합집합, 같은 id 는 updatedAt 늦은 쪽(없으면 기기), 같은 회차 다른 id 는 기기 유지
+  // 합치기 — 기록(id 가 있는 배열)은 id 합집합, 같은 id 는 updatedAt 늦은 쪽(없으면 기기). 같은 회차 다른 id 는 다른 표(여러 장) — 둘 다 둔다 (12/5)
+  // id 없는 옛 표는 회차와 좌석(층·열·번)이 같을 때만 같은 표로 본다
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   const sameSess = (a, b) => a.date && a.date === b.date && (a.time || '') === (b.time || '') && (a.appId || a.showId || '') === (b.appId || b.showId || '')
     && (a.kind || '') === (b.kind || '') && (a.name || '') === (b.name || '');   // 내 일정은 작품 id 가 없다 — 같은 날 다른 일정을 같은 것으로 보지 않게
+  const sameSeat = (a, b) => ['seatFloor', 'seatZone', 'seatNumber'].every(k => String(a[k] ?? '') === String(b[k] ?? ''));
+  const hasId = x => x.id !== undefined && x.id !== null && x.id !== '';
   function mergeVal(dev, bak) {
     if (dev === undefined || dev === null) return bak;
     if (bak === undefined || bak === null) return dev;
     if (Array.isArray(dev) && Array.isArray(bak)) {
-      if ([...dev, ...bak].every(x => isObj(x) && 'id' in x)) {
+      if ([...dev, ...bak].every(x => isObj(x) && ('id' in x || 'date' in x))) {
         const out = dev.slice();
         bak.forEach(b => {
-          const i = out.findIndex(d => d.id === b.id);
-          if (i >= 0) { if (b.updatedAt && out[i].updatedAt && b.updatedAt > out[i].updatedAt) out[i] = b; }
-          else if (!out.some(d => sameSess(d, b))) out.push(b);
+          if (hasId(b)) {
+            const i = out.findIndex(d => d.id === b.id);
+            if (i >= 0) { if (b.updatedAt && out[i].updatedAt && b.updatedAt > out[i].updatedAt) out[i] = b; }
+            else out.push(b);
+          } else if (!out.some(d => !hasId(d) && sameSess(d, b) && sameSeat(d, b))) out.push(b);
         });
         return out;
       }

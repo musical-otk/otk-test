@@ -330,6 +330,7 @@
     document.getElementById('ev-sheet-title').textContent = title;
     document.getElementById('ev-sheet-body').innerHTML = html;
     document.getElementById('ov-ev').classList.add('open');
+    document.querySelector('#ov-ev .sheet').scrollTop = 0;   // 회차·이벤트 창을 같이 쓰니 지난번 내린 자리로 열리지 않게 (12/5)
   }
   function closeEvSheet() { document.getElementById('ov-ev').classList.remove('open'); }
   function evRec(id, ds, time, showId, rid) { closeEvSheet(); sessTap(id, ds, time, showId, rid); }
@@ -505,7 +506,7 @@
       if (url) fetch(url + 'show-info.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {})
         .then(j => { _appInfo[w.id] = j || {}; if (_srchSel) renderSearch();
           // 날짜 상세 첫 줄 공연장도 show-info 에서 — 처음 열 때 아직 못 받았으면 받은 뒤 다시 그린다
-          if (j && j.venue && document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs);
+          if (j && j.venue && document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs, true);
           if (j && j.venue && _cfRec && _cfWork && _cfWork.id === w.id) renderCfSess(); }).catch(() => {});
     }
     return _appInfo[w.id];
@@ -863,7 +864,7 @@
     // 정보만·기타는 허브의 예매 창 — 달력에 넣는 건 저장할 때
     if ((app || preset || {}).kind === 'data' || (app || {}).kind === 'extra') { openExtraRec(ds, time, id, showId, rid); return; }
     await loadSeatPlans();
-    if (hubRecOk(app || preset)) { closeSearch(); openExtraRec(ds, time, id, '', rid); return; }
+    if (hubRecOk(app || preset)) { openExtraRec(ds, time, id, '', rid); return; }   // 찾기는 닫지 않는다 — 기록 창 뒤가 첫 화면으로 바뀌었다 (12/5). 닫으면 afterExtraRec 이 찾기를 다시 그린다
     if (app && canJump(app)) { closeSearch(); jumpToApp(id, ds, time, !!rid); return; }
     // 아직 안 넣은 전용 페이지 — 새 창으로 튀지 않게 ♥ 없이 잠깐 넣어 허브 안 탭으로 연다(11/18). 기록을 남기면 예매 회차만 달력에 남는다
     if (!app && preset && preset.appUrl && preset.deepLink !== false && await addPresetById(id, true)) { renderFrames(); closeSearch(); jumpToApp(id, ds, time); return; }   // 넣은 직후엔 틀(iframe)이 아직 없다

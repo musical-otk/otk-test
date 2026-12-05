@@ -45,7 +45,11 @@
     `<div class="ds-top"><span class="session-time">${escHtml(time)}</span><span class="ds-venue">${escHtml(venue || '')}</span>${go || ''}</div>`;
   const dsName = (icon, name, mine) =>
     `<div class="session-name">${icon ? `<span class="ds-ic">${escHtml(icon)}</span>` : ''}${name}${mine ? '<small>내 일정</small>' : ''}</div>`;
-  async function openDay(ds) {
+  // 날짜 창은 늘 맨 위에서 연다 — 지난번 내린 자리로 열려 첫 회차가 고정 머리 밑에 가렸다 (12/5).
+  // keep: 기록·메모·내 일정 창에서 같은 날로 돌아오거나 열린 채 다시 그릴 때만 그 자리 그대로
+  let _dayDs = '';
+  async function openDay(ds, keep) {
+    const top = !(keep && ds === _dayDs); _dayDs = ds;
     _customFormDs = ds;
     await loadSeatPlans();
     const attended = getAttended();
@@ -163,6 +167,7 @@
     document.getElementById('sheet-content').innerHTML =
       mergeByTime([...sessions.map(s => s.time), ...orphans.map(r => r.time || '')], [...regularHtml, ...orphanHtml], customs.map(e => e.time), customHtml) || '<div style="padding:16px;color:var(--text3);font-size:var(--fs-b);">일정 없음</div>';
 
+    if (top) document.getElementById('sheet-detail').scrollTop = 0;
     document.getElementById('ov-detail').classList.add('open');
   }
 

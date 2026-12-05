@@ -265,10 +265,7 @@
   .split-badge{display:inline-block;font-size:10px;padding:1px 6px;border:1px solid var(--border);border-radius:999px;color:var(--text3);white-space:nowrap;flex-shrink:0;vertical-align:middle;}
   .next-show-seat .split-badge{font-size:11px;border-color:rgba(255,255,255,0.5);color:#fff;margin-left:8px;}
   .next-show-seat .split-badge:first-child{margin-left:0;}
-  /* 양도 예정 — 아직 내 표. 색을 넓게 칠하지 않고 작은 꼬리표만 (허브 mark-sell 과 같은 뜻) */
-  .mark-sell{display:inline-block;font-size:10px;padding:1px 6px;border:1px solid var(--border);border-radius:999px;color:var(--text2);font-weight:600;white-space:nowrap;vertical-align:middle;}
-  .next-show-card .mark-sell{border-color:rgba(255,255,255,0.5);color:#fff;font-size:11px;}
-  /* 기록 창 상태 고르기 — 예매 | 미정 | 양도 예정 | 양도 완료 (통계 하위 탭과 같은 모양) */
+  /* 기록 창 상태 고르기 — 예매 | 미정 | 양도 (통계 하위 탭과 같은 모양). 옛 '양도 예정'은 12/5 허브와 같이 없앰 */
   .rec-st{display:flex;gap:0;background:var(--bg3);border-radius:10px;padding:3px;}
   .rec-st button{flex:1;padding:8px 2px;border-radius:8px;border:none;background:none;color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
   .rec-st button.on{background:var(--bg2);color:var(--text1);font-weight:700;box-shadow:var(--shadow);}
@@ -599,20 +596,15 @@
         </select>
       </div>
     </div>
-    <!-- 상태 — 예매 / 미정 / 양도 예정(양도가) / 양도 완료(받은 사람). 허브 mu:di 기록 창과 같은 뜻·같은 칸 (11/29 기록 구조 B)
-         아래 숨은 체크 셋이 실제 값이다: 미정 = isBooked:false, 양도 예정 = selling, 양도 완료 = status '양도' -->
+    <!-- 상태 — 예매 / 미정 / 양도(받은 사람). 허브 mu:di 기록 창과 같은 뜻·같은 칸 (11/29 기록 구조 B, 12/5 셋으로)
+         아래 숨은 체크 둘이 실제 값이다: 미정 = isBooked:false, 양도 = status '양도' -->
     <div class="form-group">
       <label class="form-label">상태</label>
       <div class="rec-st" id="rec-st"></div>
       <input type="checkbox" id="rec-unconfirmed" hidden onchange="onRecUnconfirmedChange()">
-      <input type="checkbox" id="rec-selling" hidden onchange="onRecTransferredChange()">
       <input type="checkbox" id="rec-transferred" hidden onchange="onRecTransferredChange()">
     </div>
-    <div class="form-group" id="rec-sale-group" style="display:none;">
-      <label class="form-label" for="rec-sale-price">양도가 (원)</label>
-      <input type="number" id="rec-sale-price" class="form-control" placeholder="예: 70000">
-    </div>
-    <!-- 양도 완료 — 표는 있었지만 안 본 회차. 도장·통계·할인권에서 빠진다 -->
+    <!-- 양도 — 표는 있었지만 안 본 회차. 도장·통계·할인권에서 빠진다 -->
     <div class="form-group" id="rec-transfer-to-group" style="display:none;">
       <label class="form-label" for="rec-transfer-to">받은 사람</label>
       <input type="text" id="rec-transfer-to" class="form-control" maxlength="40"
@@ -1269,26 +1261,26 @@ function watchedOnly(list) { return (list || []).filter(isWatched); }
 function saveStampBoards(s) { DB.set('stamp_boards', s); }
 
 // ── 표 상태 — 허브 mu:di 와 같은 뜻·같은 칸 (11/29 기록 구조 B) ──
-// 'sold' 양도 완료(status '양도' + transferTo) / 'tent' 미정(isBooked:false) /
-// 'selling' 양도 예정(status 그대로 + selling:true, salePrice — 아직 내 표) / 'book' 예매(지난 회차면 관람)
+// 'sold' 양도(status '양도' + transferTo) / 'tent' 미정(isBooked:false) / 'book' 예매(지난 회차면 관람)
 // 양도·미정이 둘 다 켜진 옛 기록은 양도로. 허브가 쓰는 tentative 도 미정으로 읽는다
+// 옛 '양도 예정'(selling:true, 12/5 허브와 같이 없앰)은 미정으로 읽는다 — 저장하면 selling·salePrice 는 지운다
 function tkState(r) {
   if (!r) return 'book';
   if (isTransferred(r)) return 'sold';
-  if (r.isBooked === false || r.tentative) return 'tent';
-  return r.selling ? 'selling' : 'book';
+  if (r.isBooked === false || r.tentative || r.selling) return 'tent';
+  return 'book';
 }
-const TK_LABEL = { book: '예매', tent: '미정', selling: '양도 예정', sold: '양도' };
+const TK_LABEL = { book: '예매', tent: '미정', sold: '양도' };
 const tkLabel = (st, past) => st === 'book' && past ? '관람' : TK_LABEL[st];
-// 회차 대표 표 고르기(통계용) — 예매·양도 예정 → 미정 → 양도 완료, 그 안에서는 만든 순.
+// 회차 대표 표 고르기(통계용) — 예매 → 미정 → 양도, 그 안에서는 만든 순.
 // 화면의 여러 장 순서(상세 점·날짜 패널 상세1·2)는 이것이 아니라 샤이닝과 같은 sameSessionRecords 순서를 쓴다
-const TK_RANK = { book: 0, selling: 0, tent: 1, sold: 2 };
+const TK_RANK = { book: 0, tent: 1, sold: 2 };
 function sortTickets(list) {
   return [...list].sort((a, b) => TK_RANK[tkState(a)] - TK_RANK[tkState(b)]
     || String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)));
 }
 // 회차 기준 세기 (허브 statsItems 와 같은 규칙) — 같은 회차 여러 장 = 1.
-// 예매(양도 예정 포함)가 한 장이라도 있으면 지난 회차는 'seen'(관람), 오늘부터는 'next'(예정) ·
+// 예매가 한 장이라도 있으면 지난 회차는 'seen'(관람), 오늘부터는 'next'(예정) ·
 // 없고 미정이 있으면 'tent' · 다 넘겼으면 'sold'(세지 않음). rep = 그 회차를 대표하는 표(캐스팅·좌석을 읽는다)
 function sessionStats(records, today) {
   today = today || localDate();
@@ -1301,7 +1293,7 @@ function sessionStats(records, today) {
   });
   return [...by.values()].map(recs => {
     const list = sortTickets(recs), st = tkState(list[0]);
-    const kind = st === 'book' || st === 'selling' ? (list[0].date < today ? 'seen' : 'next') : st;
+    const kind = st === 'book' ? (list[0].date < today ? 'seen' : 'next') : st;
     return { date: list[0].date, time: list[0].time || '', kind, rep: list[0], recs: list };
   });
 }
@@ -1882,7 +1874,6 @@ function openAddRecord(date) {
   document.getElementById('rec-comment').value = '';
   document.getElementById('rec-memo').value = '';
   document.getElementById('rec-transfer-to').value = '';
-  document.getElementById('rec-sale-price').value = '';
   setRecState('book');
   populateStampSelect();
   document.getElementById('rec-stamp-board').value = '';
@@ -1922,7 +1913,6 @@ function editRecord(id) {
   document.getElementById('rec-comment').value = r.comment || '';
   document.getElementById('rec-memo').value    = r.memo    || '';
   document.getElementById('rec-transfer-to').value   = r.transferTo || '';
-  document.getElementById('rec-sale-price').value   = Number(r.salePrice) > 0 ? r.salePrice : '';
   setRecState(tkState(r));
   _stampFormInitializing = true;
   document.getElementById('rec-stamp-board').value = ''; // 이전 폼 잔류값 초기화
@@ -2005,7 +1995,7 @@ function saveRecord() {
   const transferred = recSt === 'sold';
   if (transferred) { stampBoardId = null; stampQty = 1; }
 
-  // 기존 기록 위에 덮어 쓴다 — 허브가 넣은 칸(selling·salePrice·updatedAt·importedFrom 등 이 폼이 모르는 칸)을 지우지 않는다 (11/29 기록 구조 B)
+  // 기존 기록 위에 덮어 쓴다 — 허브가 넣은 칸(updatedAt·importedFrom 등 이 폼이 모르는 칸)을 지우지 않는다 (11/29 기록 구조 B). 옛 selling·salePrice 는 아래에서 지운다
   const record = Object.assign({}, prevRecord || {}, {
     id:           editId || uuid(),
     date, time,
@@ -2015,7 +2005,7 @@ function saveRecord() {
     castManual,
     // 앱이 모르는 상태 값은 그대로 둔다 (허브와 같은 규칙)
     status:       transferred ? ST_TRANSFERRED : (prevRecord?.status && prevRecord.status !== ST_TRANSFERRED ? prevRecord.status : '관람'),
-    // 받은 사람은 상태를 바꿔도 남긴다 — 다시 양도 완료를 고르면 그대로 나온다. 화면은 양도 완료일 때만 읽는다
+    // 받은 사람은 상태를 바꿔도 남긴다 — 다시 양도를 고르면 그대로 나온다. 화면은 양도일 때만 읽는다
     transferTo:   document.getElementById('rec-transfer-to').value.trim(),
     seatFloor:    document.getElementById('rec-floor').value   || null,
     seatZone:     document.getElementById('rec-zone').value    || null,
@@ -2034,10 +2024,8 @@ function saveRecord() {
   });
   // 미정은 isBooked 로만 — 허브가 쓰는 tentative 가 남아 있으면 허브가 계속 미정으로 본다
   delete record.tentative;
-  // 양도 예정 = 상태는 예매 그대로 + selling. 양도가는 상태를 바꿔도 남긴다 (허브와 같음)
-  if (recSt === 'selling') record.selling = true; else delete record.selling;
-  { const sale = Number(document.getElementById('rec-sale-price').value) || 0;
-    if (sale > 0) record.salePrice = sale; else delete record.salePrice; }
+  // 옛 '양도 예정' 칸(12/5 없앰, 허브와 같음)은 저장할 때 지운다 — 그 표는 위에서 미정(isBooked:false)으로 적혔다
+  delete record.selling; delete record.salePrice;
 
   if (editId) {
     records[records.findIndex(x => x.id === editId)] = record;
@@ -2200,7 +2188,7 @@ function openDetail(id, slideFrom) {
     ? `<span style="font-size:11px;color:var(--text3);margin-left:6px;">↪ 양도${r.transferTo ? ' · ' + esc(r.transferTo) : ''}</span>`
     : st === 'tent'
     ? '<span style="font-size:11px;color:var(--text3);margin-left:6px;">미정</span>'
-    : `<span style="font-size:11px;color:var(--success);margin-left:6px;">✅ ${r.date < localDate() ? '관람' : '예매'}</span>` + (st === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '');
+    : `<span style="font-size:11px;color:var(--success);margin-left:6px;">✅ ${r.date < localDate() ? '관람' : '예매'}</span>`;
   document.getElementById('detail-title').innerHTML = `${r.date} (${dow[d.getDay()]}) ${r.time}${bookedBadge}`;
 
   let html = '<div class="casting-display">';
@@ -2229,8 +2217,6 @@ function openDetail(id, slideFrom) {
     html += `<div class="detail-field"><div class="detail-field-label">좌석</div><div class="detail-field-value">${esc(fmtSeat(r))}</div></div>`;
     html += buildMiniSeat(sp.floor, sp.row.toUpperCase(), sp.num);
   }
-  if (st === 'selling' && Number(r.salePrice) > 0)
-    html += `<div class="detail-field"><div class="detail-field-label">양도가</div><div class="detail-field-value">₩${Number(r.salePrice).toLocaleString()}</div></div>`;
 
   if (r.price != null) {
     const dLabel = r.discountType ? ` <span style="font-size:11px;color:var(--accent);background:var(--accent-light);padding:2px 6px;border-radius:4px;margin-left:4px;">${DISCOUNT_LABEL[r.discountType] || r.discountType}${r.paidDiff ? ' (차액지불)' : ''}</span>` : '';
@@ -2347,16 +2333,15 @@ function removeStampsForRecord(target) {
   return stampChanged;
 }
 
-// 상태는 하나만 — 예매 / 미정 / 양도 예정 / 양도 완료 (11/29 기록 구조 B, 허브 기록 창과 같은 네 가지)
-// 값은 숨은 체크 셋(rec-unconfirmed · rec-selling · rec-transferred)에 두고, 위 버튼 줄이 그것을 고른다
-const REC_ST = [['book', '예매'], ['tent', '미정'], ['selling', '양도 예정'], ['sold', '양도 완료']];
+// 상태는 하나만 — 예매 / 미정 / 양도 (11/29 기록 구조 B, 12/5 허브 기록 창과 같은 세 가지)
+// 값은 숨은 체크 둘(rec-unconfirmed · rec-transferred)에 두고, 위 버튼 줄이 그것을 고른다
+const REC_ST = [['book', '예매'], ['tent', '미정'], ['sold', '양도']];
 function getRecState() {
   const c = id => document.getElementById(id).checked;
-  return c('rec-transferred') ? 'sold' : c('rec-unconfirmed') ? 'tent' : c('rec-selling') ? 'selling' : 'book';
+  return c('rec-transferred') ? 'sold' : c('rec-unconfirmed') ? 'tent' : 'book';
 }
 function setRecState(v) {
   document.getElementById('rec-unconfirmed').checked = v === 'tent';
-  document.getElementById('rec-selling').checked     = v === 'selling';
   document.getElementById('rec-transferred').checked = v === 'sold';
   onRecTransferredChange();
 }
@@ -2370,22 +2355,18 @@ function renderRecState() {
   const st = getRecState(), ds = document.getElementById('rec-date').value, past = !!ds && ds < localDate();
   document.getElementById('rec-st').innerHTML = REC_ST.map(([v, t]) =>
     `<button type="button" class="${v === st ? 'on' : ''}" onclick="setRecState('${v}')">${v === 'book' && past ? '관람' : t}</button>`).join('');
-  // 양도가·받은 사람 칸은 숨기기만 하고 글은 둔다 — 상태를 바꿨다 돌아와도 그대로
-  document.getElementById('rec-sale-group').style.display = st === 'selling' ? '' : 'none';
   updateRecTitle();
 }
 // 미정과 양도는 같이 켤 수 없다 — 둘 다 켜져 뜻이 애매했다 (사용자 에이전트 리뷰 11/20)
 function onRecUnconfirmedChange() {
   if (document.getElementById('rec-unconfirmed').checked) {
     document.getElementById('rec-transferred').checked = false;
-    document.getElementById('rec-selling').checked = false;
   }
   onRecTransferredChange();
 }
 function onRecTransferredChange() {
   const on = document.getElementById('rec-transferred').checked;
-  if (on) { document.getElementById('rec-unconfirmed').checked = false; document.getElementById('rec-selling').checked = false; }
-  else if (document.getElementById('rec-selling').checked) document.getElementById('rec-unconfirmed').checked = false;
+  if (on) document.getElementById('rec-unconfirmed').checked = false;
   document.getElementById('rec-transfer-to-group').style.display = on ? '' : 'none';
   renderRecState();
   // 양도면 도장을 달 수 없다. 고를 수 있게 두면 저장 때 조용히 버려져 혼란스럽다.
@@ -2653,7 +2634,7 @@ function renderHome() {
   // 양도한 표는 내가 보러 가는 공연이 아니다. D-day 카드에서는 건너뛴다.
   // 목록에는 남긴다 — 누구에게 넘겼는지가 기억해야 할 내용이다.
   // 한 장 보고 한 장 양도한 회차는 한 번만 — 양도는 관람 기록 옆 '+n' 배지로 붙인다 (샤이닝 e1bb522·6c9f489 와 같은 방식).
-  // 보는 표(예매·미정·양도 예정)는 표마다 한 줄 — 미정·양도 예정은 줄 끝 꼬리표로 가른다
+  // 보는 표(예매·미정)는 표마다 한 줄 — 미정은 줄 끝 꼬리표로 가른다
   const sameSess = (a, b) => a.date === b.date && a.time === b.time;
   const splitBadge = r => {
     if (isTransferred(r)) return '';
@@ -2672,11 +2653,10 @@ function renderHome() {
     const diff = Math.round((d - new Date(today + 'T00:00:00')) / 86400000);
     const dday = diff === 0 ? 'D-DAY' : `D-${diff}`;
     const seat = esc(fmtSeat(nextShow));
-    const sellTag = tkState(nextShow) === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '';
     const castPills = ROLES.map(r => nextShow[r.key] ? `<span class="next-show-pill">${nextShow[r.key]}</span>` : '').filter(Boolean).join('');
     nextEl.innerHTML = `
       <div class="next-show-card" onclick="openDetail('${nextShow.id}')">
-        <div class="next-show-dday${diff===0?' today-dday':''}">${dday}${tkState(nextShow)==='tent'?` <span style="font-size:14px;opacity:0.7;font-weight:400;">미정</span>`:''}${sellTag}</div>
+        <div class="next-show-dday${diff===0?' today-dday':''}">${dday}${tkState(nextShow)==='tent'?` <span style="font-size:14px;opacity:0.7;font-weight:400;">미정</span>`:''}</div>
         <div class="next-show-date">${nextShow.date} (${dow[d.getDay()]}) ${nextShow.time}</div>
         <div class="next-show-casting">${castPills}</div>
         ${(seat || splitBadge(nextShow)) ? `<div class="next-show-seat">${seat ? `<span>${seat}</span>` : ''}${splitBadge(nextShow)}</div>` : ''}
@@ -2701,8 +2681,7 @@ function renderHome() {
       const st2 = tkState(r), tr = st2 === 'sold';
       const trTail = tr
         ? ` <span style="font-size:10px;color:var(--text3);">↪ 양도${r.transferTo ? ' · ' + esc(r.transferTo) : ''}</span>`
-        : st2 === 'tent' ? ' <span style="font-size:10px;color:var(--text3);">미정</span>'
-        : st2 === 'selling' ? ' <span class="mark-sell">양도 예정</span>' : '';
+        : st2 === 'tent' ? ' <span style="font-size:10px;color:var(--text3);">미정</span>' : '';
       return `<div class="upcoming-item${tr ? ' transferred' : ''}" onclick="openDetail('${r.id}')">
         <div class="upcoming-dday" style="${(tr || st2 === 'tent')?'color:var(--text3);':''}">${dday2}</div>
         <div class="upcoming-date">${r.date.slice(5)} (${dow[d2.getDay()]}) ${r.time}</div>
@@ -2894,7 +2873,7 @@ function renderCalendar() {
 
   // 양도한 회차는 ✅ 관람으로 치지 않는다. 대신 지우지 않고 따로 표시한다.
   const doneSet   = new Set(watchedOnly(records).map(r => `${r.date}-${r.time}`));
-  const bookedSet = new Set(watchedOnly(records).filter(r => r.isBooked !== false).map(r => `${r.date}-${r.time}`));
+  const bookedSet = new Set(watchedOnly(records).filter(r => tkState(r) !== 'tent').map(r => `${r.date}-${r.time}`));
   const transSet  = new Set(records.filter(isTransferred).map(r => `${r.date}-${r.time}`));
 
   const dow    = ['일','월','화','수','목','금','토'];
@@ -3042,8 +3021,7 @@ function renderCalDayPanel(ds, daySch, doneSet, bookedSet, records) {
       const transBadge = trans ? `<span class="cal-session-badge transferred">↪ 양도${trans.transferTo ? ' · ' + esc(trans.transferTo) : ''}</span>` : '';
       // '예매'(지난 회차는 '관람') — 허브 mu:di 와 같은 말. 예전 '✓ 확정'
       const badge = (isBooked ? `<span class="cal-session-badge booked">✓ ${ds < localDate() ? '관람' : '예매'}</span>`
-        : isDone ? '<span class="cal-session-badge tent">미정</span>' : '') + transBadge
-        + (recs.some(r => tkState(r) === 'selling') ? '<span class="mark-sell">양도 예정</span>' : '');
+        : isDone ? '<span class="cal-session-badge tent">미정</span>' : '') + transBadge;
       const castStr = ROLES.map(r => s[r.key]).filter(Boolean).join(' · ');
       const evDots = getEvents().filter(ev => ev.times && ev.times.length && eventHitsSession(ev, ds, s.time))
         .map(ev => `<span class="cal-event-dot" title="${esc(ev.name)}" style="background:${esc(ev.color||'var(--accent)')};display:inline-block;vertical-align:middle;margin:0 4px 1px 0;"></span>`).join('');
@@ -3100,7 +3078,7 @@ function toggleMoneyBlur() {
 function renderStats() {
   const records  = watchedOnly(getRecords());   // 양도 제외
   const schedule = getSchedule();
-  // 회차 기준 (11/29 기록 구조 B) — 같은 회차 여러 장 = 1, 지난 회차 = 관람, 오늘부터 예매(양도 예정 포함) = 예정, 미정은 세지 않음
+  // 회차 기준 (11/29 기록 구조 B) — 같은 회차 여러 장 = 1, 지난 회차 = 관람, 오늘부터 예매 = 예정, 미정(옛 양도 예정 포함)은 세지 않음
   const sess = sessionStats(records).filter(x => x.kind === 'seen' || x.kind === 'next');
 
   // 배우별 관람 횟수
@@ -3142,7 +3120,7 @@ function queryPairStats() {
   const schedule = getSchedule();
   const records  = watchedOnly(getRecords());   // 양도 제외
   // 회차 기준 (11/29 기록 구조 B, 허브 통계와 같은 규칙) — 같은 회차 여러 장 = 1,
-  // 지난 회차 = 관람, 오늘부터 예매(양도 예정 포함) = 예정, 미정은 따로 (표 장수·미정·미래를 '관람'에 세던 것을 고침)
+  // 지난 회차 = 관람, 오늘부터 예매 = 예정, 미정(옛 양도 예정 포함)은 따로 (표 장수·미정·미래를 '관람'에 세던 것을 고침)
   const sess = sessionStats(records);
   const live = sess.filter(x => x.kind === 'seen' || x.kind === 'next');
 
@@ -4011,7 +3989,7 @@ function openFromHub() {
 // - 예전 방식으로 이미 가져간 기기는 한 번 더(`hubImportFix_<NS>`) 빠진 둘째 장만 채운다 — 그 회차에 허브에서 가져온 표가 있을 때만
 //   (앱에서 따로 적은 표와 겹칠 수 있는 회차는 건드리지 않는다)
 // - 허브 표 메모(h.memo)는 그 표의 메모(memo)로. 회차 메모·사진(notes)은 허브가 날짜 창 📝 에 따로 보이므로 표 메모에 넣지 않는다
-// - 상태: tentative → isBooked:false, 양도 예정(selling·salePrice)·받은 사람(transferTo)은 그대로 옮긴다
+// - 상태: tentative·옛 양도 예정(selling) → isBooked:false(미정), 받은 사람(transferTo)은 그대로 옮긴다. selling·salePrice 는 옮기지 않는다 (12/5)
 // - 허브 원본은 지우지 않는다.
 // - 허브는 앱으로 바뀐 작품의 메모를 'app_narcissus2026__…' 키로 찾는다 → 메모를 그 키로 복사해 허브에서도 계속 보이게 한다.
 const HUB_SHOW_ID = 'narcissus2026';
@@ -4081,7 +4059,7 @@ async function importHubRecords() {
     if (dup || (repair && (!h.id || !same.some(r => String(r.importedFrom || '').startsWith('hub:'))))) { skipped++; continue; }
     const s = schedule.find(x => x.date === h.date && x.time === time) || {};
     const memo = [typeof h.memo === 'string' ? h.memo.trim() : '', seat.leftover ? `허브 좌석: ${seat.leftover}` : ''].filter(Boolean).join('\n');
-    const tr = h.status === ST_TRANSFERRED, tent = !tr && !!h.tentative, now = new Date().toISOString();
+    const tr = h.status === ST_TRANSFERRED, tent = !tr && !!(h.tentative || h.selling), now = new Date().toISOString();
     const rec = {
       id: uuid(), date: h.date, time,
       isBooked: !tent, castManual: false,
@@ -4094,8 +4072,6 @@ async function importHubRecords() {
       importedFrom: from,
       createdAt: now, updatedAt: h.updatedAt || now
     };
-    if (!tr && !tent && h.selling) rec.selling = true;
-    if (Number(h.salePrice) > 0) rec.salePrice = Number(h.salePrice);
     ROLES.forEach(role => { rec[role.key] = s[role.key] || ''; });
     const nk = `${h.date}__${time}`;
     if (!repair && !photoDone.has(nk)) {

@@ -134,7 +134,7 @@
     if (quick === 'slow') load.then(ok => {
       if (!ok || !getApps().some(a => a.id === id)) return;
       renderCalendar();
-      if (document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs);
+      if (document.getElementById('ov-detail').classList.contains('open') && _customFormDs) openDay(_customFormDs, true);
       if (!document.getElementById('home-search').hidden) renderSearch();
     });
     // 못 받았거나 아직이면 찾기에서 이미 받아 둔 회차를 쓴다

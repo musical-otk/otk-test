@@ -301,7 +301,7 @@
       return;
     }
     if (once && (getAttended()[ds] || []).some(r => recHit(r, w.id, s))) {
-      toast('이미 이 회차 예매 기록이 있어요'); closeCustomForm(); renderCalendar(); openDay(ds); return;
+      const back = !!_cfFromDay; toast('이미 이 회차 예매 기록이 있어요'); closeCustomForm(); renderCalendar(); openDay(ds, back); return;
     }
     if (_cfRec !== s) cfEnterRec(s);
     if (!(await xrSave())) return;
@@ -312,14 +312,15 @@
       notes[nk] = { memo: old.memo || '', photoIds: [...(old.photoIds || []), ...photoIds] };
       saveNotes(notes);
     }
+    const back = !!_cfFromDay;
     closeCustomForm();
     toast('🎫 ' + w.name + (ds < todayStr ? ' 관람 기록' : ' 예매 기록') + '으로 저장했어요');
-    renderCalendar(); openDay(ds);
+    renderCalendar(); openDay(ds, back);
   }
   function openCustomFormForDay() { openCustomForm(_customFormDs); }
   function closeCustomForm() {
     document.getElementById('ov-custom').classList.remove('open'); cfRecReset();
-    if (_cfFromDay) { const ds = _cfFromDay; _cfFromDay = ''; openDay(ds); }   // 저장·지우기 뒤에도 바뀐 내용으로 다시 그린다
+    if (_cfFromDay) { const ds = _cfFromDay; _cfFromDay = ''; openDay(ds, true); }   // 저장·지우기 뒤에도 바뀐 내용으로 다시 그린다
   }
 
   function renderCustomPhotosArea(photos) {

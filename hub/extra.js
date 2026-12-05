@@ -76,6 +76,7 @@
     _xrFromDay = det.classList.contains('open') ? _customFormDs : '';
     det.classList.remove('open');
     document.getElementById('ov-extra-rec').classList.add('open');
+    document.querySelector('#ov-extra-rec .sheet').scrollTop = 0;   // 창을 같이 쓰니 지난번 내린 자리로 열리지 않게 (12/5)
   }
   // 기록 칸(#xr-fields: 상태·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
   function xrFieldsTo(slotId) {
@@ -103,6 +104,7 @@
     _xr.floors = plan && plan.length > 1 && plan.every(f => /^\d+층$/.test(f.name)) ? plan.map(f => f.name) : null;
     // 앱 기록은 층(seatFloor)이 따로 — 층 고르기가 없는 작품은 '1층 B' 처럼 붙여 보여 주고, 안 고쳤으면 저장할 때 그대로 둔다
     _xr.floor = _xr.floors ? (rec?.seatFloor && _xr.floors.includes(rec.seatFloor) ? rec.seatFloor : '') : null;
+    _xr.floor0 = _xr.floor;   // 처음 보여 준 층 — 옛 기록 층 이름이 '1'(1층 아님)이어도 안 고쳤으면 그대로 저장 (12/5)
     _xr.seatShown = appShape ? (_xr.floors && _xr.floor ? (rec?.seatZone || '') : [rec?.seatFloor, rec?.seatZone].filter(Boolean).join(' ')) : (rec?.seatZone || '');
     document.getElementById('xr-zone').value  = _xr.seatShown;
     document.getElementById('xr-num').value   = rec?.seatNumber ?? '';
@@ -202,12 +204,13 @@
   }
   function closeExtraRec() {
     document.getElementById('ov-extra-rec').classList.remove('open');
-    if (_xrFromDay) { const ds = _xrFromDay; _xrFromDay = ''; openDay(ds); }
+    if (_xrFromDay) { const ds = _xrFromDay; _xrFromDay = ''; openDay(ds, true); }
   }
   function afterExtraRec() {
+    const back = !!_xrFromDay;
     closeExtraRec(); renderCalendar(); if (!_xr.appShape) renderExtraPage(_xr.appId);   // 전용 페이지 작품은 그 틀(iframe)을 덮으면 안 된다
     // 찾기에서 왔으면 찾기 화면을 그대로 두고 표시만 갱신한다
-    if (!document.getElementById('home-search').hidden) renderSearch(); else openDay(_xr.ds);
+    if (!document.getElementById('home-search').hidden) renderSearch(); else openDay(_xr.ds, back);
   }
   // 좌석 칸 → 앱 기록 좌석(층·열·번). 층 고르기가 있으면 그 층, 없으면 열 칸에 적은 '1층 C' 의 층
   function xrAppSeat(zone, numRaw) {
@@ -239,7 +242,7 @@
     let next;
     if (_xr.appShape) {   // 전용 페이지 기록 모양 — 별점·할인 같은 앱 칸은 건드리지 않는다
       const zone = val('xr-zone').trim();
-      const same = old && zone === _xr.seatShown && String(old.seatNumber ?? '') === num && (!_xr.floors || (_xr.floor || '') === (old.seatFloor || ''));
+      const same = old && zone === _xr.seatShown && String(old.seatNumber ?? '') === num && (!_xr.floors || (_xr.floor || '') === (_xr.floor0 || ''));
       const as = same ? { seatFloor: old.seatFloor, seatZone: old.seatZone, seatNumber: old.seatNumber } : xrAppSeat(zone, num);
       const cast = _xr.row ? Object.fromEntries(getActorFields(_xr.row).filter(k => !String(k).startsWith('_')).map(k => [k, bareName(_xr.row[k])])) : {};
       const base = old || { id, date: _xr.ds, time: _xr.time, ...cast, castManual: false, discountType: null, paidDiff: false,

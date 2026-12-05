@@ -643,11 +643,104 @@ async def fix1205(b):
         await pg.context.close()
 
 
+# ── 12/5 출시 전 리뷰 A — 날짜 창 맨 위·목록 양도 표시·백업 합치기·좌석 층·찾기에서 기록 창 ──
+async def fix1205b(b):
+    pg, errs = await page(b)
+    await pg.set_viewport_size({'width': 360, 'height': 560})
+    st = await es(pg, """async()=>{await addPresetById('app_narcissus2026',true); await addPresetById('app_ikkisup',true); renderFrames(); await loadSeatPlans();
+      const rowsOf2=async id=>{const a=getApps().find(x=>x.id===id); return (await fetch(a.scheduleUrl).then(r=>r.json())).filter(r=>r.date>=todayStr).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))};
+      const N=await rowsOf2('app_narcissus2026'), I=await rowsOf2('app_ikkisup');
+      const I2=I.find(r=>N.some(n=>n.date===r.date)) || null;   // 날골과 같은 날 이끼숲 — 목록 '내 일정' 줄
+      window._N=N; window._I2=I2;
+      const nk=recKeyOf('app_narcissus2026'), ik=recKeyOf('app_ikkisup');
+      localStorage.setItem(nk, JSON.stringify([
+        {id:'n1',date:N[0].date,time:N[0].time,isBooked:true,status:'관람',seatFloor:'1층',seatZone:'C',seatNumber:7},
+        {id:'n2',date:N[1].date,time:N[1].time,isBooked:true,status:'양도',transferTo:'트위터 양도 아주 긴 받은 사람',seatFloor:'1층',seatZone:'D',seatNumber:3},
+        {id:'n3',date:N[2].date,time:N[2].time,isBooked:true,status:'관람',seatFloor:'1',seatZone:'E',seatNumber:9,memo:'옛 기록'}]));
+      if (I2) localStorage.setItem(ik, JSON.stringify([{id:'i1',date:I2.date,time:I2.time,isBooked:true,status:'양도',transferTo:'트위터 양도 아주 긴 받은 사람',seatFloor:'1층',seatZone:'B',seatNumber:2}]));
+      // 긴 날 — 내 일정 여러 개로 날짜 창이 넘치게
+      saveCustom([...getCustom(), ...[1,2,3,4,5,6,7,8,11,12,13,14,15,16,17,18].map(i=>({id:9000+i, kind:'show', date:i>10?N[1].date:N[0].date, time:(10+i)+':00', name:'긴 날 '+i, place:'어딘가', color:COLOR_PALETTE[1], photoIds:[]}))]);
+      renderCalendar(); return [N.length, !!I2]}""")
+    if not isinstance(st, list):
+        check('[12/5b] 준비: 날골·이끼숲 기록', False, st); await pg.context.close(); return
+    await pg.wait_for_timeout(1000)
+    # 1. 날짜 창 — 내려 두고 닫은 뒤 다른 날을 열면 맨 위 (창이 넘치게 낮은 화면)
+    await pg.set_viewport_size({'width': 360, 'height': 420})
+    sc = await es(pg, """async()=>{const ds=Object.keys(getAttended()).filter(k=>k>=todayStr).sort(); const sh=document.getElementById('sheet-detail'), w=ms=>new Promise(r=>setTimeout(r,ms));
+      let best=null; for (const d of ds) { await openDay(d); const h=sh.scrollHeight-sh.clientHeight; if (!best || h>best[1]) best=[d,h]; closeOverlays(); }
+      const other=window._N[1].date===best[0]?window._N[0].date:window._N[1].date;   // 둘 다 넘치는 날
+      await openDay(best[0]); await w(300); sh.scrollTop=99999; const down=sh.scrollTop; document.getElementById('sheet-close').click(); await w(400);
+      await openDay(other); await w(300); const top1=sh.scrollTop, otherH=sh.scrollHeight-sh.clientHeight; closeOverlays(); await w(400);
+      await openDay(best[0]); await w(300); const top2=sh.scrollTop;
+      // 날짜 창 → 기록 창 → 닫으면 날짜 창으로, 같은 날이면 내려 둔 자리 그대로
+      sh.scrollTop=80; const kept0=sh.scrollTop; const r=(getAttended()[best[0]]||[])[0];
+      openExtraRec(best[0], r.time||'', r.appId, '', r.rid); const recOpen=document.getElementById('ov-extra-rec').classList.contains('open');
+      closeExtraRec(); await w(400);
+      return {best, other, otherH, down, top1, top2, recOpen, back: document.getElementById('ov-detail').classList.contains('open'), kept0, kept: sh.scrollTop}}""")
+    check('[12/5b 1] 날짜 창: 내려 두고 닫은 뒤 다른 날·같은 날을 열면 맨 위(scrollTop 0)',
+          isinstance(sc, dict) and sc['down'] > 0 and sc['otherH'] > 100 and sc['top1'] == 0 and sc['top2'] == 0, sc)
+    check('[12/5b 1] 날짜 창 → 기록 창 → 닫기: 날짜 창으로 돌아가고 자리 그대로',
+          isinstance(sc, dict) and sc['recOpen'] and sc['back'] and sc['kept0'] > 0 and abs(sc['kept'] - sc['kept0']) <= 1, sc)
+    so = await es(pg, """async()=>{closeOverlays(); const N=window._N, w=ms=>new Promise(r=>setTimeout(r,ms)), out={};
+      openEvSess('app_narcissus2026', N[3].date, N[3].time, '', -1); await w(300); let sh=document.querySelector('#ov-ev .sheet'); sh.scrollTop=99999; out.evDown=sh.scrollTop; closeEvSheet();
+      openEvSess('app_narcissus2026', N[4].date, N[4].time, '', -1); await w(300); out.evTop=sh.scrollTop; closeEvSheet();
+      openExtraRec(N[0].date, N[0].time, 'app_narcissus2026', '', 'n1'); sh=document.querySelector('#ov-extra-rec .sheet'); sh.scrollTop=99999; out.recDown=sh.scrollTop; closeExtraRec();
+      openExtraRec(N[2].date, N[2].time, 'app_narcissus2026', '', 'n3'); out.recTop=sh.scrollTop; closeExtraRec(); closeOverlays(); return out}""")
+    check('[12/5b 1] 회차 자세히·기록 창도 다시 열면 맨 위', isinstance(so, dict) and so['evTop'] == 0 and so['recTop'] == 0 and (so['evDown'] > 0 or so['recDown'] > 0), so)
+    await pg.set_viewport_size({'width': 360, 'height': 560})
+    # 2. 작품 목록(내 일정 켬): 시각·날짜 칸엔 짧은 표시만 — 받은 사람 없음, 칸 밖으로 안 나감
+    await es(pg, "closeOverlays(); showSearch()"); await pg.wait_for_timeout(500)
+    await es(pg, "pickSearch('work','app_narcissus2026')"); await pg.wait_for_timeout(1000)
+    if not await es(pg, "myMine()"): await es(pg, "toggleMyMine()")
+    await pg.wait_for_timeout(600)
+    mk = await es(pg, """(()=>[...document.querySelectorAll('.srch-sess .ml-mk')].map(m=>{const row=m.closest('.srch-row'), c=row.querySelector('.ml-c'), r=m.getBoundingClientRect(), p=m.parentElement===row?row.querySelector('.ml-t'):m.parentElement;
+      return {t:m.textContent.trim(), mine: row.classList.contains('ml-mine'), over: m.scrollWidth - m.clientWidth, right: Math.round(r.right), colRight: Math.round(p.getBoundingClientRect().right), cLeft: c?Math.round(c.getBoundingClientRect().left):9999}}))()""")
+    bad = [x for x in (mk if isinstance(mk, list) else []) if '트위터' in x['t'] or x['over'] > 1 or x['right'] > x['colRight'] + 1 or x['right'] > x['cLeft']]
+    sold = [x for x in (mk if isinstance(mk, list) else []) if x['t'] == '양도']
+    check("[12/5b 2] 목록 표 표시: '○ 양도'만(받은 사람 없음), 시각·날짜 칸 안에 — 카드 줄·내 일정 줄",
+          isinstance(mk, list) and len(sold) >= (2 if st[1] else 1) and any(x['mine'] for x in sold) == st[1] and not bad, [len(mk) if isinstance(mk, list) else mk, sold[:2], bad[:3]])
+    if await es(pg, "myMine()"): await es(pg, "toggleMyMine()")
+    # 5. 찾기 → 회차 자세히 → 예매 기록: 뒤는 찾기 그대로, 닫으면 같은 자리
+    await es(pg, "scrollTo(0, 500)"); await pg.wait_for_timeout(300)
+    f5 = await es(pg, """async()=>{const N=window._N, w=ms=>new Promise(r=>setTimeout(r,ms)), y0=scrollY;
+      openEvSess('app_narcissus2026', N[5].date, N[5].time, '', -1); await w(400);
+      const btn=[...document.querySelectorAll('#ov-ev .ev-btn')].find(b=>/기록|수정/.test(b.textContent)); if(!btn) return 'no btn'; btn.click(); await w(800);
+      const a={y0, rec: document.getElementById('ov-extra-rec').classList.contains('open'), search: !document.getElementById('home-search').hidden, y1: scrollY};
+      closeExtraRec(); await w(300); a.searchAfter=!document.getElementById('home-search').hidden; a.y2=scrollY;
+      // 저장해도 찾기 그대로
+      openEvSess('app_narcissus2026', N[5].date, N[5].time, '', -1); await w(400);
+      [...document.querySelectorAll('#ov-ev .ev-btn')].find(b=>/기록|수정/.test(b.textContent)).click(); await w(800);
+      await saveExtraRec(); await w(600); a.searchSaved=!document.getElementById('home-search').hidden; a.daySaved=document.getElementById('ov-detail').classList.contains('open'); a.y3=scrollY;
+      return a}""")
+    check("[12/5b 5] 찾기 → 회차 자세히 → '예매 기록': 뒤는 찾기 화면 그대로, 닫거나 저장하면 찾기·같은 자리",
+          isinstance(f5, dict) and f5['rec'] and f5['search'] and f5['searchAfter'] and f5['searchSaved'] and not f5['daySaved']
+          and f5['y0'] > 0 and abs(f5['y1'] - f5['y0']) <= 2 and abs(f5['y2'] - f5['y0']) <= 2 and abs(f5['y3'] - f5['y0']) <= 2, f5)
+    # 4. 층 고르기 작품의 옛 기록(seatFloor '1') — 아무것도 안 고치고 저장하면 좌석·메모 그대로
+    f4 = await es(pg, """async()=>{closeOverlays(); const N=window._N, k=recKeyOf('app_narcissus2026');
+      openExtraRec(N[2].date, N[2].time, 'app_narcissus2026', '', 'n3'); const floors=_xr.floors, shown=document.getElementById('xr-zone').value;
+      await saveExtraRec(); const r=JSON.parse(localStorage.getItem(k)).find(x=>x.id==='n3');
+      return {floors, shown, seat:[r.seatFloor, r.seatZone, r.seatNumber], memo:r.memo}}""")
+    check("[12/5b 4] 층 고르기 작품 옛 기록(seatFloor '1') 그냥 저장 — 좌석 그대로, 메모에 안 붙음",
+          isinstance(f4, dict) and f4['floors'] and f4['seat'] == ['1', 'E', 9] and f4['memo'] == '옛 기록', f4)
+    # 3. 백업 합치기: id 있는 기록은 id 로만, id 없는 옛 기록은 회차+좌석이 같을 때만 같은 표
+    f3 = await es(pg, """(()=>{const S={date:'2026-12-23',time:'20:00'};
+      const dev=[{...S,id:1001,status:'관람'}], bak=[{...S,id:1001,status:'관람'},{...S,id:1002,isBooked:false},{...S,id:1003,status:'양도',transferTo:'A'}];
+      const a=mergeVal(dev,bak).map(r=>r.id);
+      const dev2=[{...S,seatFloor:'1층',seatZone:'B',seatNumber:3}], bak2=[{...S,seatFloor:'1층',seatZone:'B',seatNumber:3},{...S,seatFloor:'1층',seatZone:'B',seatNumber:4}];
+      const b=mergeVal(dev2,bak2).map(r=>r.seatNumber);
+      const c=mergeVal([{...S,id:'x1',memo:'기기',updatedAt:'2026-12-02'}],[{...S,id:'x1',memo:'백업',updatedAt:'2026-12-01'}]).map(r=>r.memo);
+      return {a,b,c}})()""")
+    check('[12/5b 3] 백업 합치기: 같은 회차 다른 id 표 모두 들어옴, id 없는 표는 회차+좌석이 같을 때만 하나로, 같은 id 는 새 쪽',
+          isinstance(f3, dict) and sorted(f3['a']) == [1001, 1002, 1003] and f3['b'] == [3, 4] and f3['c'] == ['기기'], f3)
+    check('[12/5b] 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         only = os.environ.get('RV_ONLY')   # 예: RV_ONLY=fixes — 몇 개만 다시 돌릴 때
-        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205):
+        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b):
             if only and f.__name__ not in only.split(','): continue
             try: await f(b)
             except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])
