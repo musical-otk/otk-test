@@ -20,8 +20,8 @@ body { color: #a8a0b2; font-family: Gowun, 'Apple SD Gothic Neo', 'Malgun Gothic
 .btn:disabled { opacity: .45; cursor: default; }
 .btn[hidden] { display: none; }
 .stage { padding: 0 14px 24px; }
-/* 카드 = 2400×1800 canvas 한 장. 화면에서는 폭에 맞춰 줄이기만 한다 (저장본과 같은 그림) */
-#card { display: block; width: 100%; max-width: 1200px; height: auto; aspect-ratio: 4 / 3; margin: 0 auto; background: #1f1b25; }
+/* 카드 = 2배 크기 canvas 한 장 (1200×1020 → 2400×2040, 크기는 layout.json 의 card). 화면에서는 폭에 맞춰 줄이기만 한다 (저장본과 같은 그림) */
+#card { display: block; width: 100%; max-width: 1200px; height: auto; aspect-ratio: 1200 / 1020; margin: 0 auto; background: #1f1b25; }
 .msg { text-align: center; color: #7f7688; font-size: 13px; padding: 8px 16px 0; min-height: 1.6em; }
 </style>
 </head>
@@ -31,7 +31,7 @@ body { color: #a8a0b2; font-family: Gowun, 'Apple SD Gothic Neo', 'Malgun Gothic
   <button class="btn" id="btn-share" hidden disabled>공유</button>
   <button class="btn" id="btn-save" disabled>이미지 저장</button>
 </div>
-<div class="stage"><canvas id="card" width="2400" height="1800" aria-label="V에버애프터 정산판"></canvas></div>
+<div class="stage"><canvas id="card" width="2400" height="2040" aria-label="V에버애프터 정산판"></canvas></div>
 <div class="msg" id="msg">기록을 불러오는 중…</div>
 
 <script>
@@ -46,6 +46,8 @@ const PAIR_ROLES = ['francis', 'remy', 'joy'];
 const APP_PREFIX = 'ever_';          // index.html 의 APP_PREFIX 와 같아야 한다
 const FILE_NAME  = 'V에버애프터_정산판';
 const SEAT_PAL   = ['#6b3a46', '#9c4a44', '#d99a8f'];   // 1회 · 2회 · 3회+
+const BAND_MARK  = '#6b3a46';   // 공연 기간 띠 — 본 날 표시 (좌석 1회 색과 같게)
+const BAND_NUM   = '#9c6a74';   // 달별 숫자
 // ════════════════════════════════
 
 const $ = id => document.getElementById(id);
@@ -108,7 +110,7 @@ function compute(L, schedule, records) {
   const heat = {};
   sorted.forEach(r => { if (r.seatFloor && r.seatZone && r.seatNumber) { const k = `${r.seatFloor}-${r.seatZone}-${r.seatNumber}`; heat[k] = (heat[k] || 0) + 1; } });
   return {
-    n: sorted.length, casts, heat,
+    n: sorted.length, casts, heat, dates: sorted.map(r => r.date),
     first: sorted[0]?.date, last: sorted[sorted.length - 1]?.date,
     count: (role, actor) => casts.filter(c => c[role] === actor).length,
     // 배우는 배역을 가리지 않고 한 사람으로 센다 (이준우 프란체스 + 특공 레미)
@@ -118,8 +120,10 @@ function compute(L, schedule, records) {
 }
 
 function draw(g, L, statics, d) {
+  const W = L.card ? L.card.w : 1200, H = L.card ? L.card.h : 900;
+  if (g.canvas.width !== W * 2 || g.canvas.height !== H * 2) { g.canvas.width = W * 2; g.canvas.height = H * 2; g.canvas.style.aspectRatio = W + ' / ' + H; }
   g.setTransform(2, 0, 0, 2, 0, 0);
-  g.drawImage(statics.base, 0, 0, 1200, 900);
+  g.drawImage(statics.base, 0, 0, W, H);
   g.textBaseline = 'alphabetic';
 
   // TOTAL — 금속 결 (위→아래 그라데이션, 화면 디자인의 .metal 과 같은 색)
@@ -140,6 +144,16 @@ function draw(g, L, statics, d) {
   for (const [k, x, y, w, h] of L.seats) {
     const v = d.heat[k];
     if (v) { g.fillStyle = SEAT_PAL[Math.min(v, 3) - 1]; roundRect(g, x, y, w, h, 1.5); }
+  }
+  // 공연 기간 띠 — 본 날에 긴 표시(좌석 1회 색), 달 경계 아래 그 달에 본 횟수
+  const B = L.band;
+  if (B) {
+    const d0 = Date.parse(B.start + 'T00:00:00Z'), N = (Date.parse(B.end + 'T00:00:00Z') - d0) / 864e5;
+    const xOf = s => B.days[s] ?? B.x0 + (B.x1 - B.x0) * (Date.parse(s + 'T00:00:00Z') - d0) / 864e5 / N;
+    g.fillStyle = BAND_MARK;
+    for (const s of new Set(d.dates)) if (s >= B.start && s <= B.end) g.fillRect(xOf(s) - B.mark.w / 2, B.mark.y, B.mark.w, B.mark.h);
+    g.textAlign = 'left'; g.font = F.fell(15); g.fillStyle = BAND_NUM;
+    for (const mo of B.months) { const n = d.dates.filter(s => s.startsWith(mo.key)).length; if (n) g.fillText(String(n), mo.x, mo.baseline); }
   }
   if (!d.n) return;
 

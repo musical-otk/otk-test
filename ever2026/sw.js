@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ever2026-v26';   // v26: 정산판 그림을 ?v=버전 으로 받음(옛 그림 캐시와 어긋남 방지) / v25: 정산판을 구운 그림 + canvas 로 (recap.html·recap/) — 처음 열 때 받아 캐시에 남는다 (아래 fetch)
+const CACHE_NAME = 'ever2026-v27';   // v27: 정산판 아래 공연 기간 띠(카드 1200×1020) / v26: 정산판 그림을 ?v=버전 으로 받음(옛 그림 캐시와 어긋남 방지) / v25: 정산판을 구운 그림 + canvas 로 (recap.html·recap/) — 처음 열 때 받아 캐시에 남는다 (아래 fetch)
 const CACHE_PREFIX = 'ever2026-';   // 같은 origin 의 다른 앱 캐시는 건드리지 않는다
 const NO_CACHE = /[?&]t=\d+/;   // 스케줄·이벤트 json 은 매번 새 주소라 캐시에 쌓지 않는다
 // 폴더 배포라 주소가 /ever2026/ (실서비스) 또는 /otk-test/ever2026/ (테스트) — sw.js 위치에서 구한다
