@@ -712,6 +712,23 @@ t('V. 달력 막대', '같은 이름·색 이벤트는 이어지는 날끼리 �
   solo.forEach(e => ok(W.mergeEventSpans(real).some(m => m.name === e.name && m.startDate === e.startDate && m.endDate === e.endDate), '혼자인 이벤트는 그대로: ' + e.name));
 });
 
+// ── 날짜 창: 회차별로 나뉜 같은 이름 이벤트 묶기 ────────────
+t('V. 달력 막대', '날짜 창 이벤트 — 같은 이름·같은 설명은 한 줄(시간 없이), 설명이 다르면 회차 순 한 줄씩 + 시간 + 회차별 설명(공통 끝 괄호는 뺌)', () => {
+  const ev = (time, desc, name) => ({ name: name || '묶기 검사', color: '#123456', startDate: '2026-01-01', endDate: '2026-01-01', times: time ? [time] : undefined, description: desc, url: 'https://x.com/a' });
+  let r = W.groupDayEvents([ev('18:00', '같은 말'), ev('14:00', '같은 말')]);
+  eq(r.length, 1, '설명이 같으면 한 줄');
+  eq(r[0].own, '', '설명은 안 붙임');
+  eq(r[0].times, '', '같은 설명 줄의 시간');
+  eq(W.groupDayEvents([ev('', '막공'), ev('', '막공')]).map(x => x.times + '|' + x.own), ['|'], '시간 없는 같은 이벤트 둘 → 한 줄');
+  r = W.groupDayEvents([ev('19:00', 'M13 나를 잊고 (공통 안내. 4종)'), ev('', '딴 이벤트', '다른 이름'), ev('15:00', 'M4 별 헤는 밤 (공통 안내. 4종)')]);
+  eq(r.map(x => x.ev.name + '|' + x.times + '|' + x.own), ['묶기 검사|15:00|M4 별 헤는 밤', '묶기 검사|19:00|M13 나를 잊고', '다른 이름||'], '시간 순 + 공통 끝 괄호 뺌 + 다른 이름은 그대로');
+  r = W.groupDayEvents([ev('19:00', 'B (나)'), ev('15:00', 'A (가)')]);
+  eq(r.map(x => x.own), ['A (가)', 'B (나)'], '끝 괄호가 서로 다르면 설명 전체');
+  eq(W.groupDayEvents([ev('19:00', 'B (안내(촬영 불가), 끝.)'), ev('15:00', 'A (안내(촬영 불가), 끝.)')]).map(x => x.own), ['A', 'B'], '공통 끝 괄호 안에 괄호가 또 있어도 뺌');
+  const src = W.renderCalDayPanel.toString();
+  ok(src.includes('groupDayEvents(') && src.includes('esc(times)') && src.includes('esc(own)') && src.includes('안내 ↗'), '날짜 창이 묶기를 쓰고 글자를 이스케이프하며 안내 링크를 줄마다 둔다');
+});
+
 // ── 실행 ──────────────────────────────────────────────
 function run() {
   let pass = 0, fail = 0;
