@@ -134,7 +134,7 @@
     getCustom().filter(e => customKind(e) === 'show' && e.date).forEach(e => {
       const cast = castNames(e.cast).map(n => e.castIds && e.castIds[n] ? n + NAME_TAG + e.castIds[n] : PEOPLE[n] ? n + '(?)' : n);
       out.push({ ds: e.date, time: e.time || '', key: 'c|' + norm(e.name), name: e.name, icon: customIcon(e), color: e.color || '#888', cast,
-        skip: e.tentative ? 'tent' : '' });
+        skip: e.transferred ? 'trans' : e.tentative ? 'tent' : '' });   // 양도한 내 일정은 표 양도처럼 세지 않는다 (12/5)
     });
     return out;
   }

@@ -116,10 +116,6 @@
       <input class="form-input" type="text" id="cf-name" placeholder="공연 이름" autocomplete="off" oninput="cfNameInput()">
       <div class="cf-sugg cf-show" id="cf-sugg" hidden></div>
     </div>
-    <div class="form-row cf-own">
-      <div class="form-label">아이콘</div>
-      <div class="cf-icons" id="cf-icons"></div>
-    </div>
     <div class="form-row">
       <div class="form-label">날짜</div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -135,13 +131,7 @@
     </div>
     <!-- 등록 작품 회차를 고르면 기록 창의 기록 칸(#xr-fields)이 여기로 온다 (11/29) -->
     <div id="cf-rec-slot"></div>
-    <div class="form-row cf-show cf-own">
-      <div class="form-label">좌석 (선택)</div>
-      <div style="display:flex;gap:6px">
-        <input class="form-input" type="text" id="cf-seat-zone" placeholder="열 (예: B)" style="flex:1">
-        <input class="form-input" type="number" id="cf-seat-num" placeholder="번호" style="flex:1">
-      </div>
-    </div>
+    <!-- 허브에 없는 공연 — 기록 창과 같은 순서: 출연·장소 → [예매·미정·양도] → 좌석 → 가격 → 메모, 꾸미기(아이콘·색·사진)는 맨 아래 (12/5) -->
     <div class="form-row cf-show cf-own">
       <div class="form-label">출연 (선택)</div>
       <input class="form-input" type="text" id="cf-cast" placeholder="예: 이재균, 손지윤" autocomplete="off" oninput="cfCastInput()">
@@ -153,20 +143,33 @@
       <div class="cf-sugg" id="cf-place-sugg" hidden></div>
     </div>
     <div class="form-row cf-show cf-own">
-      <div class="form-label">금액 · 예매처 (선택)</div>
+      <div class="seg-view xr-st" id="cf-st"></div>
+    </div>
+    <div class="form-row cf-show cf-own" id="cf-trans-row" hidden>
+      <div class="form-label">받은 사람 (선택)</div>
+      <input class="form-input" type="text" id="cf-trans-to" placeholder="이름·아이디">
+    </div>
+    <div class="form-row cf-show cf-own">
+      <div class="form-label">좌석 (선택)</div>
       <div style="display:flex;gap:6px">
-        <input class="form-input" type="number" id="cf-price" placeholder="금액" style="flex:1">
-        <input class="form-input" type="text" id="cf-vendor" placeholder="예매처" style="flex:1">
+        <input class="form-input" type="text" id="cf-seat-zone" placeholder="열 (예: 2층 B)" style="flex:1;min-width:0">
+        <input class="form-input" type="number" id="cf-seat-num" placeholder="번호" style="flex:1;min-width:0">
+      </div>
+    </div>
+    <div class="form-row cf-show cf-own">
+      <div class="form-label">가격 · 예매처 (선택)</div>
+      <div style="display:flex;gap:6px">
+        <input class="form-input" type="number" id="cf-price" placeholder="금액" style="flex:1;min-width:0">
+        <input class="form-input" type="text" id="cf-vendor" placeholder="예매처" style="flex:1;min-width:0">
       </div>
     </div>
     <div class="form-row cf-own">
       <div class="form-label">메모 (선택)</div>
-      <input class="form-input" type="text" id="cf-comment" placeholder="메모">
+      <textarea class="form-input" id="cf-comment" rows="3" placeholder="메모"></textarea>
     </div>
-    <div class="form-row cf-show cf-own">
-      <label style="display:flex;align-items:center;gap:8px;font-size:var(--fs-b)">
-        <input type="checkbox" id="cf-tent"> 미정
-      </label>
+    <div class="form-row cf-own">
+      <div class="form-label">아이콘</div>
+      <div class="cf-icons" id="cf-icons"></div>
     </div>
     <div class="form-row cf-own">
       <div class="form-label">색상</div>

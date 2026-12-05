@@ -16,8 +16,8 @@
   let _customPendingPhotos = []; // base64[] in memory during editing
 
   // 내 일정 — kind: 'show'(허브에 없는 공연, 좌석) | 'etc'(출장·운동… 아이콘, 기간). 옛 일정은 kind 가 없다 → 공연
-  const CF_ICONS = ['✈️', '🏃', '📝', '🍽️', '💼', '🎂', '🏥', '📌'];
-  const CF_SHOW_ICONS = ['🎭', '🎤', '🎻', '🎹', '🩰', '🎪', '🎬', '🌙'];
+  const CF_ICONS = ['✈️', '🏃', '📝', '🍽️', '💼', '🎂', '📌'];   // 7개 + 직접 칸 = 한 줄 (360에서도, 12/5 🏥·🌙 뺌)
+  const CF_SHOW_ICONS = ['🎭', '🎤', '🎻', '🎹', '🩰', '🎪', '🎬'];
   const cfIconList = () => document.getElementById('ov-custom').dataset.kind === 'etc' ? CF_ICONS : CF_SHOW_ICONS;
   const customKind = e => e.kind === 'etc' ? 'etc' : 'show';
   const customIcon = e => e.icon || (customKind(e) === 'etc' ? '📌' : '🎭');   // 공연도 고를 수 있다 (11/27)
@@ -32,6 +32,13 @@
   const customLabel = e => escHtml((customKind(e) === 'etc' || e.icon ? customIcon(e) + ' ' : '') + e.name);   // 공연은 직접 고른 아이콘만
   // 달력 월 칩 — 공연은 등록 작품 칩처럼 시각+이름만(고른 아이콘도 안 붙임), 기타만 아이콘 (11/29)
   const customChipLabel = e => escHtml((customKind(e) === 'etc' ? customIcon(e) + ' ' : '') + e.name);
+  // 공연 내 일정의 상태 — 표 한 장처럼 { transferred, transferTo, tentative } (예매·미정·양도, 12/5). 기타는 null
+  // 저장: 미정 tentative:true / 양도 transferred:true + transferTo / 예매는 둘 다 없음. 옛 일정 tentative 는 그대로 미정
+  const customRs = e => customKind(e) === 'show'
+    ? [{ transferred: !!e.transferred, transferTo: e.transferred ? String(e.transferTo || '') : '', tentative: !e.transferred && !!e.tentative }] : null;
+  const customSt = e => customKind(e) !== 'show' ? 'book' : e.transferred ? 'sold' : e.tentative ? 'tent' : 'book';
+  // 출연 칸 — 자동완성이 이름 뒤에 ', ' 를 붙여 '이한솔, 홍승안, ' 로 저장되면 끝에 점이 남았다(12/5). 빈 이름은 버린다
+  const castClean = str => String(str || '').split(/\s*[,·]\s*/).map(n => n.trim()).filter(Boolean);
   const customOn = (list, ds) => list.filter(e => e.date <= ds && ds <= (e.endDate || e.date));
   let _cfIcon = '📌';
   function setCfKind(k) {
@@ -58,7 +65,7 @@
     const list = cfIconList(), custom = list.includes(_cfIcon) ? '' : _cfIcon;
     document.getElementById('cf-icons').innerHTML = list.map(i =>
       `<button class="${i === _cfIcon ? 'on' : ''}" onclick="_cfIcon='${i}';renderCfIcons()">${i}</button>`).join('') +
-      `<input id="cf-icon-own" maxlength="4" placeholder="직접" value="${custom}" oninput="if(this.value.trim()){_cfIcon=this.value.trim();document.querySelectorAll('#cf-icons button').forEach(b=>b.classList.remove('on'))}">`;
+      `<input id="cf-icon-own" maxlength="4" placeholder="＋" aria-label="아이콘 직접 넣기" value="${custom}" oninput="if(this.value.trim()){_cfIcon=this.value.trim();document.querySelectorAll('#cf-icons button').forEach(b=>b.classList.remove('on'))}">`;
   }
   // 날짜 상세에서 열었으면 그날 — ✕·취소·바깥·뒤로·저장 뒤 날짜 상세로 돌아간다(메모 창과 같은 방식, 12/4). 다른 곳에서 열면 ''
   let _cfFromDay = '';
@@ -82,7 +89,9 @@
     document.getElementById('cf-place').value  = ev && ev.place ? ev.place : '';
     document.getElementById('cf-price').value  = ev && ev.price ? ev.price : '';
     document.getElementById('cf-vendor').value = ev && ev.vendor ? ev.vendor : '';
-    document.getElementById('cf-tent').checked = !!(ev && ev.tentative);
+    _cfSt = ev ? customSt(ev) : 'book';
+    document.getElementById('cf-trans-to').value = ev && ev.transferred ? ev.transferTo || '' : '';
+    renderCfState();
     // 고칠 때는 [삭제 · 저장], 새로 넣을 때는 [취소 · 저장] — 삭제는 카드가 아니라 여기서 (11/20)
     document.getElementById('cf-del').hidden = !ev;
     document.getElementById('cf-cancel').hidden = !!ev;
@@ -100,6 +109,14 @@
     document.getElementById('ov-custom').classList.add('open');
     document.getElementById('sheet-custom').scrollTop = 0;   // 앞서 내려 둔 자리 그대로 열려 제목이 안 보였다 (12/4)
   }
+  // 예매 · 미정 · 양도 — 기록 창(.seg-view.xr-st)과 같은 세 칸. 양도면 받은 사람 칸 (12/5, 예전 '미정' 체크 칸 #cf-tent 대신)
+  let _cfSt = 'book';
+  function renderCfState() {
+    document.getElementById('cf-st').innerHTML = XR_ST.map(([v, t]) =>
+      `<button class="seg-btn${v === _cfSt ? ' on' : ''}" data-st="${v}" onclick="setCfState('${v}')">${t}</button>`).join('');
+    document.getElementById('cf-trans-row').hidden = _cfSt !== 'sold';   // 글은 둔다 — 바꿨다 돌아와도 그대로
+  }
+  function setCfState(v) { _cfSt = v; renderCfState(); }
   // ── 공연명 자동완성 (11/17) ──
   // 허브 작품(이름·전체 이름·별칭)과 예전에 쓴 내 공연 이름을 띄운다.
   // 허브 작품을 고르고 그날 그 시각 회차가 있으면 내 일정이 아니라 그 작품 예매 기록으로 저장한다 — 캐스트·이벤트·양도 정보 복사가 붙는다
@@ -264,7 +281,7 @@
     // 이미 적은 값은 그대로 — 처음이면 내 일정 칸에서, 회차만 바꾸면 기록 칸에서
     const keep = _cfRec
       ? { zone: v('xr-zone'), num: v('xr-num'), price: v('xr-price'), memo: v('xr-memo'), st: _xr.st, to: v('xr-trans-to'), floor: _xr.floor }
-      : { zone: v('cf-seat-zone'), num: v('cf-seat-num'), price: v('cf-price'), memo: v('cf-comment'), st: document.getElementById('cf-tent').checked ? 'tent' : 'book' };
+      : { zone: v('cf-seat-zone'), num: v('cf-seat-num'), price: v('cf-price'), memo: v('cf-comment'), st: _cfSt, to: v('cf-trans-to') };
     xrInit(s.date, s.time || '', w.id, w.kind === 'data' ? s._showId || '' : '', 'new');
     set('xr-zone', keep.zone); set('xr-num', keep.num); set('xr-price', keep.price); set('xr-memo', keep.memo);
     set('xr-trans-to', keep.to);
@@ -281,7 +298,7 @@
     const zone = v('xr-zone').trim();
     set('cf-seat-zone', _xr.floor && zone ? _xr.floor + ' ' + zone : zone);
     set('cf-seat-num', v('xr-num')); set('cf-price', v('xr-price')); set('cf-comment', v('xr-memo'));
-    document.getElementById('cf-tent').checked = _xr.st === 'tent';
+    _cfSt = _xr.st; set('cf-trans-to', v('xr-trans-to')); renderCfState();
     cfRecReset();
     document.getElementById('custom-form-title').textContent = _customEditId ? '내 일정 수정' : '내 일정 추가';
   }
@@ -367,11 +384,13 @@
     const seatZone = kind === 'show' ? document.getElementById('cf-seat-zone').value.trim() : '';
     const seatNum = kind === 'show' ? document.getElementById('cf-seat-num').value : '';
     const fv = id => document.getElementById(id).value.trim();
+    const cast = castClean(fv('cf-cast')).join(', ');
     const extra = kind === 'etc' ? { kind, icon: _cfIcon || '📌', ...(endDate ? { endDate } : {}) }
       : { kind, ...(_cfIcon && _cfIcon !== '🎭' ? { icon: _cfIcon } : {}), ...(seatZone ? { seatZone } : {}), ...(seatNum !== '' ? { seatNumber: +seatNum } : {}),
-          ...(fv('cf-cast') ? { cast: fv('cf-cast') } : {}), ...(cfCastIdsKept(fv('cf-cast'))), ...(fv('cf-place') ? { place: fv('cf-place') } : {}),
+          ...(cast ? { cast } : {}), ...(cfCastIdsKept(cast)), ...(fv('cf-place') ? { place: fv('cf-place') } : {}),
           ...(Number(fv('cf-price')) ? { price: Number(fv('cf-price')) } : {}), ...(fv('cf-vendor') ? { vendor: fv('cf-vendor') } : {}),
-          ...(document.getElementById('cf-tent').checked ? { tentative: true } : {}) };
+          ...(_cfSt === 'tent' ? { tentative: true } : {}),
+          ...(_cfSt === 'sold' ? { transferred: true, transferTo: fv('cf-trans-to') } : {}) };
     const time    = document.getElementById('cf-time').value;
     const comment = document.getElementById('cf-comment').value.trim();
     const color   = document.querySelector('#cf-colors .color-swatch.selected')?.dataset.hex || COLOR_PALETTE[0];

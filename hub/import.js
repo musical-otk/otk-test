@@ -140,6 +140,8 @@
       rows.push({ '제목': name, '일시': w.ds + (w.time ? ' ' + w.time : ''), _ds: w.ds, _time: w.time,
         '출연': str(get('cast')), '장소': str(get('place')), '좌석': str(get('seat')), '금액': price, '구매처': str(get('vendor')), '리뷰/메모': str(get('memo')),
         // "status": "미정" — 볼지 고민 중 (11/20)
+        // "status": "양도" — 남에게 넘긴 표 (12/5, 내 일정으로 들어갈 때만 양도로 남는다)
+        _sold: /양도|transferred/i.test(str(get('status'))),
         _tent: /미정|고민|maybe|tentative|undecided/i.test(str(get('status'))) || get('status') === false });
     });
     return { rows, errs };
@@ -257,7 +259,7 @@
   // 붙여넣은·링크로 온 일정은 무엇이 어디로 들어가는지 한 줄씩 보여 준다 — 숫자만으로는 뭔지 알 수 없었다(11/19)
   function impListHtml(L) {
     const tag = x => x.state === 'have' ? ['이미 있음', 'off'] : x.state === 'again' ? ['예전에 넣음', 'off']
-      : x.kind === 'match' ? [x.r._tent ? '🎫 예매 기록 · 미정' : '🎫 예매 기록', 'on'] : [x.r._tent ? '🎭 내 일정 · 미정' : '🎭 내 일정', ''];
+      : x.kind === 'match' ? [x.r._tent ? '🎫 예매 기록 · 미정' : '🎫 예매 기록', 'on'] : [x.r._sold ? '🎭 내 일정 · 양도' : x.r._tent ? '🎭 내 일정 · 미정' : '🎭 내 일정', ''];
     // 항목마다 체크 — 끄면 그 일정만 빼고 넣는다 (11/19)
     const row = (x, i) => {
       const d = new Date(x.ds + 'T00:00:00'), r = x.r, [t, c] = tag(x);
@@ -332,7 +334,7 @@
         const cm = [r['리뷰/메모'], seat || !r['좌석'] ? '' : '좌석 ' + r['좌석']].filter(Boolean).join(' · ');
         custom.push({ id: Date.now() + nShow, kind: 'show', date: x.ds, time: x.time, name: impShowName(r['제목']),
           ...(r['출연'] ? { cast: r['출연'] } : {}), ...(r['장소'] ? { place: r['장소'] } : {}), ...(price ? { price } : {}),
-          ...(r['구매처'] ? { vendor: r['구매처'] } : {}), ...(r._tent ? { tentative: true } : {}),
+          ...(r['구매처'] ? { vendor: r['구매처'] } : {}), ...(r._sold ? { transferred: true, transferTo: '' } : r._tent ? { tentative: true } : {}),
           comment: cm, color: COLOR_PALETTE[0], photoIds: [], ...st, importKey: x.key });
         nShow++;
       }

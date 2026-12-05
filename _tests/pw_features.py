@@ -606,7 +606,7 @@ async def main():
           await openCustomForm('2026-12-21',7);
           const f=[document.getElementById('cf-cast').value,document.getElementById('cf-place').value,document.getElementById('cf-price').value,document.getElementById('cf-vendor').value,
                    !document.getElementById('cf-del').hidden, document.getElementById('cf-cancel').hidden];
-          document.getElementById('cf-tent').checked=true; await saveCustomEvent();
+          setCfState('tent'); await saveCustomEvent();
           const e7=getCustom().find(e=>e.id===7);
           await openDay('2026-12-22'); const tent=document.querySelector('#sheet-content .tk-st.st-tent')?.textContent.trim();
           document.getElementById('ov-detail').classList.remove('open');

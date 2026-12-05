@@ -68,7 +68,8 @@
     return t || name;
   }
   // 그날 내 일정 — { icon, name, time, appId, showId, rec, rs(그 회차 내 표들) } / 내 일정은 { icon, name, time, customId, rs }
-  // 내 일정 rs: 공연 내 일정이면 표 한 장처럼 [{tentative}] (예매·미정 표시·칸 이모지가 기록과 같게), 기타는 null
+  // 내 일정 rs: 공연 내 일정이면 표 한 장처럼 [{transferred, transferTo, tentative}] (예매·미정·양도 표시·칸 이모지가 기록과 같게, 12/5 양도), 기타는 null
+  // 양도한 표·양도한 공연 내 일정은 빠진다 — 그날 겹치는지 보는 용도라 (12/5, 기록과 같게)
   // ctx: 달력 한 장을 그릴 때 작품·기록·내 일정을 한 번만 읽어 넘긴다
   function myDayItems(ds, ctx) {
     const c = ctx || myDayCtx(), works = c.works;
@@ -78,7 +79,7 @@
     return live.filter(r => !seen.has(key(r)) && seen.add(key(r))).map(r => {
       const w = works.find(x => x.id === r.appId) || {};
       return { icon: w.icon || '🎭', name: w.name || '', time: r.time || '', appId: r.appId, showId: r.showId || '', rec: r, rs: live.filter(x => key(x) === key(r)) };
-    }).concat(customOn(c.custom, ds).map(e => ({ icon: customIcon(e), name: e.name || '', time: e.time || '', customId: e.id, rs: customKind(e) === 'show' ? [{ tentative: !!e.tentative }] : null })))
+    }).concat(customOn(c.custom, ds).filter(e => !e.transferred).map(e => ({ icon: customIcon(e), name: e.name || '', time: e.time || '', customId: e.id, rs: customRs(e) })))
       .sort((a, b) => a.time.localeCompare(b.time));
   }
   // 찾기 카드 하트 — 머리 아이콘과 같은 선 그림(켜면 CSS 로 채움, 11/30 시안)

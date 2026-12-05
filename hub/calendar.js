@@ -300,13 +300,15 @@
         </div>`;
       });
 
+      // 공연 내 일정은 표 한 장처럼 — 양도면 흐리게 + '↪ 양도', 미정이면 점선 + '미정' (12/5)
       const customHtml = customs.map(e => {
-        const col = e.color || COLOR_PALETTE[0];
-        return `<div class="wk-sess mine" style="${mineStyle(col)}" onclick="openDay('${ds}')">
+        const col = e.color || COLOR_PALETTE[0], cst = customSt(e);
+        const cmark = cst === 'sold' ? `<span class="wk-mark trans">${escHtml(sessMarkText(customRs(e), past))}</span>` : cst === 'tent' ? '<span class="mark-tent">미정</span>' : '';
+        return `<div class="wk-sess mine${cst === 'sold' ? ' transferred' : cst === 'tent' ? ' tentative' : ''}" style="${mineStyle(col)}" onclick="openDay('${ds}')">
           <div class="wk-bar" style="background:${col}"></div>
           <div class="wk-time">${e.time || '—'}</div>
           <div class="wk-body">
-            <div class="wk-line1"><span class="wk-app" style="color:${col}">${customLabel(e)}</span>${fmtSeat(e) ? `<span class="wk-seat">${fmtSeat(e)}</span>` : ''}
+            <div class="wk-line1"><span class="wk-app" style="color:${col}">${customLabel(e)}</span>${cmark}${fmtSeat(e) ? `<span class="wk-seat">${fmtSeat(e)}</span>` : ''}
               ${(e.photoIds || []).length ? '<span class="wk-note">📷</span>' : ''}</div>
             ${e.comment ? `<div class="wk-cast">${escHtml(e.comment)}</div>` : ''}
           </div>
@@ -441,11 +443,13 @@
           : (usedAxis = true, `<div class="sess-axis">${rest.map(({ s }) =>
               `<i style="left:${axisPos(s.time)}%;--c:${s._app.color}"></i>`).join('')}</div>`);
 
-      const customBadges = showC.map(e => `
-        <div class="sess-card${e.tentative ? ' tentative' : ''}" style="--c:${e.color || COLOR_PALETTE[0]}">
+      // 공연 내 일정 양도 — 표 양도 칩처럼 시각 줄긋기·흐리게·↪ (12/5)
+      const customBadges = showC.map(e => { const cst = customSt(e); return `
+        <div class="sess-card${cst === 'sold' ? ' transferred' : cst === 'tent' ? ' tentative' : ''}" style="--c:${e.color || COLOR_PALETTE[0]}"
+             ${cst === 'sold' ? `title="양도${e.transferTo ? ' · ' + escHtml(e.transferTo) : ''}"` : ''}>
           <span class="sess-card-time">${e.time ? fmtTime(e.time) : ''}</span>
-          <span class="sess-card-name">${customChipLabel(e)}</span>
-        </div>`);
+          <span class="sess-card-name">${cst === 'sold' ? '<b>↪</b> ' : ''}${customChipLabel(e)}</span>
+        </div>`; });
 
       html += `<div class="${cls}" onclick="openDay('${ds}')">
         <div class="date-wrap"><span class="date-num">${d}</span></div>

@@ -736,11 +736,138 @@ async def fix1205b(b):
     await pg.context.close()
 
 
+# ── 12/5 내 일정 폼 — 순서·[예매·미정·양도]·양도 내 일정 그리기·아이콘 한 줄·출연 끝 쉼표 ──
+async def cform1205(b):
+    pg, errs = await page(b)
+    sd = os.path.join(OUT, 'cform1205'); os.makedirs(sd, exist_ok=True)
+    await es(pg, "setTheme('light')")   # 캡처는 라이트
+    rows_js = """()=>[...document.querySelectorAll('#sheet-custom .form-row')].filter(r=>r.offsetParent!==null).map(r=>{
+        const el=r.querySelector('input:not([type=file]),textarea,#cf-st,#cf-icons,#cf-colors,#cf-photos-area'); return el?el.id:'?'})"""
+    # 1. 순서 — 허브에 없는 공연 / 기타
+    await es(pg, "async()=>{await openCustomForm(todayStr); setCfKind('show'); document.getElementById('cf-name').value='레드북'; cfNameInput(); document.getElementById('cf-sugg').hidden=true}")
+    await pg.wait_for_timeout(400)
+    order = await es(pg, rows_js)
+    want = ['cf-name', 'cf-date', 'cf-time', 'cf-cast', 'cf-place', 'cf-st', 'cf-seat-zone', 'cf-price', 'cf-comment', 'cf-icons', 'cf-colors', 'cf-photos-area']
+    look = await es(pg, """()=>{const $=id=>document.getElementById(id); return {ta:$('cf-comment').tagName, rows:$('cf-comment').rows, ph:$('cf-seat-zone').placeholder,
+        lbl:$('cf-price').closest('.form-row').querySelector('.form-label').textContent, seg:[...document.querySelectorAll('#cf-st .seg-btn')].map(b=>b.textContent),
+        segCls:$('cf-st').className, on:document.querySelector('#cf-st .seg-btn.on')?.textContent, tent:!!$('cf-tent'), trans:$('cf-trans-row').offsetParent!==null}}""")
+    check('[12/5c 1] 내 일정 공연 칸 순서: 공연명→날짜→시간→출연→장소→[예매·미정·양도]→좌석→가격·예매처→메모→아이콘→색상→사진', order == want, order)
+    check("[12/5c 1] 메모 여러 줄(textarea 3), 좌석 '열 (예: 2층 B)', '가격 · 예매처 (선택)', 세 칸 .seg-view.xr-st 예매 켜짐, 옛 #cf-tent 없음, 받은 사람 숨김",
+          isinstance(look, dict) and look['ta'] == 'TEXTAREA' and look['rows'] == 3 and look['ph'] == '열 (예: 2층 B)' and look['lbl'] == '가격 · 예매처 (선택)'
+          and look['seg'] == ['예매', '미정', '양도'] and 'xr-st' in look['segCls'] and look['on'] == '예매' and not look['tent'] and not look['trans'], look)
+    await pg.screenshot(path=os.path.join(sd, 'form_show_390.png'), full_page=True)
+    await es(pg, "setCfState('sold'); document.getElementById('cf-trans-to').value='트친 A'")
+    sold_vis = await es(pg, "document.getElementById('cf-trans-row').offsetParent!==null && document.querySelector('#cf-st .seg-btn.on').textContent")
+    check("[12/5c 2] 양도를 고르면 '받은 사람' 칸이 나온다", sold_vis == '양도', sold_vis)
+    await es(pg, "document.getElementById('cf-trans-row').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(200)
+    await pg.screenshot(path=os.path.join(sd, 'form_sold_390.png'))
+    await es(pg, "setCfKind('etc')"); await pg.wait_for_timeout(200)
+    order_e = await es(pg, rows_js)
+    check('[12/5c 1] 기타 일정 순서: 이름→날짜→시간→메모→아이콘→색상→사진 (기간 버튼 그대로)',
+          order_e == ['cf-name', 'cf-date', 'cf-time', 'cf-comment', 'cf-icons', 'cf-colors', 'cf-photos-area'] and await es(pg, "document.getElementById('cf-multi').offsetParent!==null"), order_e)
+    await es(pg, "closeCustomForm()")
+    # 2. 세 상태 저장 → 다시 열기 (+ 옛 tentative)
+    sv = await es(pg, """async()=>{const $=id=>document.getElementById(id), d=n=>{const t=new Date(todayStr+'T00:00:00'); t.setDate(t.getDate()+n); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+      saveCustom([{id:5101,kind:'show',date:d(2),time:'19:00',name:'옛 미정 공연',tentative:true,color:COLOR_PALETTE[0],photoIds:[]}]);
+      const mk=async(name,st,to,ds)=>{await openCustomForm(ds); setCfKind('show'); $('cf-name').value=name; $('cf-time').value='19:30'; setCfState(st); if(to!=null) $('cf-trans-to').value=to; await saveCustomEvent();
+        return getCustom().find(e=>e.name===name)};
+      const A=await mk('상태 예매','book',null,d(3)), B=await mk('상태 미정','tent',null,d(4)), C=await mk('상태 양도','sold','트친 A',d(5));
+      // 양도 → 받은 사람 적고 예매로 바꿔 저장하면 양도 정보가 남지 않는다
+      const D=await mk('양도였다 예매','sold','지울 이름',d(6)); await openCustomForm(D.date,D.id); setCfState('book'); await saveCustomEvent(); const D2=getCustom().find(e=>e.id===D.id);
+      const re={}; for (const [k,e] of [['A',A],['B',B],['C',C],['old',{id:5101,date:d(2)}]]) { await openCustomForm(e.date,e.id); re[k]=[_cfSt, document.querySelector('#cf-st .seg-btn.on').textContent, $('cf-trans-to').value, $('cf-trans-row').offsetParent!==null]; closeCustomForm(); }
+      const pick=e=>({t:!!e.tentative, tr:!!e.transferred, to:e.transferTo||''});
+      return {A:pick(A),B:pick(B),C:pick(C),D2:pick(D2),re, dates:[d(3),d(4),d(5)], cid:C.id}}""")
+    ok3 = isinstance(sv, dict) and sv['A'] == {'t': False, 'tr': False, 'to': ''} and sv['B'] == {'t': True, 'tr': False, 'to': ''} \
+        and sv['C'] == {'t': False, 'tr': True, 'to': '트친 A'} and sv['D2'] == {'t': False, 'tr': False, 'to': ''}
+    check('[12/5c 2] 저장: 예매(둘 다 없음) / 미정(tentative) / 양도(transferred+transferTo), 예매로 바꾸면 양도 정보 지움', ok3, sv)
+    check('[12/5c 2] 다시 열면 그 상태가 켜짐 — 양도는 받은 사람 칸·이름, 옛 tentative 일정은 미정',
+          isinstance(sv, dict) and sv['re']['A'][:2] == ['book', '예매'] and sv['re']['B'][:2] == ['tent', '미정'] and sv['re']['C'] == ['sold', '양도', '트친 A', True]
+          and sv['re']['old'][:2] == ['tent', '미정'] and not sv['re']['A'][3], sv.get('re') if isinstance(sv, dict) else sv)
+    if not isinstance(sv, dict):
+        await pg.context.close(); return
+    ds = sv['dates'][2]
+    # 3. 양도 내 일정 — 월 칩·주간·날짜 창·통계·작은 달력
+    mo = await es(pg, """async(ds)=>{closeOverlays(); setCalView('month'); currentYear=+ds.slice(0,4); currentMonth=+ds.slice(5,7)-1; renderCalendar();
+      const cards=[...document.querySelectorAll('#cal-days .sess-card')].filter(c=>c.textContent.includes('상태 양도'));
+      const c=cards[0]; if(!c) return 'no chip'; const t=c.querySelector('.sess-card-time');
+      const tent=[...document.querySelectorAll('#cal-days .sess-card')].find(c=>c.textContent.includes('상태 미정'));
+      return {cls:c.className, line:getComputedStyle(t).textDecorationLine, op:getComputedStyle(c).opacity, arrow:c.querySelector('.sess-card-name b')?.textContent, tentCls: tent&&tent.className}}""", ds)
+    check('[12/5c 3] 달력 월 칩: 양도 내 일정은 시각 줄긋기·흐리게·↪ (표 양도와 같음), 미정은 점선 그대로',
+          isinstance(mo, dict) and 'transferred' in mo['cls'] and mo['line'] == 'line-through' and float(mo['op']) < 0.9 and mo['arrow'] == '↪' and 'tentative' in (mo['tentCls'] or ''), mo)
+    await es(pg, "ds=>{const c=[...document.querySelectorAll('#cal-days .sess-card')].find(c=>c.textContent.includes('상태 양도')); c.closest('.cal-cell').scrollIntoView({block:'center'})}", ds)
+    await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(sd, 'month_sold_390.png'))
+    wk = await es(pg, """(ds)=>{setCalView('week'); weekStart=sundayOf(new Date(ds+'T00:00:00')); renderCalendar();
+      const r=[...document.querySelectorAll('#cal-week .wk-sess')].find(x=>x.textContent.includes('상태 양도')); const r2=[...document.querySelectorAll('#cal-week .wk-sess')].find(x=>x.textContent.includes('상태 미정'));
+      const o={cls:r&&r.className, mark:r&&r.querySelector('.wk-mark')?.textContent, t2:r2&&r2.className}; setCalView('month'); return o}""", ds)
+    check("[12/5c 3] 주간: 양도 내 일정 흐리게(.transferred) + '↪ 양도 · 트친 A'", isinstance(wk, dict) and 'transferred' in (wk['cls'] or '') and wk['mark'] == '↪ 양도 · 트친 A', wk)
+    dy = await es(pg, """async(ds)=>{await openDay(ds); await new Promise(r=>setTimeout(r,300)); const row=[...document.querySelectorAll('#sheet-content .session-row')].find(x=>x.textContent.includes('상태 양도'));
+      const st=row.querySelector('.tk-st'); return {cls:st.className, txt:st.textContent.trim(), to:row.querySelector('.tk-price').textContent.trim(), sold:row.querySelector('.tk-row').classList.contains('sold'), copy:!!row.querySelector('.tk-copy')}}""", ds)
+    check("[12/5c 3] 날짜 창: '○ 양도'(회색 st-sold) + '→ 트친 A', 정보 복사 없음",
+          isinstance(dy, dict) and 'st-sold' in dy['cls'] and dy['txt'] == '양도' and dy['to'] == '→ 트친 A' and dy['sold'] and not dy['copy'], dy)
+    await pg.screenshot(path=os.path.join(sd, 'day_sold_390.png'))
+    stt = await es(pg, """(ds)=>{closeOverlays(); const it=statsItems().filter(x=>x.name.startsWith('상태 ')); return Object.fromEntries(it.map(x=>[x.name,x.skip]))}""", ds)
+    check("[12/5c 3] 통계: 양도 내 일정은 표 양도처럼 세지 않음(skip 'trans'), 미정 'tent', 예매 ''",
+          isinstance(stt, dict) and stt.get('상태 양도') == 'trans' and stt.get('상태 미정') == 'tent' and stt.get('상태 예매') == '', stt)
+    it = await es(pg, "ds=>myDayItems(ds).some(x=>x.name==='상태 양도')", ds)
+    check("[12/5c 3] 찾기 내 일정: 양도한 공연 내 일정은 양도한 표처럼 빠짐(겹침 보기용)", it is False, it)
+    # 배우 카드 작은 달력 — 그 배우 회차가 있는 날에 🎤 양도 내 일정과 🎻 예매 내 일정을 넣고 이모지를 본다
+    ac = await es(pg, """async()=>{const w=catalog('all').works.find(w=>rowsOf(w).some(s=>s.date>todayStr&&getActorFields(s).some(k=>s[k])));
+      const s=rowsOf(w).find(s=>s.date>todayStr&&getActorFields(s).some(k=>s[k])), actor=getActorFields(s).map(k=>s[k]).find(Boolean);
+      const L=getCustom(); L.push({id:5201,kind:'show',date:s.date,time:'09:00',name:'양도 공연',icon:'🎤',transferred:true,transferTo:'B',color:COLOR_PALETTE[0],photoIds:[]},
+                                {id:5202,kind:'show',date:s.date,time:'09:30',name:'예매 공연',icon:'🎻',color:COLOR_PALETTE[0],photoIds:[]}); saveCustom(L);
+      localStorage.setItem(HUB_NS+'mycal_open','cmp'); localStorage.setItem(HUB_NS+'mycal_mine','1');
+      openSearch(); pickSearch('actor', actor); await new Promise(r=>setTimeout(r,500)); _myCalYM=s.date.slice(0,7); renderSearch(); await new Promise(r=>setTimeout(r,400));
+      const cell=document.querySelector('.mc-day[data-ds="'+s.date+'"]'); return {actor, ds:s.date, icons: cell?[...cell.querySelectorAll('.mc-r i')].map(i=>i.textContent):null}}""")
+    check('[12/5c 3] 배우 카드 작은 달력: 양도 내 일정(🎤)은 이모지 없음, 예매 내 일정(🎻)은 있음',
+          isinstance(ac, dict) and ac['icons'] is not None and '🎻' in ac['icons'] and '🎤' not in ac['icons'], ac)
+    await es(pg, "saveCustom(getCustom().filter(e=>e.id!==5201&&e.id!==5202)); closeOverlays(); closeSearch()")
+    # 백업 → 복원 왕복에 양도 칸이 그대로
+    bk = await es(pg, """async(id)=>{const hub={}; backupKeys().forEach(k=>{if(k.startsWith(HUB_NS)) hub[k.slice(HUB_NS.length)]=localStorage.getItem(k)});
+      _restoreData={app:'mu:di',format:1,at:new Date().toISOString(),device:'other',hub,apps:{}}; localStorage.removeItem(HUB_NS+'custom');
+      await applyRestore('overwrite'); const e=getCustom().find(e=>e.id===id); return e&&[e.transferred,e.transferTo]}""", sv['cid'])
+    check('[12/5c 3] 백업 → 지움 → 덮어쓰기 복원: 양도 내 일정(transferred·transferTo) 그대로', bk == [True, '트친 A'], bk)
+    await pg.wait_for_timeout(1500); await pg.wait_for_load_state(); await pg.wait_for_timeout(1000)   # 복원 뒤 다시 불러온다(location.reload)
+    await es(pg, "setTheme('light'); ensureCatalog()"); await pg.wait_for_timeout(1000)
+    # 4. 아이콘 한 줄 (360·390)
+    for wd in (360, 390):
+        await pg.set_viewport_size({'width': wd, 'height': 800})
+        ic = await es(pg, """async()=>{await openCustomForm(todayStr); setCfKind('show'); const box=document.getElementById('cf-icons'), kids=[...box.children];
+          box.closest('.form-row').scrollIntoView({block:'center'}); const inp=document.getElementById('cf-icon-own'), b0=kids[0].getBoundingClientRect(), ib=inp.getBoundingClientRect();
+          const out={n:kids.length-1, tops:[...new Set(kids.map(k=>Math.round(k.getBoundingClientRect().top)))].length, right:Math.round(kids.at(-1).getBoundingClientRect().right), boxR:Math.round(box.getBoundingClientRect().right),
+            w:[Math.round(b0.width),Math.round(ib.width),Math.round(b0.height),Math.round(ib.height)], ph:inp.placeholder, list:kids.slice(0,-1).map(k=>k.textContent), scroll:document.documentElement.scrollWidth<=innerWidth};
+          setCfKind('etc'); out.etc=[...box.querySelectorAll('button')].map(b=>b.textContent); out.etcTops=[...new Set([...box.children].map(k=>Math.round(k.getBoundingClientRect().top)))].length;
+          setCfKind('show'); inp.value; const i2=document.getElementById('cf-icon-own'); i2.value='🦄'; i2.dispatchEvent(new Event('input')); out.own=_cfIcon; out.onLeft=box.querySelectorAll('button.on').length; return out}""")
+        if isinstance(ic, dict):
+            await es(pg, "async()=>{await openCustomForm(todayStr); setCfKind('show'); document.getElementById('cf-icons').closest('.form-row').scrollIntoView({block:'center'})}")
+            await pg.wait_for_timeout(500)
+            r = await es(pg, "(()=>{const b=document.getElementById('cf-icons').closest('.form-row').getBoundingClientRect(); return [b.top,b.height]})()")
+            await pg.screenshot(path=os.path.join(sd, f'icons_{wd}.png'), clip={'x': 0, 'y': max(0, r[0] - 6), 'width': wd, 'height': r[1] + 12})
+        check(f"[12/5c 4] 아이콘 줄 {wd}px: 7개 + '＋' 직접 칸(버튼과 같은 크기) 한 줄, 🌙·🏥 없음, 넘치지 않음, 직접 넣으면 고름",
+              isinstance(ic, dict) and ic['n'] == 7 and ic['tops'] == 1 and ic['etcTops'] == 1 and ic['right'] <= ic['boxR'] + 1 and ic['w'][0] == ic['w'][1] and ic['w'][2] == ic['w'][3]
+              and ic['ph'] == '＋' and '🌙' not in ic['list'] and '🏥' not in ic['etc'] and len(ic['etc']) == 7 and ic['own'] == '🦄' and ic['onLeft'] == 0 and ic['scroll'], ic)
+        await es(pg, "closeCustomForm()")
+    await pg.set_viewport_size({'width': 390, 'height': 900})
+    # 5. 출연 끝 쉼표 — 저장할 때 다듬고, 옛 일정도 보여 줄 때 다듬는다
+    ct = await es(pg, """async()=>{const $=id=>document.getElementById(id), ds=todayStr;
+      await openCustomForm(ds); setCfKind('show'); $('cf-name').value='쉼표 공연'; $('cf-time').value='23:50'; $('cf-cast').value='이한솔, 홍승안, '; await saveCustomEvent();
+      const saved=getCustom().find(e=>e.name==='쉼표 공연').cast;
+      const L=getCustom(); L.push({id:5301,kind:'show',date:ds,time:'23:55',name:'옛 쉼표 공연',cast:'이한솔, 홍승안, ',color:COLOR_PALETTE[0],photoIds:[]}); saveCustom(L);
+      await openDay(ds); await new Promise(r=>setTimeout(r,300));
+      const line=n=>[...document.querySelectorAll('#sheet-content .session-row')].find(x=>x.textContent.includes(n))?.querySelector('.session-cast')?.textContent;
+      const row=[...document.querySelectorAll('#sheet-content .session-row')].find(x=>x.textContent.includes('옛 쉼표 공연')); row&&row.scrollIntoView({block:'center'});
+      return {saved, now:line('쉼표 공연'), old:line('옛 쉼표 공연')}}""")
+    check("[12/5c 5] 출연 '이한솔, 홍승안, ' — 저장은 '이한솔, 홍승안', 날짜 창은 '이한솔 · 홍승안'(옛 일정도, 끝 점 없음)",
+          isinstance(ct, dict) and ct['saved'] == '이한솔, 홍승안' and ct['now'] == '이한솔 · 홍승안' and ct['old'] == '이한솔 · 홍승안', ct)
+    await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(sd, 'cast_line_390.png'))
+    check('[12/5c] 검사 중 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         only = os.environ.get('RV_ONLY')   # 예: RV_ONLY=fixes — 몇 개만 다시 돌릴 때
-        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b):
+        for f in (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205):
             if only and f.__name__ not in only.split(','): continue
             try: await f(b)
             except Exception as ex: check(f'{f.__name__} 실행', False, str(ex).splitlines()[0][:200])

@@ -200,7 +200,7 @@ async def make_old_data(pg):
     await ev("""async([ds,ds2,jpg])=>{
       await openCustomForm(ds); const $=id=>document.getElementById(id);
       setCfKind('show'); $('cf-name').value='업그레이드테스트 뮤지컬'; $('cf-time').value='19:30'; $('cf-seat-zone').value='R석 E'; $('cf-seat-num').value='4';
-      $('cf-cast').value='홍길동'; $('cf-place').value='어느 극장'; $('cf-price').value='88000'; $('cf-vendor').value='인터파크'; $('cf-tent').checked=true;
+      $('cf-cast').value='홍길동'; $('cf-place').value='어느 극장'; $('cf-price').value='88000'; $('cf-vendor').value='인터파크'; setCfState('tent');
       $('cf-comment').value='내 일정 메모'; _customPendingPhotos=[jpg]; await saveCustomEvent();
       await openCustomForm(ds2); setCfKind('etc'); _cfIcon='✈️'; $('cf-name').value='출장'; $('cf-time').value='';
       toggleCfMulti(true); $('cf-end').value=ds2.slice(0,8)+String(+ds2.slice(8)+2).padStart(2,'0'); await saveCustomEvent();

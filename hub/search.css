@@ -137,10 +137,13 @@
     .cf-sess-info { margin-top: 6px; font-size: var(--fs-s); color: var(--text2); }
     .cf-tilde[hidden] { display: none; }
     .cf-tilde { display: flex; align-items: center; gap: 6px; flex: 1; color: var(--text3); }
-    .cf-icons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .cf-icons button { width: 38px; height: 38px; border-radius: var(--r); border: 1.5px solid var(--border); background: var(--bg3); font-size: 18px; cursor: pointer; }
+    /* 아이콘 7개 + 직접 칸(＋) = 한 줄 — 직접 칸도 버튼과 같은 크기, 좁은 폰(360)에선 같이 조금 줄어든다 (12/5) */
+    .cf-icons { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+    .cf-icons button, .cf-icons input { flex: 0 1 38px; min-width: 0; height: 38px; padding: 0; border-radius: var(--r); font-size: 18px; }
+    .cf-icons button { border: 1.5px solid var(--border); background: var(--bg3); cursor: pointer; }
     .cf-icons button.on { border-color: var(--custom); background: var(--custom-bg); }
-    .cf-icons input { width: 64px; height: 38px; text-align: center; font-size: 18px; border-radius: var(--r); border: 1.5px dashed var(--border); background: none; color: var(--text1); }
+    .cf-icons input { text-align: center; border: 1.5px dashed var(--border); background: none; color: var(--text1); }
+    .cf-icons input::placeholder { color: var(--text3); }
     .flt-hit-bk { margin-left: auto; flex-shrink: 0; font-size: var(--fs-c); color: var(--text3); }
     .flt-hit-bk .n { display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
     .flt-hit-sub { font-size: var(--fs-c); color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

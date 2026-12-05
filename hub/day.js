@@ -141,16 +141,18 @@
       const photosRow = cPhotos.length ? `<div class="ds-memo" onclick="${edit}">${cPhotos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}</div>` : '';
       const comment = e.comment ? `<div class="ds-info cu-info">${escHtml(e.comment)}</div>` : '';
       if (customKind(e) === 'show') {
-        const [st, lbl] = e.tentative ? ['tent', '미정'] : ds < todayStr ? ['seen', '관람'] : ['book', '예매'];
+        // 상태는 표 줄과 같은 tkStOf — 양도면 '○ 양도' 회색 + '→ 받은 사람' (12/5)
+        const cr = customRs(e)[0], [st, lbl] = tkStOf(cr, ds < todayStr);
+        const to = st === 'sold' && cr.transferTo ? '→ ' + escHtml(cr.transferTo) : '';
         const info = [e.price ? Number(e.price).toLocaleString() + '원' : '', e.vendor].filter(Boolean).join(' · ');
         const move = (m => m ? `<div class="ds-move-row"><button class="ds-act cu-move" onclick="moveCustomToWork('${jsq(e.id)}','${jsq(m.w.id)}','${jsq(m.s.time || '')}','${jsq(m.s._showId || '')}')">등록된 공연 정보 가져오기</button></div>` : '')(customWorkMatch(e));
         return `<div class="session-row ds-has" style="--c:${escHtml(col)}">
         ${dsTop(e.time || '—', e.place, go)}
         ${dsName(customIcon(e), escHtml(e.name), true)}
-        ${e.cast ? `<div class="session-cast">${escHtml(e.cast.split(/\s*[,·]\s*/).join(' · '))}</div>` : ''}
+        ${castClean(e.cast).length ? `<div class="session-cast">${escHtml(castClean(e.cast).join(' · '))}</div>` : ''}
         ${info ? `<div class="ds-info cu-info">${escHtml(info)}</div>` : ''}
         ${comment}
-        <div class="tk-list">${tkLine(st, lbl, fmtSeat(e), '', '', '', edit, false)}</div>
+        <div class="tk-list">${tkLine(st, lbl, fmtSeat(e), to, '', '', edit, false)}</div>
         ${photosRow}
         ${move}
       </div>`;
