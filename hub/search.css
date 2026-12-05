@@ -39,7 +39,7 @@
     .srch-sess .srch-row.ml-mine.ml-mf { border-top: 1px dashed var(--border); margin-top: 6px; padding-top: 6px; }
     .ml-mine .ml-d { align-self: start; }
     .ml-mine .ml-t { color: var(--text3); }
-    .ml-c .ml-mn { margin-right: 6px; color: var(--text1); }
+    .ml-c .ml-mn { display: block; color: var(--text1); }   /* 작품 이름 한 줄 → 캐스트 → 이벤트, 배우 이름이 늘 같은 자리에서 시작 (12/5) */
     .ml-c .ml-mn i { font-style: normal; margin-right: 4px; }
     .srch-list-cnt { font-size: var(--fs-b); color: var(--text2); padding: 0 2px; }
     /* 달력을 켰을 때 지난 회차 줄 — 달력 아래·목록 바로 위, 작고 흐리게 */
