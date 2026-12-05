@@ -819,7 +819,8 @@
     const evWhen = e => md(e.startDate) + (e.endDate && e.endDate !== e.startDate ? '~' + md(e.endDate) : '') + (e.times && e.times.length ? ' ' + e.times.join('·') : '');
     const evFirst = e => e.startDate + ((e.times || [''])[0]);
     const evMap = new Map();
-    works.forEach(w => eventsOf(w)
+    // 검색어가 날짜면 건너뛴다 — 설명 글에 '12/5'가 들어 있는 이벤트만 글자로 걸려 나왔다(12/5). 그날 이벤트는 회차 줄에 이미 있다
+    if (!ds) works.forEach(w => eventsOf(w)
       .filter(e => e.name && (e.endDate || e.startDate) >= todayStr && norm(e.name + ' ' + (e.description || '')).includes(q))
       .forEach(e => { const k = w.id + '|' + e.name; if (!evMap.has(k)) evMap.set(k, { w, name: e.name, list: [] }); evMap.get(k).list.push(e); }));
     const evs = [...evMap.values()].map(g => (g.list.sort((a, b) => evFirst(a).localeCompare(evFirst(b))), g))
