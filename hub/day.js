@@ -32,7 +32,7 @@
   }
   // 회차에 하나 — 기록이 없으면 보라 테두리 알약, 있으면 조용한 글자 버튼(한 장 더). 지난 회차는 '관람 기록' (리뷰 11/29 B11)
   const xrAddBtn = (app, ds, time, showId, n) =>
-    `<button class="ds-act ds-add${n ? '' : ' pill'}" onclick="openExtraRec('${ds}','${jsq(time)}','${app.id}','${jsq(showId)}'${n ? ",'new'" : ''})">+ ${ds < todayStr ? '관람 기록' : '예매 기록'}</button>`;
+    `<button class="ds-act ds-add pill" onclick="openExtraRec('${ds}','${jsq(time)}','${app.id}','${jsq(showId)}'${n ? ",'new'" : ''})">+ ${ds < todayStr ? '관람 기록' : '예매 기록'}</button>`;
   // 첫 줄 공연장 — 회차에 걸린 '공연장: …' 이벤트(지방 투어)가 먼저, 없으면 작품 정보의 venue (기타 공연은 그 공연 것)
   const VENUE_EV = /^공연장\s*[:：]\s*(.+)$/;
   function dsVenue(app, showId, evs) {

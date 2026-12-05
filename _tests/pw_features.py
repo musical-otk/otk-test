@@ -944,7 +944,7 @@ async def daysheet1129(b):
         {id:'s1',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'G',seatNumber:7,status:'',transferTo:'',selling:true,salePrice:85000},
         {id:'s2',date:'2026-12-27',time:'14:00',show:'하트셉수트',seatZone:'A',seatNumber:8,status:'양도',transferTo:'친구',salePrice:66000}]));
       saveCustom([{id:9,kind:'show',date:'2026-12-26',time:'20:00',name:'알테르 에고',cast:'이재균, 손지윤',place:'예스24스테이지 3관',price:50500,vendor:'YES24',seatZone:'1',seatNumber:5,color:COLOR_PALETTE[0],photoIds:[]}]);"""
-    # 막대는 내 기록이 있는 회차만(내 일정은 항상) / 기록 없는 회차는 '+ 예매 기록' 알약, 있으면 조용한 글자 버튼
+    # 막대는 내 기록이 있는 회차만(내 일정은 항상) / '+ 예매 기록'은 표가 있어도 없어도 같은 알약(12/5 사용자 '모양 바꿔줘')
     got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
       await openDay('2026-12-26');const rows=[...document.querySelectorAll('#sheet-content .session-row')];
       const by=t=>rows.find(r=>r.querySelector('.session-time')?.textContent.trim()===t);
@@ -954,8 +954,8 @@ async def daysheet1129(b):
       const r15=by('15:00'),r19=by('19:00'),r20=by('20:00');
       return [rows.length, [bar(r15),bar(r19),bar(r20)], [add(r15),add(r19),add(r20)], go(r20), !!r20&&!r20.querySelector('.ds-acts'),
         !!r15&&r15.querySelector('.ds-venue')?.textContent.trim(), r20&&r20.querySelector('.ds-venue')?.textContent.trim()]}""")
-    check("시안B 막대는 기록 있는 회차만(내 일정은 항상), 기록 없으면 '+ 예매 기록' 알약·있으면 글자 버튼, 내 일정은 '수정'·동작 줄 없음, 공연장",
-          got == [3, [False, True, True], [['+ 예매 기록', True], ['+ 예매 기록', False], None], '수정', True, '예스24아트원 2관', '예스24스테이지 3관'], got)
+    check("시안B 막대는 기록 있는 회차만(내 일정은 항상), '+ 예매 기록'은 늘 알약, 내 일정은 '수정'·동작 줄 없음, 공연장",
+          got == [3, [False, True, True], [['+ 예매 기록', True], ['+ 예매 기록', True], None], '수정', True, '예스24아트원 2관', '예스24스테이지 3관'], got)
     # 표 줄 '정보 복사' — 앞으로의 예매·미정만 (양도·지난 회차·내 일정은 없음), 상태 글자. 옛 selling 기록은 미정, 양도가 칸 없음(12/5)
     got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
       const tk=async ds=>{await openDay(ds);return [...document.querySelectorAll('#sheet-content .tk-row')].map(r=>[r.querySelector('.tk-st')?.textContent.trim(),

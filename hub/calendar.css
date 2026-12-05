@@ -207,6 +207,7 @@
     .sess-card .sess-card-time { font-size: 8.5px; }
     .fab { width: 42px; height: 42px; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
 
+    .cal-all-hint { text-align: center; padding: 14px 16px 0; color: var(--text3); font-size: var(--fs-s); }
     .loading { text-align: center; padding: 48px 16px; color: var(--text3); font-size: var(--fs-b); }
 
     .toast {

@@ -353,6 +353,10 @@
     // ♥ 가 없어도 탭 있는 작품·예매 기록·내 일정이 있으면 숨긴다 — ♥ 이전에 앱 추가로 넣은 백업을 복원하면 안내가 남았다(11/14)
     if (empty) empty.hidden = !!(H0.works.some(id => id !== EXTRA_ID) || H0.actors.length
       || getApps().some(a => a.id !== EXTRA_ID && !a.viaActor) || Object.keys(getAttended()).length || getCustom().length);
+    // 관심 작품이 없으면 '전체 회차'가 '내 기록'과 똑같아 보였다(12/5 p2) — 그때만 한 줄 안내
+    const hint = document.getElementById('cal-all-hint');
+    if (hint) hint.hidden = !(empty && empty.hidden && getCalMode() === 'all'
+      && !H0.works.some(id => id !== EXTRA_ID) && !getApps().some(a => a.id !== EXTRA_ID && !a.viaActor));
     const view = getCalView();
     renderCalViewButtons(view);
     if (view === 'week') { renderWeek(); return; }
