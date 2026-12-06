@@ -203,15 +203,14 @@
 
     const note = mode === 'show' ? '항상 표시'
                : mode === 'hide' ? '항상 숨김'
-               : finished ? `공연 종료 (~${last}) · 자동 숨김`
-               : last ? `~${last}` : '스케줄 없음';
+               : finished ? `공연 종료 (~${endMd(last)}) · 자동 숨김`
+               : last ? `~${endMd(last)}` : '스케줄 없음';   // 날짜는 '~01/17' (12/6 3차 11, DESIGN.md 2절)
 
     // 눈알 아이콘은 무슨 상태인지 읽히지 않았다. 현재 값을 글자로 적는다.
     const label = mode === 'show' ? '표시' : mode === 'hide' ? '숨김' : '자동';
 
     return `
       <div class="app-list-item">
-        <div class="app-list-dot" style="background:${app.color}"></div>
         <div class="app-list-name">
           ${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(app.name)}
           <div class="app-list-note">${note}</div>

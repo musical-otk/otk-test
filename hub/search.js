@@ -282,7 +282,9 @@
   // 설명은 한 줄로 길게 적혀 있다 — 문장 끝('다.'·'요.'·'가능).' 등)과 ' — ' · ' / ' 에서 줄을 바꾼다.
   // 'M4. 이름이 필요해' 처럼 숫자 뒤 점은 그대로 둔다
   const evDescLines = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')   // '<이끼숲>' 이 태그로 사라지지 않게
-    .replace(/([가-힣)])\. +/g, '$1.\n').replace(/ — /g, ' —\n').replace(/ \/ /g, '\n').trim();
+    .replace(/([가-힣)])\. +/g, '$1.\n').replace(/ — /g, ' —\n').replace(/ \/ /g, '\n').trim()
+    // 붙은 괄호 앞에서 줄을 바꿀 수 있게 — keep-all 이라 '가능(기존' 이 한 낱말이 되어 넘치면 낱말 중간에서 끊겼다(12/6 3차 1)
+    .replace(/([가-힣A-Za-z0-9])\(/g, '$1<wbr>(');
   const evItem = (e, noWhen, when) => `<div class="ev-item">
       <div class="ev-item-hd"><span class="ev-item-name">${e.name}</span>${noWhen ? '' : `<span class="ev-item-when">${when || evWhenTxt(e)}</span>`}</div>
       ${e.description ? `<div class="ev-item-desc">${evDescLines(e.description)}</div>` : ''}
@@ -347,12 +349,14 @@
     const memo = n.memo || np ? `<div class="ds-memo ev-memo" onclick="evNote('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}')">${
       n.memo ? `<p>${escHtml(n.memo)}</p>` : ''}${np ? `<small class="ev-memo-ph">사진 ${np}장</small>` : ''}</div>` : '';
     if (!recs.length && !memo) return '';
-    return `<div class="ev-rec"><div class="ev-rec-hd">${recs.length ? '내 기록' : '관람 메모'}</div>${recs.length ? tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true) : ''}${memo}</div>`;
+    // 관람 메모에도 이름표 — 표 메모(표 줄 아래)와 헷갈렸다(12/6 3차 6)
+    return `<div class="ev-rec">${recs.length ? `<div class="ev-rec-hd">내 기록</div>${tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true)}` : ''}${
+      memo ? `<div class="ev-rec-hd ev-memo-hd">관람 메모</div>${memo}` : ''}</div>`;
   };
   // 회차 자세히의 관람 메모 → 메모 창. 닫거나 저장하면 이 회차 창으로 돌아온다(날짜 창에서 연 메모와 같은 방식, notes.js _noteFromEv)
   function evNote(id, ds, time, showId) {
     const w = evWorkOf(id) || getApps().find(a => a.id === id); if (!w) return;
-    closeEvSheet(); _noteFromEv = [id, ds, time, showId];
+    _noteFromEv = _evCur; hideEvSheet();   // 닫거나 저장하면 이 창(되돌아갈 곳 그대로)
     openNoteForm(noteKeyFor(id, ds, { time, _showId: showId }), w.name);
   }
   // 회차 캐스팅 — 배역 이름(정보만 info.roles, 앱 show-info roles)을 붙이고, 이름이 같은 배역 칸은 한 줄로
@@ -378,12 +382,36 @@
     document.getElementById('ov-ev').classList.add('open');
     document.querySelector('#ov-ev .sheet').scrollTop = 0;   // 회차·이벤트 창을 같이 쓰니 지난번 내린 자리로 열리지 않게 (12/5)
   }
-  function closeEvSheet() { document.getElementById('ov-ev').classList.remove('open'); }
-  function evRec(id, ds, time, showId, rid) { closeEvSheet(); sessTap(id, ds, time, showId, rid); }
-  function evToWork(id) { closeEvSheet(); pickSearch('work', id); }
+  // 되돌아가기(12/6 3차 8·D1) — 회차 자세히·이벤트 창에서 연 것(기록 창·메모 창·회차 자세히)을 닫거나 저장하면 연 창으로 돌아온다.
+  // _evCur: 지금 이 창이 보여 주는 것 {t:'grp', g} / {t:'sess', a:[openEvSess 인자]}, _evStack: 닫으면 돌아갈 곳(이벤트 창 → 회차 자세히, 날짜 창 {t:'day', ds}).
+  // 이벤트 창 → 회차 자세히 → 기록 창 → (닫기·저장) 회차 자세히 → (닫기) 이벤트 창. 날짜 창·탭 페이지에서 연 회차 자세히는 닫으면 그 화면으로
+  let _evCur = null, _evStack = [], _evRestoring = false;
+  function evShow(st) {   // 저장해 둔 창을 다시 그린다 — 되돌아갈 곳(_evStack)은 그대로
+    if (!st) return;
+    _evRestoring = true;
+    try { if (st.t === 'grp') openEvGroupG(st.g); else if (st.t === 'sess') openEvSess(...st.a); else if (st.t === 'day') openDay(st.ds, true); }
+    finally { _evRestoring = false; }
+  }
+  function hideEvSheet() { document.getElementById('ov-ev').classList.remove('open'); }
+  // ✕·바깥·뒤로 — 닫고 연 곳으로 돌아간다
+  function closeEvSheet() { hideEvSheet(); _evCur = null; evShow(_evStack.pop()); }
+  // 이 창을 떠나 다른 데로 갈 때(작품 보기·전용 페이지) — 돌아갈 곳을 버린다
+  function leaveEvSheet() { hideEvSheet(); _evCur = null; _evStack = []; }
+  function evRec(id, ds, time, showId, rid) {
+    _xrEvNext = _evCur; hideEvSheet();   // 기록 창이 닫히거나 저장되면 이 창으로(extra.js _xrFromEv)
+    Promise.resolve(sessTap(id, ds, time, showId, rid)).finally(() => { _xrEvNext = null; });
+  }
+  function evToWork(id) { leaveEvSheet(); pickSearch('work', id); }
   // 회차 자세히 — 회차 줄은 캐스팅 + 그 회차 이벤트 전부, 이벤트 칩은 누른 이벤트를 먼저
   function openEvSess(id, ds, time, showId, i) {
     const w = evWorkOf(id); if (!w) return;
+    if (!_evRestoring) {
+      const det = document.getElementById('ov-detail'), same = _evCur && _evCur.t === 'sess' && _evCur.a.slice(0, 4).join('|') === [id, ds, time, showId].join('|');
+      if (document.getElementById('ov-ev').classList.contains('open') && _evCur) { if (!same) _evStack.push(_evCur); }   // 이벤트 창에서 → 닫으면 그리로
+      else if (det.classList.contains('open')) { _evStack = [{ t: 'day', ds: _dayDs }]; det.classList.remove('open'); }   // 날짜 창에서 → 닫으면 날짜 창
+      else _evStack = [];
+    }
+    _evCur = { t: 'sess', a: [id, ds, time, showId, i] };
     const evs = eventsOf(w).filter(e => e.name && evAt(e, ds, time));
     const first = (typeof i === 'string' ? evs.find(e => e.name === i) : evs[i]) || evs[0];   // 날짜 상세에서는 이름으로 넘어온다
     const s = rowsOf(w).find(x => x.date === ds && (x.time || '') === time && (!showId || x._showId === showId)) || { date: ds, time, _showId: showId };
@@ -392,7 +420,7 @@
       evCast(w, s) + evRecHtml(w, s) +
       (first ? [first, ...evs.filter(e => e !== first)].map(e => evItem(e, false, evAllWhen(w, e))).join('') : '') +
       `<div class="ev-foot">${evCopyBtn(w, s)}${evRecBtn(w, s)}${(app => app && app.appUrl && app.kind !== 'data' && app.kind !== 'extra'
-        ? `<button class="ev-btn ev-plain" onclick="closeEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`, `${evMd(ds)}(${DOW[d.getDay()]}) ${time}`);
+        ? `<button class="ev-btn ev-go" onclick="leaveEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`, `${evMd(ds)}(${DOW[d.getDay()]}) ${time}`);
   }
   // 정보 복사 — 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정 표가 있을 때만(양도·지난 회차 없음). 그 표 좌석으로
   const evCopyBtn = (w, s) => {
@@ -410,8 +438,12 @@
     const r = (rid && recs.find(x => x.rid === rid)) || recs.find(x => !x.transferred) || recs[0] || {};
     copyTransferText(buildTransferText(s._show || w.name, ds, time, s, r));
   }
-  function openEvGroup(gi) {
-    const g = _evGroups[gi]; if (!g) return;
+  function openEvGroup(gi) { const g = _evGroups[gi]; if (g) openEvGroupG(g); }
+  // g 를 그대로 받는다 — 돌아올 때 찾기 목록이 다시 그려져 _evGroups 번호가 바뀌어도 같은 이벤트로
+  function openEvGroupG(g) {
+    const restoring = _evRestoring;
+    if (!restoring) _evStack = [];
+    _evCur = { t: 'grp', g };
     const { w, name, list } = g;
     // 지난 회차는 숨긴다 — 내 기록이 있는 지난 회차만 남긴다
     const rows = rowsOf(w).filter(s => list.some(e => evAt(e, s.date, s.time)))
@@ -421,11 +453,11 @@
     const sess = rows.map(s => {
       const d = new Date(s.date + 'T00:00:00'), past = s.date < todayStr;
       const own = split && list.find(e => evAt(e, s.date, s.time));
-      // 내 표는 시각 아래 ● 예매 / ○ 미정 / 회색 ○ 양도 — 목록과 같은 표시(12/6 B4)
+      // 내 표는 시각 아래 ● 예매 / ○ 미정 / 회색 ○ 양도 — 목록과 같은 표시(12/6 B4). 남은 표가 있어도 양도한 표는 '○ 양도' 한 줄 더(12/6 3차 9)
       // 내 표 표시를 누르면 그 표 수정(한 장) / 회차 자세히(여러 장) — 날짜 창 표 줄처럼 (12/6)
       return `<div class="ev-sess${past ? ' past' : ''}">
         <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}${(rs => rs.length ? `<span class="ev-mk-tap" role="button" onclick="${rs.length === 1
-          ? `evRec('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}','${jsq(rs[0].rid)}')` : `openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)`}">${sessMarkBox(rs, past)}</span>` : '')(evRecsOf(w, s))}</span>
+          ? `evRec('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}','${jsq(rs[0].rid)}')` : `openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)`}">${sessMarkBox(rs, past, true)}</span>` : '')(evRecsOf(w, s))}</span>
         <span class="ev-sess-cast">${castNW(w, s)}${own ? `<span class="ev-sess-note">${evEsc(split.mid(own.description || ''))}</span>` : ''}</span>
         ${evRecBtn(w, s)}
       </div>`;
@@ -437,7 +469,7 @@
         : list.filter((e, i) => list.findIndex(x => (x.description || '') === (e.description || '')) === i)
         .map(e => evItem({ ...e, urls: [...new Set(list.filter(x => (x.description || '') === (e.description || '')).map(x => x.url).filter(Boolean))] }, rows.length > 0)).join('')) + sess +
       `<div class="ev-foot"><button class="ev-btn ev-plain" onclick="evToWork('${w.id}')">작품 보기 ›</button></div>`);
-    pushRecent({ t: 'q', n: name });   // 이벤트는 친 글자 말고 이벤트 이름
+    if (!restoring) pushRecent({ t: 'q', n: name });   // 이벤트는 친 글자 말고 이벤트 이름
   }
   function backSearch() { _srchSel = null; const q = document.getElementById('srch-q'); if (q) q.value = _srchBackQ; renderSearch(); }
   // 🔍 는 열고 닫기를 오간다. 다른 탭(앱)에 있으면 달력으로 돌아와서 연다
@@ -545,6 +577,19 @@
           <span class="ml-c srch-sub">${multi ? `<span class="ml-mn"><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</span>` : ''}${castNW(w, s)}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
         </div>`;
   }
+  // 작품 카드 '이벤트' 행 — 보이는 회차(배우 칩으로 거른 회차·펼친 지난 회차)에 걸린 이벤트를 탭 페이지와 같은 xpEvLine(extra.js)으로.
+  // 그 이벤트의 앞으로 회차가 다 보이면 이벤트 기간 그대로(탭과 같음), 일부만 보이면(배우로 거름·지난 회차) 보이는 회차 날짜만
+  function evCardLine(xs) {
+    const w = xs.length && xs[0].w; if (!w) return '';
+    const shown = new Set(xs.map(x => x.s)), out = [];
+    eventsOf(w).filter(e => e.name && e.startDate).forEach(e => {
+      const hits = xs.filter(x => evAt(e, x.s.date, x.s.time)); if (!hits.length) return;
+      const all = rowsOf(w).filter(s => s.date >= todayStr && evAt(e, s.date, s.time));
+      if (all.every(s => shown.has(s)) && hits.every(x => x.s.date >= todayStr)) out.push(e);
+      else hits.forEach(x => out.push({ name: e.name, startDate: x.s.date, endDate: x.s.date }));
+    });
+    return xpEvLine(out);
+  }
   function rowsOf(w) { return (w.added && (schedules[w.id] || []).length ? schedules[w.id] : _catalogRows[w.id] || schedules[w.id]) || []; }
   function infoOf(w) { return dataInfo[w.id] || _catalogInfo[w.id] || null; }
   const _appInfo = {};   // 앱 작품 id → show-info.json ({} = 받는 중이거나 없음)
@@ -651,8 +696,10 @@
     if (ds && _catalogLoading) html += `<div class="flt-sec">${dayHd(ds)}</div><div class="hint" style="padding:6px 2px">불러오는 중…</div>`;
     else if (ds) {
       const hits = dayHits(cat.works, ds);
-      // 그날 내 일정도 시각 순으로 섞는다 — 기간 일정은 걸친 날마다, 양도한 공연은 뺀다(양도 표와 같게, 12/6 B6). 같은 시각이면 허브 회차 먼저
-      const cus = customOn(getCustom(), ds).filter(e => !e.transferred).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      // 그날 내 일정도 시각 순으로 섞는다 — 기간 일정은 걸친 날마다. 같은 시각이면 허브 회차 먼저.
+      // 양도한 공연도 회색 ○ 양도로 남긴다 — 이 목록의 허브 회차 줄도 양도한 표를 ○ 양도로 보여 준다(12/6 3차 9, 예전 B6 은 뺐다).
+      // 작은 달력·그날 상자(myDayItems)는 '그날 내가 갈 곳'이라 허브 표·내 일정 모두 양도를 빼는 그대로
+      const cus = customOn(getCustom(), ds).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       const rows = mergeByTime(hits.map(x => x.s.time || ''), dayRowA(hits, ds), cus.map(e => e.time || ''), cus.map(e => cuRow(e, ds)));
       html += `<div class="flt-sec">${dayHd(ds)}${hits.length ? ` 공연 ${hits.length}` : ''}</div>` +
         (rows || '<div class="hint" style="padding:6px 2px">이날은 공연이 없어요</div>');
@@ -789,7 +836,8 @@
       let evl = byWork.map(({ w, xs }) => evRuns(xs, multi ? `<i>${escHtml(w.icon || '•')}</i>` : '')).join('');
       evl = evl ? `<div class="ml-evl">${evl}</div>` : '';
       // 작품 카드 — 배역 표 마지막 행으로. 달력 모드엔 행 없음(이벤트는 달력 막대로, 12/1)
-      if (evOut && !withIcon) { if (!(cal && cal.mode)) evOut.evl = (evOut.evl || '') + evl; evl = ''; }
+      // 12/6 3차 5: 요약은 탭 페이지와 같은 규칙(xpEvLine — 같은 이름은 한 번, 날짜를 모두 모아 'MM/DD~MM/DD, MM/DD'). 예전엔 이어진 회차 둘 이상만이라 한 회차 날(01/28)이 빠졌다
+      if (evOut && !withIcon) { if (!(cal && cal.mode)) evOut.evl = (evOut.evl || '') + evCardLine(xsAll); evl = ''; }
       const head = evl ? `<div class="ml-run">${evl}</div>` : '';
       let prevD = '';
       const sessRow = ({ w, s, ev }) => {
@@ -893,7 +941,12 @@
     const evs = [...evMap.values()].map(g => (g.list.sort((a, b) => evFirst(a).localeCompare(evFirst(b))), g))
       .sort((a, b) => evFirst(a.list[0]).localeCompare(evFirst(b.list[0])));   // 자르지 않는다 — 12개에서 잘려 마하고니 커튼콜이 빠졌었다
     _evGroups = evs;
-    if (evs.length) html += `<div class="flt-sec">이벤트</div>` + fltList(evs.map(({ w, name, list }, gi) =>
+    // 공연 정보를 받는 중이면 이벤트는 '불러오는 중…' — 받은 작품 것만 보여 일부만 나왔다(12/6 3차 4, 날짜 찾기와 같게). 다 받으면 다시 그린다
+    if (!ds && _catalogLoading) {
+      html += `<div class="flt-sec">이벤트</div><div class="hint srch-ev-wait" style="padding:6px 2px">불러오는 중…</div>`;
+      if (!_srchEvWait) { _srchEvWait = true; _catalogLoading.then(() => { _srchEvWait = false; renderSearch(); }, () => { _srchEvWait = false; }); }
+    }
+    else if (evs.length) html += `<div class="flt-sec">이벤트</div>` + fltList(evs.map(({ w, name, list }, gi) =>
       // 작품 먼저 두 줄 — 1줄 작품, 2줄 이벤트 이름 · 날짜 (12/6, 다른 목록처럼 작품 먼저)
       `<button class="flt-hit flt-ev" onclick="openEvGroup(${gi})">
         <span class="flt-hit-name">${w.icon ? escHtml(w.icon) + ' ' : ''}${escHtml(w.name)}</span>
@@ -907,9 +960,14 @@
       if (list.length) html += `<div class="flt-sec">내 일정</div>` + list.map(e => cuRow(e, e.date, true)).join('');
     }
 
+    // 결과 없음 — 작품 추가 요청은 작품 이름을 찾은 것 같을 때만. 이벤트 이름 같은 말(커튼콜·무대인사 …)이면 빈 줄 한 줄만(12/6 3차 15)
     box.innerHTML = html || `<div class="hint" style="padding:8px 2px">${_catalogLoading ? '찾는 중…' : '찾는 결과가 없어요'}</div>` +
-      (_catalogLoading ? '' : `<button class="set-btn" style="margin-top:6px" onclick="openRequestForm(document.getElementById('srch-q').value.trim())">✉️ 이 작품 추가 요청하기</button>`);
+      (_catalogLoading || looksLikeEvent(raw) ? '' : `<button class="set-btn" style="margin-top:6px" onclick="openRequestForm(document.getElementById('srch-q').value.trim())">✉️ 이 작품 추가 요청하기</button>`);
   }
+  let _srchEvWait = false;   // 이벤트 '불러오는 중…' 뒤 다시 그리기를 한 번만 걸어 둔다
+  // 이벤트 이름에 흔히 드는 말 — 이런 말로 찾았는데 없으면 '작품 추가 요청'이 엉뚱하다. 애매하면(이 말이 없으면) 요청 단추를 그대로 둔다
+  const EV_WORDS = /커튼\s*콜|무대\s*인사|이벤트|특전|사인회|하이\s*터치|럭키\s*드로우|드로우|기프트|증정|추첨|굿즈|포토\s*(카드|존|타임)|토크|스페셜|위크|데이$|막공|첫공|막\s*공연|첫\s*공연|생일|기념|당첨|쿠폰|할인/;
+  const looksLikeEvent = t => EV_WORDS.test(String(t || ''));
   // 배우 ♡ 필터에 넣기(나오는 작품도 달력에) / ♥ 필터에서 빼기
   async function toggleActorHeart(name) {
     if (getHearts().actors.includes(name)) unheartActor(name);

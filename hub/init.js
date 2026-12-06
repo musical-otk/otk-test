@@ -178,13 +178,13 @@
   _pvImg.addEventListener('dblclick', (e) => { e.stopPropagation(); pvToggleZoom(); });
 
   // 뒤로가기 버튼: 오버레이 닫기 (PWA 앱 종료 방지)
-  const OVERLAY_CLOSE_ORDER = ['ov-photo-view','ov-note','ov-custom','ov-extra-rec','ov-app-form','ov-filter','ov-hidden','ov-settings','ov-detail'];
+  const OVERLAY_CLOSE_ORDER = ['ov-photo-view','ov-note','ov-custom','ov-extra-rec','ov-ev','ov-app-form','ov-filter','ov-hidden','ov-settings','ov-detail'];
   history.pushState({pwa:true}, '');
   window.addEventListener('popstate', () => {
     history.pushState({pwa:true}, '');
     for (const id of OVERLAY_CLOSE_ORDER) {
       const el = document.getElementById(id);
-      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else if (id === 'ov-custom') closeCustomForm(); else if (id === 'ov-extra-rec') closeExtraRec(); else el.classList.remove('open'); return; }   // 메모·내 일정·기록 창은 날짜 상세에서 열었으면 그리로
+      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else if (id === 'ov-custom') closeCustomForm(); else if (id === 'ov-extra-rec') closeExtraRec(); else if (id === 'ov-ev') closeEvSheet(); else el.classList.remove('open'); return; }   // 메모·내 일정·기록 창은 날짜 상세에서 열었으면 그리로
     }
     if (!document.getElementById('home-search').hidden) { closeSearch(); return; }
     if (!document.getElementById('home-hearts').hidden) { closeHearts(); return; }

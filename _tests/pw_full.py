@@ -37,11 +37,15 @@ async def main():
         await pg.click('#ev-sheet-body .ev-foot .ev-btn'); await pg.wait_for_timeout(400)
         check('예매 창 열림(달력에 없는 작품)', await ev("document.getElementById('ov-extra-rec').classList.contains('open')"))
         await ev("closeExtraRec()")
+        # 12/6 3차 8: 회차 자세히에서 연 기록 창은 닫으면 회차 자세히로 돌아온다 — 그 창을 닫고 계속
+        check('기록 창 닫으면 회차 자세히로 돌아옴', await ev("document.getElementById('ov-ev').classList.contains('open')"))
+        await ev("closeEvSheet()")
         check('닫기만 하면 달력에 안 들어감', not await ev("getApps().some(a=>a.name==='마하고니')"))
         await pg.click('.srch-sess .srch-row >> nth=0'); await pg.wait_for_timeout(300)
         await pg.click('#ev-sheet-body .ev-foot .ev-btn'); await pg.wait_for_timeout(300)
         await pg.fill('#xr-zone', 'C'); await pg.fill('#xr-num', '3')
         await ev("saveExtraRec()"); await pg.wait_for_timeout(3000)
+        await ev("closeEvSheet()")   # 저장하면 회차 자세히로 돌아온다(12/6 3차 8)
         check('저장하면 기록 (♥ 없이)', await ev("!getHearts().works.includes('show_mahagonny2026') && extraRecords(recKeyOf('show_mahagonny2026')).length===1"))
         check('찾기 회차에 🎫 표시', '예매' in await ev("document.getElementById('srch-results').innerText"))
         # 양도 → 달력 반영

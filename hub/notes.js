@@ -58,7 +58,7 @@
   function saveNotes(n) { lsSet(NOTES_KEY, JSON.stringify(n)); }
 
   let _noteKey = '', _notePendingPhotos = []; // base64[] in memory during editing
-  let _noteFromEv = null;    // 회차 자세히(ov-ev)의 관람 메모에서 열었나 — [작품 id, 날짜, 시각, 공연 id]. 닫거나 저장하면 그 창을 다시 연다 (12/6 B7)
+  let _noteFromEv = null;    // 회차 자세히(ov-ev)의 관람 메모에서 열었나 — 그 창(search.js _evCur). 닫거나 저장하면 그 창을 다시 연다 (12/6 B7)
   let _noteFromDay = false;   // 날짜 상세에서 열었나 — 취소·✕·바깥·뒤로로 닫으면 날짜 상세로 돌아간다 (12/4)
 
   async function openNoteForm(key, appName) {
@@ -80,7 +80,7 @@
   function closeNoteForm() {
     document.getElementById('ov-note').classList.remove('open');
     if (_noteFromDay) { _noteFromDay = false; document.getElementById('ov-detail').classList.add('open'); }
-    if (_noteFromEv) { const [id, ds, time, sid] = _noteFromEv; _noteFromEv = null; openEvSess(id, ds, time, sid, -1); }
+    if (_noteFromEv) { const st = _noteFromEv; _noteFromEv = null; evShow(st); }
   }
 
   function renderNotePhotosArea(photos) {

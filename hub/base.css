@@ -109,6 +109,13 @@
       transition: all 0.15s;
     }
     .app-btn:active { opacity: 0.7; }
+    /* 켠 탭(12/6 3차 3) — 바탕·테두리는 작품색 그대로, 글자만 라이트는 어둡게(oklch L ≤ .45)·다크는 밝게(L ≥ .72). 주간 이벤트 칩(.wk-ev)과 같은 식 */
+    .app-btn.on { background: color-mix(in srgb, var(--c) 16%, transparent); border-color: color-mix(in srgb, var(--c) 36%, transparent);
+                  color: color-mix(in srgb, var(--c) 45%, var(--text1)); }
+    @supports (color: oklch(from red l c h)) {
+      body.light .app-btn.on { color: oklch(from var(--c) min(l, .45) c h); }
+      body:not(.light) .app-btn.on { color: oklch(from var(--c) max(l, .72) c h); }
+    }
     .app-btn-more { color: var(--text3); border-style: dashed; }
     /* 탭 길게 눌러 옮기기 — 누르는 동안 글자 선택·메뉴가 뜨지 않게 */
     .app-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -201,7 +208,7 @@
     .xp-show { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
     .xp-name { font-size: var(--fs-t); font-weight: 800; }
     .xp-info { font-size: var(--fs-s); color: var(--text3); margin-top: 4px; line-height: 1.5; }
-    .xp-link { display: inline-block; font-size: var(--fs-s); margin-top: 6px; color: var(--text2); }
+    .xp-ended { font-size: var(--fs-s); color: var(--text3); padding: 2px 2px 6px; }   /* 끝난 정보만 작품 탭 (12/6 3차 10) */
     /* 회차 목록 — 찾기 작품 카드 목록과 같은 줄(.srch-sess .ml-b, search.css · 12/6). 상자 없이 날짜 사이 선만 */
     .xp-list { margin-top: 10px; }
     .xp-evs { margin-top: 8px; }

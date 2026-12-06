@@ -1127,9 +1127,9 @@ async def fix1206(b):
     times = [r['t'][0] for r in cu0]
     srt = [('' if t == '종일' else t) for t in times]
     ok = isinstance(d0, list) and any('레드북테스트' in n for n in names) and any('출장테스트' in n for n in names) and any('저녁약속' in n for n in names) \
-        and not any('양도테스트' in n for n in names) and all(r['tag'] for r in cu0 if r['cu']) and srt == sorted(srt) \
+        and any('양도테스트' in r['n'] and r['mk'] == 'sold:양도' for r in cu0 if r['cu']) and all(r['tag'] for r in cu0 if r['cu']) and srt == sorted(srt) \
         and any(r['cu'] and r['t'][0] == '종일' for r in cu0) and any(not r['cu'] for r in cu0)
-    check("[12/6 B6] 날짜 찾기: 그날 내 일정이 허브 회차와 시각 순으로 섞임('종일' 맨 앞), 이름 뒤 '내 일정', 양도한 공연은 빠짐", ok, [times, names])
+    check("[12/6 B6] 날짜 찾기: 그날 내 일정이 허브 회차와 시각 순으로 섞임('종일' 맨 앞), 이름 뒤 '내 일정', 양도한 공연은 회색 ○ 양도(12/6 3차 9 — 예전엔 빠짐)", ok, [times, names])
     d2 = await q(D[2][5:7].lstrip('0') + '/' + D[2][8:].lstrip('0'))
     check('[12/6 B6] 날짜 찾기: 여러 날 기타 일정은 걸친 날마다(끝날에도)', isinstance(d2, list) and any(r['cu'] and '출장테스트' in r['n'] for r in d2), d2)
     # ── B8 이벤트 찾기는 이름만, 목록은 전체 이름 ──
@@ -1157,7 +1157,7 @@ async def fix1206(b):
     check("[12/6 B10] 정보만 탭 머리 기간 'MM/DD~MM/DD'", isinstance(xp, str) and re.search(r'\d\d/\d\d~\d\d/\d\d', xp) and not re.search(r'\d{4}-\d\d', xp), xp)
     ml = await es(pg, """(()=>{for (const w of catalog('all').works) { showSearch(); setMyCal(''); pickSearch('work',w.id); const sm=[...document.querySelectorAll('.srch-card .ml-evl small')].map(x=>x.textContent);
         if (sm.some(t=>t.includes('~'))) { closeSearch(); return sm.slice(0,4) } } closeSearch(); return null})()""")
-    check("[12/6 B10] 이벤트 기간 요약 'MM/DD~MM/DD'('–' 없음, 두 자리)", isinstance(ml, list) and all(re.fullmatch(r'\d\d/\d\d(~\d\d/\d\d)?', t) for t in ml), ml)
+    check("[12/6 B10] 이벤트 기간 요약 'MM/DD~MM/DD'('–' 없음, 두 자리)", isinstance(ml, list) and all(re.fullmatch(r'\d\d/\d\d(~\d\d/\d\d)?(, \d\d/\d\d(~\d\d/\d\d)?)*', t) for t in ml), ml)
     wk = await es(pg, "(()=>{setCalView('week'); const t=document.getElementById('cal-month-label').textContent; setCalView('month'); return t})()")
     check("[12/6 B10] 주간 머리 '11/30(월) ~ 12/06(일)'", isinstance(wk, str) and re.fullmatch(r'\d\d/\d\d\(.\) ~ \d\d/\d\d\(.\)', wk), wk)
     ub = await es(pg, """(()=>{localStorage.setItem(UNDO_KEY, JSON.stringify({at:new Date(todayStr+'T09:05:00').toISOString(),keys:{},after:{}})); openSettings(); renderRestoreBox();
@@ -1234,7 +1234,7 @@ async def fix1206b(b):
         check('[12/6b] 준비: 스위니토드 앞으로 회차 넷', False, S); await pg.context.close(); return
     await es(pg, f"switchView('{W}')"); await settle(pg, 1500)
     g = await es(pg, f"""(S)=>{{const fr=document.getElementById('frame-{W}'); const rows=[...fr.querySelectorAll('.xp-list.srch-sess > .srch-row.ml-b')];
-      const at=x=>rows.find(r=>(r.getAttribute('onclick')||'')==="openDay('"+x.ds+"')"&&r.querySelector('.ml-t').textContent===x.time);
+      const at=x=>rows.find(r=>r.dataset.ds===x.ds&&r.querySelector('.ml-t').textContent===x.time);
       const mk=r=>{{const m=r&&r.querySelector('.ml-mk'); if(!m) return null; const t=r.querySelector('.ml-t').getBoundingClientRect(), b=m.getBoundingClientRect();
         return [m.textContent.replace(/\\s+/g,' ').trim(), b.top>=t.bottom-1 && Math.abs(b.left-t.left)<4, m.parentElement===r && getComputedStyle(m).gridColumnStart==='2']}};
       const box=rows.filter(r=>{{const c=getComputedStyle(r); return parseFloat(c.borderLeftWidth)>0||parseFloat(c.borderRightWidth)>0||parseFloat(c.borderBottomWidth)>0||parseFloat(c.borderRadius)>0}}).length;
@@ -1246,7 +1246,7 @@ async def fix1206b(b):
       const ev=[...fr.querySelectorAll('.xp-evs .ml-evl > span')].map(x=>x.textContent.trim()), names=ev.map(t=>t.replace(/\\s[\\d/~, ]+$/,''));
       return {{n:rows.length, box, old, marks:S.map(x=>mk(at(x))), evOk:JSON.stringify(got)===JSON.stringify(want), evN:evRow.length, d1, days,
         ev, dupe:names.length-new Set(names).size, cast:rows.every(r=>r.querySelector('.ml-c .cn')), info:fr.querySelector('.xp-info').textContent,
-        links:[...fr.querySelectorAll('.xp-link')].map(a=>a.textContent.trim())}}}}""", S)
+        links:[...fr.querySelectorAll('.srch-link')].map(a=>a.textContent.trim())}}}}""", S)
     ok = isinstance(g, dict)
     check('[12/6b] 정보만 탭 회차 줄: 작품 카드와 같은 줄(.srch-sess .ml-b), 상자(테두리·둥근 모서리) 없음, 옛 칸(.xp-sess·🎫·빨간 칩) 없음',
           ok and g['n'] > 5 and g['box'] == 0 and g['old'] == 0 and g['cast'], g)
@@ -1255,15 +1255,15 @@ async def fix1206b(b):
     check('[12/6b] 줄마다 그 회차 이벤트(회색 em), 날짜는 그날 첫 줄에만', ok and g['evOk'] and g['evN'] > 0 and g['d1'] == g['days'], ok and [g['evOk'], g['evN'], g['d1'], g['days']])
     check("[12/6b] 위 이벤트는 '이벤트' 회색 줄, 같은 이름은 한 번(날짜 모음: '스페셜 기프트 증정 12/04~12/06, 01/28, 01/31')",
           ok and g['dupe'] == 0 and any(t.startswith('스페셜 기프트 증정 ') and t.count('01/31') == 1 for t in g['ev']), ok and g['ev'])
-    check("[12/6b] 머리 기간 MM/DD~MM/DD · 링크(공식 계정·예매처) 그대로", ok and re.search(r'\d\d/\d\d~\d\d/\d\d', g['info']) and g['links'] and g['links'][0].startswith('공식 계정'), ok and [g['info'], g['links']])
-    # 줄을 누르면 예전처럼 그날 날짜 상세
+    check("[12/6b] 머리 기간 MM/DD~MM/DD · 링크(공식 계정·예매처) 그대로", ok and re.search(r'\d\d/\d\d~\d\d/\d\d', g['info']) and g['links'] and g['links'][0].startswith('𝕏 공식 계정'), ok and [g['info'], g['links']])
+    # 줄을 누르면 회차 자세히(12/6 D1 — 예전엔 날짜 상세)
     t = await es(pg, f"""async(S)=>{{const r=[...document.querySelectorAll('#frame-{W} .ml-b')].find(r=>r.dataset.ds===S[0].ds); r.click(); await new Promise(z=>setTimeout(z,600));
-      const o=document.getElementById('ov-detail').classList.contains('open'), t=document.getElementById('sheet-date').textContent; closeOverlays(); return [o, t.includes(S[0].ds.slice(5).replace('-','/'))]}}""", S)
-    check('[12/6b] 회차 줄 누르면 그날 날짜 상세(예전 그대로)', t == [True, True], t)
-    # 지난 회차 단추 그대로
-    p = await es(pg, f"""(()=>{{const fr=document.getElementById('frame-{W}'); const b=[...fr.querySelectorAll('.app-group')].find(x=>x.textContent.includes('지난 회차')); if(!b) return 'none';
-      const n0=fr.querySelectorAll('.ml-b').length; b.click(); const fr2=document.getElementById('frame-{W}'); const n1=fr2.querySelectorAll('.ml-b').length, fold=[...fr2.querySelectorAll('.app-group')].some(x=>x.textContent.includes('접기'));
-      [...fr2.querySelectorAll('.app-group')].find(x=>x.textContent.includes('접기')).click(); return [n1>n0, fold, document.getElementById('frame-{W}').querySelectorAll('.ml-b').length===n0]}})()""")
+      const o=document.getElementById('ov-ev').classList.contains('open'), d=document.getElementById('ov-detail').classList.contains('open'), t=document.getElementById('ev-sheet-title').textContent; closeEvSheet(); return [o, d, t.includes(mdDow(S[0].ds).slice(0,5))]}}""", S)
+    check('[12/6b → D1] 회차 줄 누르면 그 회차 자세히(날짜 상세 아님)', t == [True, False, True], t)
+    # 지난 회차 단추 — 작품 카드와 같은 '지난 회차 N개 ▾' / '접기 ▴' (12/6 3차 13)
+    p = await es(pg, f"""(()=>{{const fr=document.getElementById('frame-{W}'); const b=[...fr.querySelectorAll('.srch-back')].find(x=>x.textContent.includes('지난 회차')); if(!b) return 'none';
+      const n0=fr.querySelectorAll('.ml-b').length; b.click(); const fr2=document.getElementById('frame-{W}'); const n1=fr2.querySelectorAll('.ml-b').length, fold=[...fr2.querySelectorAll('.srch-back')].some(x=>x.textContent.trim()==='접기 ▴');
+      [...fr2.querySelectorAll('.srch-back')].find(x=>x.textContent.includes('접기')).click(); return [n1>n0, fold, document.getElementById('frame-{W}').querySelectorAll('.ml-b').length===n0]}})()""")
     check('[12/6b] 지난 회차 보기·접기 그대로', p == 'none' or p == [True, True, True], p)
     # 기타 페이지 — 같은 줄, 공연마다 예매처
     await es(pg, "addExtraApp(false)"); await settle(pg, 2000)
@@ -1271,13 +1271,214 @@ async def fix1206b(b):
       schedules[EXTRA_ID]=[{date:'2026-12-20',time:'18:00',cast1:'가',_show:'겨울 콘서트',_showId:'aaa'},{date:'2026-12-21',time:'15:00',cast1:'나',_show:'겨울 콘서트',_showId:'aaa'},{date:'2026-12-27',time:'17:00',cast1:'다',_show:'갈라 쇼',_showId:'bbb'}];
       saveExtraRecords([{id:'x1',date:'2026-12-21',time:'15:00',show:'겨울 콘서트',showId:'aaa',status:''}]); renderExtraPage(EXTRA_ID);
       const fr=document.getElementById('frame-'+EXTRA_ID); if(!fr) return 'noframe';
-      return [...fr.querySelectorAll('.xp-show')].map(s=>[s.querySelectorAll('.srch-sess .ml-b').length, [...s.querySelectorAll('.ml-mk')].map(m=>m.textContent.trim()), s.querySelector('.xp-link')?.textContent.trim()])})()""")
+      return [...fr.querySelectorAll('.xp-show')].map(s=>[s.querySelectorAll('.srch-sess .ml-b').length, [...s.querySelectorAll('.ml-mk')].map(m=>m.textContent.trim()), s.querySelector('.srch-link')?.textContent.trim()])})()""")
     check("[12/6b] 기타 페이지도 같은 줄(공연마다 회차·내 표·'예매처')", x == [[2, ['예매'], '예매처 ›'], [1, [], '예매처 ›']], x)
     check('[12/6b] 페이지 오류 없음', not errs, errs[:3])
     await pg.context.close()
 
 
-SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b)
+# 12/6 3차 리뷰(review-1206 고칠 것 3~10·12·14·15) + D1(회차 줄 = 회차 자세히, 닫으면 연 화면으로)
+# 대비 재기: 캔버스로 어떤 CSS 색(oklch·color-mix)이든 rgb 로, 바탕은 위로 올라가며 반투명을 겹쳐 셈
+CR = """(el=>{const cv=document.createElement('canvas'); cv.width=cv.height=1; const cx=cv.getContext('2d',{willReadFrequently:true});
+  const rgba=c=>{cx.clearRect(0,0,1,1); cx.fillStyle='#000'; cx.fillStyle=c; cx.fillRect(0,0,1,1); const d=cx.getImageData(0,0,1,1).data; return [d[0],d[1],d[2],d[3]/255]};
+  const over=(t,b)=>[0,1,2].map(i=>t[i]*t[3]+b[i]*(1-t[3])).concat(1);
+  let bgs=[]; for(let e=el;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor; const v=rgba(c); if(v[3]>0) bgs.push(v); if(v[3]>=1) break;}
+  let bg=[255,255,255,1]; if(!bgs.length||bgs[bgs.length-1][3]<1) bg=rgba(getComputedStyle(document.body).backgroundColor);
+  for(let i=bgs.length-1;i>=0;i--) bg=over(bgs[i],bg);
+  const fg=over(rgba(getComputedStyle(el).color),bg);
+  const L=c=>{const f=x=>{x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2])};
+  const a=L(fg),b=L(bg); return Math.round((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)*100)/100})"""
+
+
+async def fix1206c(b):
+    pg, errs = await page(b)
+    await pg.set_viewport_size({'width': 360, 'height': 780})
+    W = 'show_hatshepsut2026'
+    # 하트셉수트를 노란 작품색으로 달력에 넣고, 앞으로 회차 넷: ① 예매 두 장 ② 예매 한 장 ③ 예매 + 양도 ④ 표 없음
+    YHAT = HAT.replace("color:'#d08a2e'", "color:'#f2c500'")
+    await es(pg, f"localStorage.setItem(HUB_NS+'apps', JSON.stringify([{YHAT}]))")
+    await pg.reload(); await settle(pg, 3000); await es(pg, "ensureCatalog()"); await settle(pg, 2500)
+    S = await es(pg, f"""(()=>{{const ss=(schedules['{W}']||[]).filter(s=>s.date>todayStr&&s.time).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+      const pick=[...new Set(ss.map(s=>s.date))].slice(0,5).map(d=>ss.find(s=>s.date===d)); return pick.map(s=>s&&({{ds:s.date,time:s.time}}))}})()""")
+    if not isinstance(S, list) or len(S) < 5 or not all(S):
+        check('[12/6c] 준비: 하트셉수트 앞으로 회차 다섯', False, S); await pg.context.close(); return
+    SEED = f"""(S)=>localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([
+        {{id:'a1',date:S[0].ds,time:S[0].time,show:'하트셉수트',seatZone:'B',seatNumber:1,status:''}},
+        {{id:'a2',date:S[0].ds,time:S[0].time,show:'하트셉수트',seatZone:'B',seatNumber:2,status:''}},
+        {{id:'b1',date:S[1].ds,time:S[1].time,show:'하트셉수트',seatZone:'C',seatNumber:5,status:''}},
+        {{id:'c1',date:S[2].ds,time:S[2].time,show:'하트셉수트',seatZone:'D',seatNumber:3,status:''}},
+        {{id:'c2',date:S[2].ds,time:S[2].time,show:'하트셉수트',seatZone:'D',seatNumber:4,status:'양도',transferTo:'친구'}}]))"""
+    await es(pg, SEED, S)
+    GRP = f"""(S)=>{{const w=catalog('all').works.find(x=>x.id==='{W}');
+      const list=S.slice(0,4).map((x,i)=>({{name:'가짜 이벤트',startDate:x.ds,endDate:x.ds,times:[x.time],description:'M'+(i+1)+'. 넘버 '+i+' (커튼콜 촬영이 가능한 회차예요)'}}));
+      _evGroups=[{{w,name:'가짜 이벤트',list}}]; openEvGroup(0);}}"""
+    W8 = "new Promise(r=>setTimeout(r,350))"
+    st = "(()=>({ev:document.getElementById('ov-ev').classList.contains('open'), rec:document.getElementById('ov-extra-rec').classList.contains('open'), day:document.getElementById('ov-detail').classList.contains('open'), note:document.getElementById('ov-note').classList.contains('open'), title:document.getElementById('ev-sheet-title').textContent}))()"
+
+    # ── 9 이벤트 창 회차 줄: 예매 + 양도 = ● 예매 · ○ 양도 / 7 회차별 내용 회색 ──
+    g = await es(pg, f"""async(S)=>{{({GRP})(S); await {W8};
+      const rows=[...document.querySelectorAll('#ev-sheet-body .ev-sess')].map(r=>[...r.querySelectorAll('.ev-sess-when .ml-mark')].map(x=>x.className.replace('ml-mark','').trim()+':'+x.textContent.trim()).join(','));
+      const note=document.querySelector('#ev-sheet-body .ev-sess-note'), probe=document.createElement('i'); probe.style.color='var(--text3)'; document.body.appendChild(probe);
+      const r={{rows, note:note&&note.textContent, nc:note&&getComputedStyle(note).color, t3:getComputedStyle(probe).color}}; probe.remove(); closeEvSheet(); return r}}""", S)
+    check("[12/6c 9] 이벤트 창 회차 줄: 예매·양도 섞이면 '● 예매' + 회색 '○ 양도', 두 장 '예매 2', 양도만 아닌 줄은 그대로",
+          isinstance(g, dict) and g['rows'][:4] == ['book:예매 2', 'book:예매', 'book:예매,sold:양도', ''], g)
+    check('[12/6c 7] 이벤트 창 회차별 내용(.ev-sess-note)은 회색(--text3), 보라 아님', isinstance(g, dict) and g['note'] and g['nc'] == g['t3'], g)
+
+    # ── 8 이벤트 창 → 기록 창 → 닫기/저장 → 이벤트 창 ──
+    a = await es(pg, f"""async(S)=>{{const o={{}}; ({GRP})(S); await {W8};
+      document.querySelectorAll('#ev-sheet-body .ev-sess .ev-btn')[3].click(); await {W8}; o.open={st};
+      closeExtraRec(); await {W8}; o.close={st};
+      document.querySelectorAll('#ev-sheet-body .ev-sess .ev-btn')[3].click(); await {W8};
+      document.getElementById('xr-zone').value='F'; document.getElementById('xr-num').value='9'; await saveExtraRec(); await {W8}; o.save={st};
+      o.mk=[...document.querySelectorAll('#ev-sheet-body .ev-sess')][3].querySelector('.ml-mark')?.textContent.trim()||'';
+      closeEvSheet(); await {W8}; o.end={st}; return o}}""", S)
+    ok = isinstance(a, dict) and a['open']['rec'] and not a['open']['ev'] and a['close']['ev'] and '가짜 이벤트' in a['close']['title'] and not a['close']['rec'] \
+        and a['save']['ev'] and '가짜 이벤트' in a['save']['title'] and a['mk'] == '예매' and not a['save']['day'] and not a['end']['ev'] and not a['end']['day']
+    check("[12/6c 8] 이벤트 창 '+ 예매 기록' → 기록 창: 닫으면 이벤트 창으로, 저장하면 바뀐 표시(● 예매)로 이벤트 창, 이벤트 창을 닫으면 끝", ok, a)
+    await es(pg, SEED, S)
+    c = await es(pg, f"""async(S)=>{{const o={{}}; ({GRP})(S); await {W8};
+      document.querySelector('#ev-sheet-body .ev-sess .ev-mk-tap').click(); await {W8}; o.sess={st}; o.n0=document.querySelectorAll('#ev-sheet-body .tk-row').length;
+      [...document.querySelectorAll('#ev-sheet-body .ev-foot .ev-btn')].find(x=>x.textContent.trim()==='+ 예매 기록').click(); await {W8}; o.rec={st};
+      document.getElementById('xr-zone').value='G'; document.getElementById('xr-num').value='1'; await saveExtraRec(); await {W8}; o.saved={st}; o.n1=document.querySelectorAll('#ev-sheet-body .tk-row').length;
+      document.querySelector('#ev-sheet-body .tk-row.tap').click(); await {W8}; o.edit={st}; closeExtraRec(); await {W8}; o.editBack={st};
+      closeEvSheet(); await {W8}; o.back1={st}; closeEvSheet(); await {W8}; o.back2={st}; return o}}""", S)
+    sub = await es(pg, "S=>mdDow(S[0].ds).slice(0,5)", S)
+    ok = isinstance(c, dict) and c['sess']['ev'] and sub in c['sess']['title'] and c['rec']['rec'] and c['saved']['ev'] and sub in c['saved']['title'] \
+        and c['n1'] == c['n0'] + 1 and c['edit']['rec'] and c['editBack']['ev'] and sub in c['editBack']['title'] \
+        and c['back1']['ev'] and '가짜 이벤트' in c['back1']['title'] and not c['back2']['ev'] and not c['back2']['day']
+    check('[12/6c 8] 이벤트 창 → (두 장 표시) 회차 자세히 → 기록 창 → 저장: 회차 자세히(표 한 줄 더) → 표 줄 수정 닫기: 회차 자세히 → 닫기: 이벤트 창 → 닫기: 끝', ok, [sub, c])
+    m = await es(pg, f"""async(S)=>{{const o={{}}; const k=noteKeyFor('{W}',S[0].ds,{{time:S[0].time}}), n=getNotes(); n[k]={{memo:'메모 하나',photoIds:[]}}; saveNotes(n);
+      ({GRP})(S); await {W8}; document.querySelector('#ev-sheet-body .ev-sess .ev-mk-tap').click(); await {W8};
+      const hd=[...document.querySelectorAll('#ev-sheet-body .ev-rec-hd')].map(x=>x.textContent.trim()), mh=document.querySelector('#ev-sheet-body .ev-memo-hd');
+      o.hd=hd; o.memoNext=!!mh&&mh.nextElementSibling&&mh.nextElementSibling.classList.contains('ev-memo');
+      document.querySelector('#ev-sheet-body .ev-memo').click(); await {W8}; o.note={st}; closeNoteForm(); await {W8}; o.noteBack={st};
+      window.dispatchEvent(new PopStateEvent('popstate')); await {W8}; o.pop={st}; closeEvSheet(); await {W8}; o.end={st};
+      const n2=getNotes(); delete n2[k]; saveNotes(n2); return o}}""", S)
+    check("[12/6c 6] 회차 자세히: '내 기록' 아래 '관람 메모' 이름표 바로 다음 관람 메모", isinstance(m, dict) and m['hd'] == ['내 기록', '관람 메모'] and m['memoNext'], m)
+    ok = isinstance(m, dict) and m['note']['note'] and m['noteBack']['ev'] and sub in m['noteBack']['title'] and m['pop']['ev'] and '가짜 이벤트' in m['pop']['title'] and not m['end']['ev']
+    check('[12/6c 8] 이벤트 창 → 회차 자세히 → 메모 창 닫기: 회차 자세히 → 뒤로(popstate): 이벤트 창 → 닫기: 끝', ok, m)
+
+    # ── D1 날짜 창 이름 줄 → 회차 자세히 → 기록 저장 → 회차 자세히 → 닫기 → 날짜 창 ──
+    d = await es(pg, f"""async(S)=>{{const o={{}}; await openDay(S[1].ds); await {W8};
+      const row=[...document.querySelectorAll('#sheet-content .session-row')].find(r=>r.querySelector('.ds-tap')); if(!row) return 'no tap';
+      const nm=row.querySelector('.ds-tap'); o.more=(nm.querySelector('.ds-more')||{{}}).textContent; o.h=Math.round(nm.getBoundingClientRect().height);
+      nm.click(); await {W8}; o.sess={st};
+      [...document.querySelectorAll('#ev-sheet-body .ev-foot .ev-btn')].find(x=>x.textContent.trim()==='+ 예매 기록').click(); await {W8};
+      document.getElementById('xr-zone').value='H'; document.getElementById('xr-num').value='2'; await saveExtraRec(); await {W8}; o.saved={st};
+      closeEvSheet(); await {W8}; o.back={st}; o.date=document.getElementById('sheet-date').textContent; o.want=mdDow(S[1].ds);
+      // 표 줄·다른 버튼은 그대로 — 표 줄은 기록 창
+      document.querySelector('#sheet-content .tk-row.tap').click(); await {W8}; o.tk={st}; closeExtraRec(); await {W8}; o.tkBack={st};
+      closeOverlays(); return o}}""", S)
+    ok = isinstance(d, dict) and d['more'] == '›' and d['sess']['ev'] and not d['sess']['day'] and sub not in '' and d['saved']['ev'] and not d['saved']['day'] \
+        and d['back']['day'] and not d['back']['ev'] and d['date'] == d['want'] and d['tk']['rec'] and d['tkBack']['day']
+    check("[12/6c D1] 날짜 창 회차 이름 줄(끝 '›') → 회차 자세히 → '+ 예매 기록' 저장: 회차 자세히 → 닫기: 날짜 창, 표 줄은 예전처럼 기록 창", ok, d)
+    await es(pg, SEED, S)
+    # 탭 페이지 회차 줄 → 회차 자세히 → 닫으면 탭 그대로
+    await es(pg, f"switchView('{W}')"); await settle(pg, 1200)
+    t = await es(pg, f"""async(S)=>{{const r=[...document.querySelectorAll('#frame-{W} .ml-b')].find(r=>r.dataset.ds===S[1].ds); r.click(); await {W8}; const a={st};
+      closeEvSheet(); await {W8}; return [a.ev, a.day, {st}.ev, {st}.day, currentView]}}""", S)
+    check('[12/6c D1] 정보만 탭 회차 줄 → 회차 자세히, 닫으면 그 탭(날짜 창 안 열림)', t == [True, False, False, False, W], t)
+
+    # ── 10 끝난 정보만 작품 탭: '공연이 끝났어요' 한 줄이 지난 회차 단추 위 ──
+    e = await es(pg, f"""(()=>{{const keep=todayStr; todayStr='2099-01-01'; renderExtraPage('{W}'); const fr=document.getElementById('frame-{W}');
+      const x=fr.querySelector('.xp-ended'), bk=fr.querySelector('.srch-back'); const r=[x&&x.textContent, !!x&&!!bk&&!!(x.compareDocumentPosition(bk)&Node.DOCUMENT_POSITION_FOLLOWING), bk&&bk.textContent.trim()];
+      todayStr=keep; renderExtraPage('{W}'); r.push(!document.getElementById('frame-{W}').querySelector('.xp-ended')); return r}})()""")
+    check("[12/6c 10] 끝난 정보만 작품 탭: 회색 '공연이 끝났어요' 한 줄이 '지난 회차 N개 ▾' 위, 공연 중엔 없음",
+          isinstance(e, list) and e[0] == '공연이 끝났어요' and e[1] and re.fullmatch(r'지난 회차 \d+개 ▾', e[2] or '') and e[3], e)
+
+    # ── 3 대비 ──
+    cr = {}
+    for theme in ('light', 'dark'):
+        await es(pg, f"setTheme('{theme}')"); await pg.wait_for_timeout(200)
+        await es(pg, f"switchView('{W}')"); await pg.wait_for_timeout(300)
+        cr[theme + ' 켠 탭'] = await es(pg, f"{CR}(document.getElementById('btn-{W}'))")
+        cr[theme + ' 켠 탭(진한 빨강)'] = await es(pg, f"""async()=>{{const b=document.getElementById('btn-{W}'); b.style.transition='none'; b.style.setProperty('--c','#7a1f1f'); await new Promise(r=>setTimeout(r,50)); const r={CR}(b); b.style.setProperty('--c','#f2c500'); return r}}""")
+    await es(pg, "setTheme('light')")
+    await es(pg, f"""(S)=>{{localStorage.setItem(CUSTOM_KEY, JSON.stringify([{{id:951,kind:'show',name:'주황일정',date:S[1].ds,time:'11:00',color:'#ff9f43'}}])); switchView('cal'); setCalView('week');
+      weekStart=sundayOf(new Date(S[1].ds+'T00:00:00')); renderCalendar(); }}""", S)
+    await pg.wait_for_timeout(300)
+    for theme in ('light', 'dark'):
+        await es(pg, f"setTheme('{theme}')"); await pg.wait_for_timeout(200)
+        cr[theme + ' 주간 작품 이름'] = await es(pg, f"""(()=>{{const x=[...document.querySelectorAll('#cal-week .wk-app')]; return x.length?Math.min(...x.map(e=>{CR}(e))):'없음'}})()""")
+        cr[theme + ' 주간 내 일정 이름(상자 안)'] = await es(pg, f"""(()=>{{const x=[...document.querySelectorAll('#cal-week .wk-sess.mine .wk-app')].filter(e=>e.textContent.includes('주황일정')); return x.length?Math.min(...x.map(e=>{CR}(e))):'없음'}})()""")
+    await es(pg, "setTheme('light'); setCalView('month'); openSettings()"); await pg.wait_for_timeout(300)
+    cr['light 설정 미리보기 시각'] = await es(pg, f"""(()=>{{const x=[...document.querySelectorAll('#set-chip .chip-pv[data-v="text"] .sess-card-time')]; return x.length?Math.min(...x.map(e=>{CR}(e))):'없음'}})()""")
+    await es(pg, "closeSettings(); localStorage.removeItem(CUSTOM_KEY)")
+    check('[12/6c 3] 대비 4.5 이상: 켠 탭 이름(라이트·다크, 노랑·진한 빨강), 주간 작품 이름·내 일정 이름(상자 안), 설정 미리보기 시각(라이트)',
+          all(isinstance(v, (int, float)) and v >= 4.5 for v in cr.values()), cr)
+
+    # ── 4 이벤트 찾기: 공연 정보 받는 중엔 '불러오는 중…', 다 받으면 다시 그림 ──
+    await es(pg, "showSearch()"); await settle(pg, 1500)
+    await pg.fill('#srch-q', '커튼콜')
+    l4 = await es(pg, """async()=>{_catalogLoading=new Promise(r=>window.__rl=r); renderSearch();
+      const a=[!!document.querySelector('#srch-results .srch-ev-wait'), document.querySelectorAll('#srch-results .flt-ev').length, !document.querySelector('#srch-results .set-btn')];
+      _catalogLoading=null; window.__rl(); await new Promise(r=>setTimeout(r,200));
+      return a.concat([!document.querySelector('#srch-results .srch-ev-wait'), document.querySelectorAll('#srch-results .flt-ev').length])}""")
+    check("[12/6c 4] 이벤트 찾기: 받는 중엔 '이벤트' 아래 '불러오는 중…'(일부 목록 없음), 다 받으면 저절로 목록",
+          isinstance(l4, list) and l4[0] and l4[1] == 0 and l4[3] and l4[4] > 0, l4)
+    # ── 15 결과 없음: 이벤트 같은 말이면 요청 단추 없음 ──
+    nr = {}
+    for q in ('없는이름커튼콜', '쀍뛟뷁작품'):
+        await pg.fill('#srch-q', q); await es(pg, "renderSearch()"); await pg.wait_for_timeout(150)
+        nr[q] = await es(pg, "[document.getElementById('srch-results').innerText.includes('찾는 결과가 없어요'), !!document.querySelector('#srch-results .set-btn')]")
+    check("[12/6c 15] 결과 없음: 이벤트 같은 말('…커튼콜')은 빈 줄만, 작품 이름 같으면 '작품 추가 요청하기'",
+          nr == {'없는이름커튼콜': [True, False], '쀍뛟뷁작품': [True, True]}, nr)
+
+    # ── 5 작품 카드 '이벤트' 행 = 탭 규칙(xpEvLine) ──
+    v5 = await es(pg, f"""(S)=>{{window._e5=window._e5||eventsOf; const fake=[{{name:'가짜 기프트',startDate:S[0].ds,endDate:S[1].ds}},{{name:'가짜 기프트',startDate:S[3].ds,endDate:S[3].ds}},{{name:'가짜 단독',startDate:S[4].ds,endDate:S[4].ds,times:[S[4].time]}}];
+      eventsOf=w=>w.id!=='{W}'?_e5(w):fake; setMyCal(''); pickSearch('work','{W}');
+      const row=document.querySelector('#srch-results .srch-ev-row .ml-evl'); const got=row?[...row.children].map(x=>x.textContent.trim()):null;
+      const tmp=document.createElement('div'); tmp.innerHTML=xpEvLine(fake); const want=[...tmp.firstChild.children].map(x=>x.textContent.trim());
+      eventsOf=_e5; renderSearch(); return {{got, want}}}}""", S)
+    check("[12/6c 5] 작품 카드 '이벤트' 행 = 탭과 같은 xpEvLine(같은 이름 한 번·날짜 모두, 한 회차 날도)",
+          isinstance(v5, dict) and v5['got'] and v5['got'] == v5['want'] and sum(1 for x in v5['got'] if x.startswith('가짜 기프트')) == 1 and any(x.startswith('가짜 단독') for x in v5['got']), v5)
+    await es(pg, "closeSearch()")
+
+    # ── 9 날짜 찾기: 양도한 내 일정 공연도 '○ 양도' ──
+    await es(pg, "S=>localStorage.setItem(CUSTOM_KEY, JSON.stringify([{id:961,kind:'show',name:'넘긴공연',date:S[3].ds,time:'15:00',transferred:true,transferTo:'친구'}]))", S)
+    await es(pg, "showSearch()"); await settle(pg, 800)
+    await pg.fill('#srch-q', await es(pg, "S=>S[3].ds.slice(5).replace('-','/')", S)); await es(pg, "renderSearch()"); await pg.wait_for_timeout(200)
+    d9 = await es(pg, """[...document.querySelectorAll('#srch-results .srch-cu')].map(r=>[r.querySelector('.srch-name').textContent.trim(), [...r.querySelectorAll('.ml-mark')].map(x=>x.className.replace('ml-mark','').trim()+':'+x.textContent.trim()).join(',')])""")
+    check("[12/6c 9] 날짜 찾기: 양도한 내 일정 공연도 회색 '○ 양도'(허브 표 줄과 같게)", isinstance(d9, list) and any('넘긴공연' in n and mk == 'sold:양도' for n, mk in d9), d9)
+    await es(pg, "localStorage.removeItem(CUSTOM_KEY); closeSearch()")
+
+    # ── 12 같은 버튼은 한 모양 ──
+    await es(pg, "S=>localStorage.setItem(CUSTOM_KEY, JSON.stringify([{id:971,kind:'show',name:'수정검사',date:S[1].ds,time:'10:00'}]))", S)
+    bt = await es(pg, f"""async(S)=>{{await addPresetById('app_narcissus2026',true); renderFrames(); await ensureCatalog();
+      const N=rowsOf(catalog('all').works.find(w=>w.id==='app_narcissus2026')).filter(s=>s.date>=todayStr)[0]; if(!N) return 'no nar';
+      const nk=recKeyOf('app_narcissus2026'), nkeep=localStorage.getItem(nk); localStorage.setItem(nk, JSON.stringify([{{id:'nz',date:N.date,time:N.time,isBooked:true,status:'관람'}}]));
+      const pick=el=>{{if(!el) return null; const c=getComputedStyle(el); return [c.fontSize,c.fontWeight,c.color,c.borderTopWidth+' '+c.borderTopStyle]}};
+      const pill=el=>{{if(!el) return null; const c=getComputedStyle(el); return [c.fontSize,c.fontWeight,c.color,c.borderTopColor,c.borderTopWidth,Math.round(el.getBoundingClientRect().height),c.borderRadius]}};
+      const o={{}};
+      await openDay(N.date); await {W8}; o.goDay=pick([...document.querySelectorAll('#sheet-content .ds-go')].find(x=>x.textContent.trim()==='전용 페이지 ›')); closeOverlays();
+      openEvSess('app_narcissus2026',N.date,N.time||'','',-1); o.goEv=pick([...document.querySelectorAll('#ev-sheet-body .ev-foot button')].find(x=>x.textContent.trim()==='전용 페이지 ›')); closeEvSheet();
+      showSearch(); pickSearch('work','app_narcissus2026'); o.goCard=pick(document.querySelector('#srch-results .srch-tag.go')); closeSearch();
+      await openDay(S[1].ds); await {W8};
+      o.addDay=pill([...document.querySelectorAll('#sheet-content .ds-add')].find(x=>x.textContent.includes('예매 기록')));
+      o.editTk=pick(document.querySelector('#sheet-content .tk-edit')); o.editCu=pick([...document.querySelectorAll('#sheet-content .ds-go')].find(x=>x.textContent.trim()==='수정 ›'));
+      o.dotTk=[...document.querySelectorAll('#sheet-content .tk-st i')].map(i=>i.getBoundingClientRect().width)[0]; closeOverlays();
+      openEvSess('{W}',S[3].ds,S[3].time,'',-1); o.addEv=pill([...document.querySelectorAll('#ev-sheet-body .ev-foot .ev-btn')].find(x=>x.textContent.trim()==='+ 예매 기록')); closeEvSheet();
+      ({GRP})(S); o.addGrp=pill(document.querySelector('#ev-sheet-body .ev-sess .ev-btn')); o.dotMl=document.querySelector('#ev-sheet-body .ml-mark i').getBoundingClientRect().width; closeEvSheet();
+      if(nkeep) localStorage.setItem(nk,nkeep); else localStorage.removeItem(nk); return o}}""", S)
+    ok = isinstance(bt, dict)
+    check("[12/6c 12] '전용 페이지 ›' 한 모양(날짜 창·회차 자세히·작품 카드: 12px 700 회색, 테두리 없음)",
+          ok and bt['goDay'] and bt['goDay'] == bt['goEv'] == bt['goCard'] and bt['goDay'][:2] == ['12px', '700'] and bt['goDay'][3].startswith('0px'), bt if ok else bt)
+    check("[12/6c 12] '+ 예매 기록' 한 모양(날짜 창 알약 = 회차 자세히 = 이벤트 창 줄: 12px 700 보라·연보라 테두리·높이 32)",
+          ok and bt['addDay'] and bt['addDay'] == bt['addEv'] == bt['addGrp'] and bt['addDay'][5] == 32, ok and [bt['addDay'], bt['addEv'], bt['addGrp']])
+    check("[12/6c 12] '수정 ›' 표 줄·내 일정 같은 굵기·크기(조용한 11px 400)", ok and bt['editTk'] and bt['editCu'] and bt['editTk'][:3] == bt['editCu'][:3] and bt['editTk'][1] == '400', ok and [bt['editTk'], bt['editCu']])
+    check('[12/6c 12] ●/○ 한 크기(날짜 창 표 줄 = 목록 표시 8px)', ok and bt['dotTk'] == bt['dotMl'] == 8, ok and [bt['dotTk'], bt['dotMl']])
+    await es(pg, "localStorage.removeItem(CUSTOM_KEY)")
+
+    # ── 14 출연 칸을 떠나면 끝의 ', ' 정리 ──
+    cb = await es(pg, """async()=>{await openCustomForm(todayStr); await new Promise(r=>setTimeout(r,300)); const el=document.getElementById('cf-cast');
+      el.focus(); el.value='이한솔, 홍승안, '; el.blur(); const a=el.value; el.focus(); el.value='이한솔'; el.blur(); const b=el.value; closeCustomForm(); return [a,b]}""")
+    check("[12/6c 14] 출연 칸을 떠나면 끝의 ', ' 를 지움", cb == ['이한솔, 홍승안', '이한솔'], cb)
+    await pg.screenshot(path=os.path.join(OUT, 'fix1206c.png'))
+    check('[12/6c] 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b, fix1206c)
 
 
 async def main():

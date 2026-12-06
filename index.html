@@ -134,7 +134,7 @@
     <!-- 허브에 없는 공연 — 기록 창과 같은 순서: 출연·장소 → [예매·미정·양도] → 좌석 → 가격 → 메모, 꾸미기(아이콘·색·사진)는 맨 아래 (12/5) -->
     <div class="form-row cf-show cf-own">
       <div class="form-label">출연 (선택)</div>
-      <input class="form-input" type="text" id="cf-cast" placeholder="예: 이재균, 손지윤" autocomplete="off" oninput="cfCastInput()">
+      <input class="form-input" type="text" id="cf-cast" placeholder="예: 이재균, 손지윤" autocomplete="off" oninput="cfCastInput()" onblur="cfCastBlur()">
       <div class="cf-sugg" id="cf-cast-sugg" hidden></div>
     </div>
     <div class="form-row cf-show cf-own">
@@ -383,7 +383,7 @@
 </div>
 
 <!-- 이벤트 자세히 — 회차 칩·검색 이벤트에서 -->
-<div class="overlay" id="ov-ev" onclick="closeOnBg(event,'ov-ev')">
+<div class="overlay" id="ov-ev" onclick="if(event.target===this)closeEvSheet()">
   <div class="sheet" style="max-height:80vh;overflow-y:auto">
     <div class="sheet-handle"></div>
     <div class="custom-hd">

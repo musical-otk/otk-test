@@ -33,7 +33,8 @@
   const tkState = r => r.transferred ? 'sold' : r.tentative ? 'tent' : 'book';
   // 한 회차 여러 장 — 상태별로 '🎫 예매 1 · 미정 1'. 양도는 남은 표가 있으면 빼고, 다 넘겼으면 '↪ 양도'
   // 반환: [{ st, n, text }] (sold 는 다 넘겼을 때만 하나)
-  function sessParts(recs, past) {
+  // withSold: 남은 표가 있어도 양도한 표를 '양도' 한 줄로 더한다 — 이벤트 창 회차 줄(12/6 3차 9, 표 줄이 따로 없는 곳)
+  function sessParts(recs, past, withSold) {
     const live = recs.filter(r => !r.transferred);
     if (!live.length) {
       const t = recs.find(r => r.transferred);
@@ -41,17 +42,19 @@
     }
     const cnt = st => live.filter(r => tkState(r) === st).length;
     const multi = live.length > 1;
-    return [['book', past ? '✓ 관람' : '🎫 예매'], ['tent', '미정']]
+    const parts = [['book', past ? '✓ 관람' : '🎫 예매'], ['tent', '미정']]
       .map(([st, lbl]) => ({ st, n: cnt(st), lbl })).filter(x => x.n)
       .map(x => ({ st: x.st, n: x.n, text: x.lbl + (multi ? ' ' + x.n : '') }));
+    const sold = recs.length - live.length;
+    return withSold && sold ? parts.concat([{ st: 'sold', n: sold, text: '↪ 양도' + (sold > 1 ? ' ' + sold : '') }]) : parts;
   }
   const sessMarkText = (recs, past) => sessParts(recs, past).map(x => x.text).join(' · ');
   // 찾기 카드 — 같은 상태를 점 + 글자로(🎫·✓·↪ 빼고). 예매·관람 ● / 미정 ○ / 양도 회색 ○
   // 시각·날짜 아래 좁은 칸에 들어가니 짧은 표시만 — 양도에 받은 사람은 붙이지 않는다(이벤트 글자와 겹쳤다, 12/5)
-  const sessMarkHtml = (recs, past) => sessParts(recs, past)
-    .map(p => `<span class="ml-mark ${p.st}"><i></i>${escHtml(p.st === 'sold' ? '양도' : p.text.replace(/^(🎫|✓|↪)\s*/u, ''))}</span>`).join('');
+  const sessMarkHtml = (recs, past, withSold) => sessParts(recs, past, withSold)
+    .map(p => `<span class="ml-mark ${p.st}"><i></i>${escHtml(p.st === 'sold' ? '양도' + (p.n > 1 ? ' ' + p.n : '') : p.text.replace(/^(🎫|✓|↪)\s*/u, ''))}</span>`).join('');
   // 찾기 카드 목록·그날 상자 — 시각 아래 칸에 세로로 (여러 장이면 상태마다 한 줄)
-  const sessMarkBox = (recs, past) => { const h = sessMarkHtml(recs, past); return h ? `<span class="ml-mk">${h}</span>` : ''; };
+  const sessMarkBox = (recs, past, withSold) => { const h = sessMarkHtml(recs, past, withSold); return h ? `<span class="ml-mk">${h}</span>` : ''; };
 
   // ── 배우 목록 ──
   function extractActors(schedule) {
@@ -307,7 +310,7 @@
           <div class="wk-bar" style="background:${col}"></div>
           <div class="wk-time">${e.time || '종일'}</div>
           <div class="wk-body">
-            <div class="wk-line1"><span class="wk-app" style="color:${col}">${customLabel(e)}</span>${cmark}${fmtSeat(e) ? `<span class="wk-seat">${fmtSeat(e)}</span>` : ''}
+            <div class="wk-line1"><span class="wk-app" style="--c:${escHtml(col)}">${customLabel(e)}</span>${cmark}${fmtSeat(e) ? `<span class="wk-seat">${fmtSeat(e)}</span>` : ''}
               ${(e.photoIds || []).length ? '<span class="wk-note">📷</span>' : ''}</div>
             ${e.comment ? `<div class="wk-cast">${escHtml(e.comment)}</div>` : ''}
           </div>

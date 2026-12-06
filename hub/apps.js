@@ -21,6 +21,8 @@
   const ymdDow = ds => (ds.slice(0, 4) !== todayStr.slice(0, 4) ? ds.slice(0, 4) + '.' : '') + mdDow(ds);
   // 기간 'MM/DD~MM/DD' (붙여 쓰고 두 자리). 해를 넘겨도 해는 안 적는다 — 앞뒤로 뜻이 분명하다.
   // 시작이 지난해 이전이면 시작에만 'YYYY.' ('2025.12/22~03/14'). 하루면 'MM/DD(요)'
+  // 끝나는 날 하나(설정 앱 목록·알려진 앱·숨겨진 공연 '~01/17' · '종료 11/30', 12/6 3차 11). 지난해 이전에 끝났으면 앞에 'YYYY.'
+  const endMd = ds => !ds ? '' : (ds.slice(0, 4) < todayStr.slice(0, 4) ? ds.slice(0, 4) + '.' : '') + ds.slice(5, 10).replace('-', '/');
   const mdRange = (a, b) => !a ? '' : (a.slice(0, 4) < todayStr.slice(0, 4) ? a.slice(0, 4) + '.' : '')
     + (!b || b === a ? mdDow(a) : a.slice(5, 10).replace('-', '/') + '~' + b.slice(5, 10).replace('-', '/'));
 

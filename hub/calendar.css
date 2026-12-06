@@ -54,9 +54,10 @@
       body:not(.light) .wk-ev { --cc: oklch(from var(--c) max(l, .72) c h); }
     }
     /* 라이트 — 칩 글자만 어둡게(바탕·테두리는 작품색 그대로). 밝은 작품색 글자가 연한 바탕 위에서 2~3:1 이었다 (12/5 리뷰 A8) */
-    body.light .wk-ev { color: color-mix(in srgb, var(--c) 45%, var(--text1)); }
+    /* 작품 이름(.wk-app)도 라이트에선 어둡게 — 밝은 작품색(WBB 노랑 2.3)·내 일정 주황(연한 작품색 상자 위 1.9)이 안 읽혔다 (12/6 3차 3) */
+    body.light .wk-ev, body.light .wk-app { color: color-mix(in srgb, var(--c) 45%, var(--text1)); }
     @supports (color: oklch(from red l c h)) {
-      body.light .wk-ev { color: oklch(from var(--c) min(l, .45) c h); }
+      body.light .wk-ev, body.light .wk-app { color: oklch(from var(--c) min(l, .45) c h); }
     }
     /* 오늘 — 칸 전체를 띄워 한눈에 찾게 한다 */
     /* 오늘 — 카드 대신 가로 회색 띠. 내 예매 카드(작품 색)가 그 위에서 잘 보이게 */
@@ -206,8 +207,10 @@
     .chip-fill .sess-card .sess-card-name { color: inherit; opacity: 0.85; }
     @supports (color: oklch(from red l c h)) {
       body:not(.light) .sess-card { color: oklch(from var(--c) max(l, .66) c h); }
+      body.light .sess-card { color: oklch(from var(--c) min(l, .5) c h); }   /* 라이트 색 글씨 시각 — 밝은 작품색이 --bg3 위 4.1:1(설정 미리보기, 12/6 3차 3) */
       .chip-fill .sess-card { --cr: oklch(from var(--c) min(l, .48) c h); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--cr); }
       body:not(.light) .chip-fill .sess-card { --cr: oklch(from var(--c) max(l, .72) c h); background: color-mix(in srgb, var(--cr) 20%, transparent); color: var(--cr); }
+      body.light .chip-fill .sess-card { color: var(--cr); }   /* 위 라이트 색 글씨 줄이 색 바탕을 덮지 않게 */
     }
     .sess-card .sess-card-time { font-size: 8.5px; }
     .fab { width: 42px; height: 42px; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }

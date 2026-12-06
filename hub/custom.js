@@ -186,6 +186,11 @@
     document.getElementById('cf-cast-sugg').hidden = true;
     el.focus();
   }
+  // 칸을 떠나면 끝의 ', ' 를 지운다 — 자동완성이 다음 이름을 받으려고 붙인 것이 칸에 남아 보였다(12/6 3차 14). 저장은 원래도 castClean 으로 정리
+  function cfCastBlur() {
+    const el = document.getElementById('cf-cast'), v = el.value.replace(/[\s,·\/]+$/, '');
+    if (v !== el.value) el.value = v;
+  }
   function allVenues() {
     const set = new Set();
     catalog('all').works.forEach(w => {

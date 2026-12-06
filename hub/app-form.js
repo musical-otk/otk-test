@@ -33,10 +33,9 @@
     const row = p => {
       const isAdded = added.has(p.scheduleUrl);
       const tail = p.lastDate
-        ? `<div class="preset-date">${p.lastDate < todayStr ? '종료 ' : '~'}${p.lastDate}</div>`
+        ? `<div class="preset-date">${p.lastDate < todayStr ? '종료 ' : '~'}${endMd(p.lastDate)}</div>`
         : '';
       return `<div class="preset-item${isAdded ? ' added' : ''}" onclick="fillPresetForm('${p.id}')">
-        <div class="preset-dot" style="background:${p.color}"></div>
         <div class="preset-name">${p.icon ? escHtml(p.icon) + ' ' : ''}${escHtml(p.name)}${p.kind === 'data' ? ' <span class="preset-kind">정보만</span>' : ''}</div>
         ${tail}
         <div class="preset-add">${isAdded ? '추가됨' : '+ 추가'}</div>
@@ -56,7 +55,6 @@
 
     const extraRow = !getApps().some(a => a.id === EXTRA_ID)
       ? `<div class="preset-item" onclick="addExtraApp()">
-          <div class="preset-dot" style="background:${EXTRA_APP.color}"></div>
           <div class="preset-name">${EXTRA_APP.icon} 기타 공연 (콘서트 등)</div>
           <div class="preset-add">+ 추가</div>
         </div>` : '';

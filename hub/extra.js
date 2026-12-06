@@ -33,24 +33,28 @@
       const sess = pastOpen ? all : all.filter(s => s.date >= todayStr || mineOn(s));
       const hidden = past.length - past.filter(mineOn).length;
       // 회차 줄은 찾기 작품 카드 목록과 같은 줄(mlRow, 12/6): 날짜(그날 첫 줄) | 시각(아래 ● 예매·○ 미정·회색 ○ 양도) | 캐스팅(아래 그 회차 이벤트 회색).
-      // 누르면 예전처럼 그날 날짜 상세(openDay) — 기록은 거기서
+      // 누르면 회차 자세히(정보만, 12/6 D1) / 날짜 상세(기타)
       let prevD = '';
-      const list = (hidden && !pastOpen
-          ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 ${hidden}개 보기</span><span class="app-group-caret">▾</span></button>` : '') +
+      // 지난 회차 단추는 찾기 작품 카드와 같은 글·모양('지난 회차 N개 ▾' / '접기 ▴', 목록 위 한 줄 — 12/6 3차 13)
+      // 끝난 정보만 작품은 그 위에 회색 한 줄 '공연이 끝났어요'(12/6 3차 10 — 회차가 하나도 안 보여 비어 보였다)
+      const ended = appId !== EXTRA_ID && !!sh.lastDate && sh.lastDate < todayStr;
+      const list = (ended ? `<div class="xp-ended">공연이 끝났어요</div>` : '') + (hidden
+          ? `<div class="srch-list-hd"><div class="srch-past-btns"><button class="srch-back" onclick="toggleXpPast('${sh.id}','${appId}')">${pastOpen ? '접기 ▴' : `지난 회차 ${hidden}개 ▾`}</button></div></div>` : '') +
         sess.map(s => {
         const rs = (att[s.date] || []).filter(r => recHit(r, appId, s));
         const ev = [...new Set((sh.allEvents || []).filter(e => e.name && evAt(e, s.date, s.time)).map(e => e.name))];
         const d1 = s.date !== prevD; prevD = s.date;
-        return mlRow(w, s, ev, rs, d1, `openDay('${s.date}')`);
-      }).join('') + (pastOpen && hidden
-          ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 접기</span><span class="app-group-caret">▴</span></button>` : '');
+        // 정보만 작품은 회차 자세히(12/6 D1 — 찾기 목록·날짜 창과 같게, 닫으면 이 탭으로). 기타 묶음은 예전처럼 날짜 상세
+        return mlRow(w, s, ev, rs, d1, appId === EXTRA_ID ? `openDay('${s.date}')` : `openEvSess('${appId}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}',-1)`);
+      }).join('');
       const period = mdRange(sh.firstDate, sh.lastDate);   // '12/22~03/14', 하루면 '12/22(화)' (12/6 B10, DESIGN.md 2절)
       const evl = xpEvLine(sh.events || []);
       return `<div class="xp-show">
         <div class="xp-name">${sh.icon ? sh.icon + ' ' : ''}${sh.name}</div>
         <div class="xp-info">${[sh.venue, sh.price && '전석 ' + won(sh.price), period].filter(Boolean).join(' · ')}</div>
-        ${sh.url ? `<a class="xp-link" href="${sh.url}" target="_blank" rel="noopener">${appId === EXTRA_ID ? '예매처' : '공식 계정'} ›</a>` : ''}
-        ${(sh.tickets || []).map(k => `<a class="xp-link" style="margin-left:10px" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`).join('')}
+        ${(lk => lk ? `<div class="srch-links xp-links">${lk}</div>` : '')([   // 링크는 찾기 작품 카드와 같은 모양(.srch-link, '𝕏 공식 계정 ›', 12/6 3차 13)
+          sh.url && `<a class="srch-link" href="${sh.url}" target="_blank" rel="noopener">${appId === EXTRA_ID ? '예매처' : '𝕏 공식 계정'} ›</a>`,
+          ...(sh.tickets || []).map(k => `<a class="srch-link" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`)].filter(Boolean).join(''))}
         ${evl ? `<div class="srch-cast xp-evs"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div></div>` : ''}
         <div class="xp-list srch-sess">${list}</div>
       </div>`;
@@ -85,7 +89,10 @@
   // rid: 고칠 표 (getAttended 의 rid) · 'new' 는 같은 회차에 한 장 더 · 없으면 그 회차 첫 장 (옛 길)
   // 날짜 상세에서 열었으면 그날 — 닫거나 저장하면 날짜 상세로 돌아간다(메모 창과 같은 방식, 12/4). 다른 곳에서 열면 ''
   let _xrFromDay = '';
+  // 회차 자세히·이벤트 창에서 열었으면 그 창 — 닫거나 저장하면 그 창으로 돌아간다(12/6 3차 8). evRec 이 _xrEvNext 에 두고 여기서 받는다
+  let _xrFromEv = null, _xrEvNext = null;
   function openExtraRec(ds, time, appId, showId, rid) {
+    _xrFromEv = _xrEvNext; _xrEvNext = null;
     xrFieldsTo('xr-slot');
     xrInit(ds, time, appId, showId, rid);
     const det = document.getElementById('ov-detail');
@@ -223,13 +230,15 @@
   }
   function closeExtraRec() {
     document.getElementById('ov-extra-rec').classList.remove('open');
-    if (_xrFromDay) { const ds = _xrFromDay; _xrFromDay = ''; openDay(ds, true); }
+    if (_xrFromEv) { const st = _xrFromEv; _xrFromEv = null; _xrFromDay = ''; evShow(st); }   // 다시 그려 바뀐 표로
+    else if (_xrFromDay) { const ds = _xrFromDay; _xrFromDay = ''; openDay(ds, true); }
   }
   function afterExtraRec() {
-    const back = !!_xrFromDay;
+    const back = !!_xrFromDay, fromEv = !!_xrFromEv;
     closeExtraRec(); renderCalendar(); if (!_xr.appShape) renderExtraPage(_xr.appId);   // 전용 페이지 작품은 그 틀(iframe)을 덮으면 안 된다
     // 찾기에서 왔으면 찾기 화면을 그대로 두고 표시만 갱신한다
-    if (!document.getElementById('home-search').hidden) renderSearch(); else openDay(_xr.ds, back);
+    // 회차 자세히·이벤트 창으로 돌아왔으면 날짜 창은 열지 않는다(그 창을 닫으면 연 곳으로)
+    if (!document.getElementById('home-search').hidden) renderSearch(); else if (!fromEv) openDay(_xr.ds, back);
   }
   // 좌석 칸 → 앱 기록 좌석(층·열·번). 층 고르기가 있으면 그 층, 없으면 열 칸에 적은 '1층 C' 의 층
   function xrAppSeat(zone, numRaw) {
@@ -314,11 +323,10 @@
     const hidden = getApps().filter(a => !a.viaActor && !isTabVisible(a));
     document.getElementById('hidden-app-list').innerHTML = hidden.map(app => {
       const last = lastShowDate(app.id);
-      const date = last ? `<div class="preset-date">${last < todayStr ? '종료 ' : '~'}${last}</div>` : '';
+      const date = last ? `<div class="preset-date">${last < todayStr ? '종료 ' : '~'}${endMd(last)}</div>` : '';
       const can  = app.appUrl || app.kind === 'data' || app.kind === 'extra';
       const open = can ? '열기 ›' : '페이지 주소 없음';
       return `<div class="preset-item${can ? '' : ' added'}" onclick="peekApp('${app.id}')">
-        <div class="preset-dot" style="background:${app.color}"></div>
         <div class="preset-name">${app.icon ? escHtml(app.icon) + ' ' : ''}${escHtml(app.name)}</div>
         ${date}<div class="preset-add">${open}</div>
       </div>`;

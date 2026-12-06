@@ -1889,9 +1889,11 @@ async def mcalC_1201(b):
     # 배우 칩으로 거르면 이벤트 행도 거른 회차로 셈 — 첫 회차 배우 중 둘째 회차에 없는 사람을 고르면 '시험 위크'(이어진 둘)가 행에서 빠진다
     flt = await es("""(()=>{const W=catalog('all').works.find(w=>w.id===_srchSel.key); const fut=rowsOf(W).filter(s=>s.date>=todayStr).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
       const n=getActorFields(fut[0]).map(k=>fut[0][k]).find(n=>n&&!getActorFields(fut[1]).some(k=>fut[1][k]===n)); if(!n) return 'skip';
-      toggleSrchActor(n); const row=document.querySelector('.srch-cast .srch-ev-row'), t=row?row.textContent:''; const r=[n, !t.includes('시험 위크'), !document.querySelector('.srch-sess .ml-run')];
-      toggleSrchActor(n); r.push((document.querySelector('.srch-cast .srch-ev-row')||{textContent:''}).textContent.includes('시험 위크')); return r})()""")
-    check('C 이벤트: 배우 칩으로 거르면 이벤트 행도 보이는 회차 기준(이어진 회차가 끊기면 빠짐), 풀면 돌아옴', flt == 'skip' or (isinstance(flt, list) and flt[1:] == [True, True, True]), flt)
+      if(fut[0].date===fut[1].date) return 'skip';
+      toggleSrchActor(n); const row=document.querySelector('.srch-cast .srch-ev-row'), t=row?row.textContent:''; const r=[n, t.includes('시험 위크 '+evMd(fut[0].date))&&!t.includes(evMd(fut[1].date)), !document.querySelector('.srch-sess .ml-run')];
+      toggleSrchActor(n); r.push((document.querySelector('.srch-cast .srch-ev-row')||{textContent:''}).textContent.includes('시험 위크 '+evMd(fut[0].date)+'~'+evMd(fut[1].date))); return r})()""")
+    # 12/6 3차 5: 요약은 탭과 같은 규칙(같은 이름 한 번·날짜 모두) — 거르면 보이는 회차 날짜만, 풀면 이벤트 기간
+    check('C 이벤트: 배우 칩으로 거르면 이벤트 행도 보이는 회차 날짜만(시험 위크 첫 날만), 풀면 기간으로 돌아옴', flt == 'skip' or (isinstance(flt, list) and flt[1:] == [True, True, True]), flt)
     # 달력 모드로 바꾸면 이벤트 행·목록 줄 이벤트가 없어진다(이벤트는 달력 막대로)
     await es("setMyCal('cmp')")
     ncal = await es("[" + NOLIST + ", !!document.querySelector('.mycal'), [...document.querySelectorAll('#srch-results .srch-sess .srch-row em')].length]")

@@ -43,8 +43,9 @@
   }
   const dsTop = (time, venue, go) =>
     `<div class="ds-top"><span class="session-time">${escHtml(time)}</span><span class="ds-venue">${escHtml(venue || '')}</span>${go || ''}</div>`;
-  const dsName = (icon, name, mine) =>
-    `<div class="session-name">${icon ? `<span class="ds-ic">${escHtml(icon)}</span>` : ''}${name}${mine ? '<small>내 일정</small>' : ''}</div>`;
+  // tap: 이름 줄을 누르면 그 회차 자세히(12/6 D1 — 어느 화면이든 회차 줄 = 회차 자세히). 끝에 작은 회색 '›'
+  const dsName = (icon, name, mine, tap) =>
+    `<div class="session-name${tap ? ' ds-tap' : ''}"${tap ? ` role="button" onclick="${tap}"` : ''}>${icon ? `<span class="ds-ic">${escHtml(icon)}</span>` : ''}${name}${mine ? '<small>내 일정</small>' : ''}${tap ? '<span class="ds-more" aria-hidden="true">›</span>' : ''}</div>`;
   // 날짜 창은 늘 맨 위에서 연다 — 지난번 내린 자리로 열려 첫 회차가 고정 머리 밑에 가렸다 (12/5).
   // keep: 기록·메모·내 일정 창에서 같은 날로 돌아오거나 열린 채 다시 그릴 때만 그 자리 그대로
   let _dayDs = '';
@@ -107,7 +108,7 @@
       const evs = evAll.filter(e => !VENUE_EV.test(e.name || ''));   // '공연장: …' 은 첫 줄 공연장으로
       return `<div class="session-row ${n ? 'ds-has' : 'ds-none'}" style="--c:${s._app.color}">
         ${dsTop(tm, dsVenue(s._app, s._showId || '', evAll), go)}
-        ${dsName(s._app.icon, escHtml(sessName(s._app, s)))}
+        ${dsName(s._app.icon, escHtml(sessName(s._app, s)), false, evWorkOf(s._app.id) ? `openEvSess('${s._app.id}','${ds}','${jsq(tm)}','${jsq(s._showId || '')}',-1)` : '')}
         <div class="session-cast">${cast}</div>
         ${attHtml}
         ${evs.length ? `<div class="session-evs">${evs.map(e => `<span class="ev-tap" onclick="openEvSess('${s._app.id}','${ds}','${tm}','${s._showId || ''}','${jsq(e.name)}')">${escHtml(e.name)}</span>`).join('<span class="ev-sep">·</span>')}</div>` : ''}
@@ -137,7 +138,7 @@
       const cPhotos = cPhotoIds.map(id => photoMap[id]).filter(Boolean);
       _dayNotePhotos['custom_' + e.id] = cPhotos;
       const edit = `openCustomForm('${ds}',${cfIdArg(e.id)})`;
-      const go = `<button class="ds-go" onclick="${edit}">수정 ›</button>`;
+      const go = `<button class="ds-go ds-edit" onclick="${edit}">수정 ›</button>`;   // 표 줄 '수정 ›'(.tk-edit)과 같은 조용한 글자(12/6 3차 12)
       const photosRow = cPhotos.length ? `<div class="ds-memo" onclick="${edit}">${cPhotos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}</div>` : '';
       const comment = e.comment ? `<div class="ds-info cu-info">${escHtml(e.comment)}</div>` : '';
       if (customKind(e) === 'show') {

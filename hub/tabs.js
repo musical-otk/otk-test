@@ -124,10 +124,15 @@
   // ── 탭 순서 ── 내 작품 목록(APPS_KEY) 순서가 곧 탭 순서. 탭이 없는 작품(배우 ♡·예매만)은 제자리에 둔다
   const tabApps = () => getApps().filter(a => !a.viaActor);
   // 탭을 다시 그리면 색이 빠진다 — 보고 있던 작품 탭을 다시 칠한다
+  // 켠 탭 — 작품색은 --c 로만 넘기고 글자색은 CSS(base.css .app-btn.on)가 바탕에서 4.5:1 넘게 밝히거나 어둡게 한다(12/6 3차 3 — 다크 스위니토드 1.9:1)
+  function paintTab(btn, app, on) {
+    btn.classList.toggle('on', on);
+    btn.style.cssText = on ? `--c:${app.color}` : '';
+  }
   function highlightTab(view) {
     getApps().forEach(app => {
       const btn = document.getElementById(`btn-${app.id}`);
-      if (btn) btn.style.cssText = view === app.id ? `background:${hexToRgba(app.color,0.16)};color:${app.color};border-color:${hexToRgba(app.color,0.36)}` : '';
+      if (btn) paintTab(btn, app, view === app.id);
     });
   }
   function applyTabOrder(ids) {
@@ -447,11 +452,7 @@
         if (isActive && frame.src === 'about:blank') frame.src = app.appUrl;
         if (isActive && (app.kind === 'extra' || app.kind === 'data')) renderExtraPage(app.id);
       }
-      if (btn) {
-        btn.style.cssText = isActive
-          ? `background:${hexToRgba(app.color,0.16)};color:${app.color};border-color:${hexToRgba(app.color,0.36)}`
-          : '';
-      }
+      if (btn) paintTab(btn, app, isActive);
     });
   }
 
