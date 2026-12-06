@@ -605,7 +605,6 @@
       .sort((a, b) => (a.s.time || '').localeCompare(b.s.time || ''));
     const dayHd = ds => { const d = new Date(ds + 'T00:00:00'); return `${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})`; };
     const dayRows = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => `<div class="srch-row" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
-            <span class="filter-group-dot" style="background:${w.color}"></span>
             <span class="srch-time">${s.time || ''}</span>
             <span class="srch-name">${escHtml(w.icon || '')} ${escHtml(sessName(w, s))}</span>
             <span class="srch-sub">${castNW(w, s)}${(ev => ev.length ? ` <span class="mc-ev">${ev.join(' · ')}</span>` : '')(
