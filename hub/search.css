@@ -77,11 +77,10 @@
        줄 바탕은 칠하지 않는다(12/5 — 예전 내 표 줄 회색 바탕 없앰).
        굵은 글자는 날짜 머리·필터에 켠 배우(공통 800)뿐 — 시각·이름·예매·목록에서 보기는 400 */
     .mg-day { border-top: 1px solid var(--border); margin: 4px 0 0; padding: 4px 2px 0; font-size: var(--fs-b); }
-    .mg-hd { display: flex; align-items: center; height: 26px; font-weight: 700; color: var(--text1); font-variant-numeric: tabular-nums; }
+    .mg-hd { display: flex; align-items: center; height: 26px; margin-bottom: 3px; font-weight: 700; color: var(--text1); font-variant-numeric: tabular-nums; }
     .mg-hd .mg-go { margin-left: auto; height: 26px; padding: 0 6px; background: none; border: none; color: var(--custom); font-size: var(--fs-s); font-weight: 400;
       font-family: inherit; white-space: nowrap; cursor: pointer; }
-    .mg-hd .mg-x { margin-left: auto; width: 40px; height: 26px; background: none; border: none; color: var(--text3); font-size: 12px; cursor: pointer; position: relative; }
-    .mg-hd .mg-x::after { content: ''; position: absolute; inset: -8px 0 -4px; }
+    .mg-hd .mg-x { margin-left: auto; width: 40px; height: 26px; background: none; border: none; cursor: pointer; }   /* ✕ 크기·누르는 영역은 sheets.css 닫기 공통 */
     .mg-hd .mg-go + .mg-x { margin-left: 0; }
     /* 줄 높이(rows auto 1fr): 내용이 여러 줄이어도 첫 줄은 시각 높이 — 내 표가 시각 바로 아래 붙는다 */
     .mg-row { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto 1fr; gap: 0 4px; align-items: baseline; padding: 4px 0;
@@ -215,6 +214,11 @@
     .srch-day .srch-db { min-width: 0; display: flex; flex-direction: column; }
     .srch-day .srch-sub { color: var(--text2); }
     .srch-day .srch-ev { font-size: var(--fs-c); color: var(--text3); word-break: keep-all; }
+    /* 내 일정 줄(12/6 B6) — 날짜 찾기 줄과 같은 세 줄, 이름 뒤 회색 '내 일정'. 이름 찾기는 왼쪽 칸에 날짜·시각 */
+    .srch-cu-tag { font-size: var(--fs-c); font-weight: 400; color: var(--text3); margin-left: 6px; }
+    .srch-row.srch-cu-n { grid-template-columns: 72px 1fr; }
+    .srch-cu-n .srch-cu-t { font-size: var(--fs-s); color: var(--text2); font-variant-numeric: tabular-nums; }
+    .srch-cu-n.past { opacity: .55; }
     .srch-sess { margin-top: 6px; }
     .srch-sess .srch-row { font-size: var(--fs-s); padding: 6px 2px; }
     .srch-sess .srch-time { min-width: 0; }
@@ -289,14 +293,14 @@
     .ev-item-desc { font-size: var(--fs-b); color: var(--text2); margin-top: 4px; line-height: 1.6; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
     .ev-link { display: inline-block; margin-top: 6px; font-size: var(--fs-s); color: var(--custom); text-decoration: none; }
     .ev-sess { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--border); font-size: var(--fs-b); }
-    .ev-sess-when { flex: none; font-weight: 600; min-width: 92px; }
+    .ev-sess-when { flex: none; font-weight: 600; min-width: 92px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .ev-sess-when .ml-mk { font-size: var(--fs-c); font-weight: 400; }   /* 내 표 — 시각 아래(목록과 같게, 12/6 B4) */
     .ev-sess-cast { flex: 1; color: var(--text2); font-size: var(--fs-s); min-width: 0; word-break: keep-all; }
     /* 그 회차가 첫공·막공인 배우 */
     .ev-sess-cast b, .srch-sub b, .mc-cast b, .mg-b b, .xp-sess b, .ev-cast b { color: var(--text1); font-weight: 800; }
     .ev-sess-note { display: block; color: var(--custom); font-size: var(--fs-c); margin-top: 2px; }
     .ev-sess.past { opacity: .55; }
     .ev-btn { flex: none; font-size: var(--fs-s); padding: 5px 10px; border-radius: var(--r-pill); border: 1px solid var(--custom); background: none; color: var(--custom); cursor: pointer; }
-    .ev-btn.mine { background: var(--custom); color: var(--on-custom); }
     .ev-cast { padding: 10px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: var(--fs-b); align-items: baseline; word-break: keep-all; }
     .ev-cast-row { display: contents; }
     .ev-cast-row > span:only-child { grid-column: 1 / -1; }
@@ -305,6 +309,10 @@
     /* 회차 자세히 '내 기록' — 날짜 창 표 줄(.tk-list) 그대로, 머리말은 배역 이름(.ev-cast-lbl)과 같은 글자 */
     .ev-rec { padding: 8px 16px 6px; border-top: 1px solid var(--border); }
     .ev-rec-hd { color: var(--text3); font-size: var(--fs-s); }
+    /* 회차 자세히 관람 메모(12/6 B7) — 날짜 창 메모 줄(.ds-memo) 그대로, 사진은 장 수만 */
+    .ev-memo { flex-wrap: wrap; }
+    .ev-memo p { flex: 1 1 100%; }
+    .ev-memo-ph { font-size: var(--fs-c); color: var(--text3); }
     .ev-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px 16px; border-top: 1px solid var(--border); }
     .ev-foot:empty { display: none; }
     /* 아래 버튼 줄은 창 바닥에 붙인다(12/5) — 설명이 길어도 정보 복사·예매 기록이 스크롤 없이 보이게. 버튼 줄이 있을 때만 창 아래 여백을 줄에 넘긴다 */

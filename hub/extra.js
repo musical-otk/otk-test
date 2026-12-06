@@ -46,7 +46,7 @@
         </div>`;
       }).join('') + (pastOpen && hidden
           ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 접기</span><span class="app-group-caret">▴</span></button>` : '');
-      const period = sh.firstDate && (sh.firstDate === sh.lastDate ? sh.firstDate : sh.firstDate + ' ~ ' + sh.lastDate);
+      const period = mdRange(sh.firstDate, sh.lastDate);   // '12/22~03/14', 하루면 '12/22(화)' (12/6 B10, DESIGN.md 2절)
       return `<div class="xp-show">
         <div class="xp-name">${sh.icon ? sh.icon + ' ' : ''}${sh.name}</div>
         <div class="xp-info">${[sh.venue, sh.price && '전석 ' + won(sh.price), period].filter(Boolean).join(' · ')}</div>
@@ -221,6 +221,14 @@
     if (fl && row) return impAppSeat({ seatFloor: fl, seatZone: row.toUpperCase(), seatNumber: num }, _seatPlans[_xr.appId]);
     return impAppSeat(impSeat(zone + (numRaw !== '' ? ' ' + numRaw : '')) || (zone ? { seatZone: zone, seatNumber: num } : null), _seatPlans[_xr.appId]);
   }
+  // 적은 그대로 — '2층 A' + 3 → 층 '2층' · 열 'A' · 3번. 층 고르기가 있으면 고른 층. 끝의 '열'·'번'만 뗀다(표기는 fmtSeatRaw 가 붙인다)
+  function xrSeatAsTyped(zone, numRaw) {
+    const m = String(zone).match(/^(\d+)\s*층\s*(.*)$/);
+    const fl = _xr.floor || (m ? m[1] + '층' : null);
+    const row = (m && !_xr.floor ? m[2] : zone).replace(/열$/, '').trim();
+    const n = String(numRaw).trim().replace(/번$/, '');
+    return { seatFloor: fl, seatZone: row || null, seatNumber: n === '' ? null : /^\d+$/.test(n) ? +n : n };
+  }
   async function saveExtraRec() { if (await xrSave()) afterExtraRec(); }
   // 기록 칸 → 그 표 저장 (기록 창·내 일정 폼 공통). 못 넣었으면 false
   async function xrSave() {
@@ -251,7 +259,8 @@
         seatFloor: as.seatFloor ?? null, seatZone: as.seatZone ?? null, seatNumber: as.seatNumber ?? null };
       // 회차를 바꾸면 날짜·시간과, 손으로 적지 않은 캐스팅만 새 회차 것으로 (좌석·메모·상태·가격은 그대로)
       if (old && (old.date !== _xr.ds || (old.time || '') !== _xr.time)) Object.assign(next, { date: _xr.ds, time: _xr.time }, old.castManual ? {} : cast);
-      if (as.bad && !same) next.memo = [next.memo, '좌석 ' + [zone, num].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+      // 좌석표에 없는 자리 — 적은 그대로 좌석에 둔다(층·열·번). 예전엔 말없이 메모로 옮기고 층을 버렸다(12/6 B5). 좌석표로 거르지 않는다
+      if (as.bad && !same) Object.assign(next, xrSeatAsTyped(zone, num));
       delete next.tentative;
     } else {
       next = { ...(old || {}), id, date: _xr.ds, time: _xr.time, show: _xr.show, showId: _xr.showId || undefined,

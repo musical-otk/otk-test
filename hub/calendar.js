@@ -229,9 +229,8 @@
   function renderWeek() {
     if (!weekStart) weekStart = sundayOf(new Date());
     const end = new Date(weekStart); end.setDate(end.getDate() + 6);
-    const sm = weekStart.getMonth() + 1, em = end.getMonth() + 1;
-    document.getElementById('cal-month-label').textContent =
-      `${sm}월 ${weekStart.getDate()}일 – ${em !== sm ? em + '월 ' : ''}${end.getDate()}일`;
+    // 주간 머리 '11/30(월) ~ 12/06(일)' — 날짜 머리 규칙(MM/DD(요), DESIGN.md 2절, 12/6 B10)
+    document.getElementById('cal-month-label').textContent = `${mdDow(localYmd(weekStart))} ~ ${mdDow(localYmd(end))}`;
 
     const filter   = getFilter();
     const attended = getAttended();
@@ -306,7 +305,7 @@
         const cmark = cst === 'sold' ? `<span class="wk-mark trans">${escHtml(sessMarkText(customRs(e), past))}</span>` : cst === 'tent' ? '<span class="mark-tent">미정</span>' : '';
         return `<div class="wk-sess mine${cst === 'sold' ? ' transferred' : cst === 'tent' ? ' tentative' : ''}" style="${mineStyle(col)}" onclick="openDay('${ds}')">
           <div class="wk-bar" style="background:${col}"></div>
-          <div class="wk-time">${e.time || '—'}</div>
+          <div class="wk-time">${e.time || '종일'}</div>
           <div class="wk-body">
             <div class="wk-line1"><span class="wk-app" style="color:${col}">${customLabel(e)}</span>${cmark}${fmtSeat(e) ? `<span class="wk-seat">${fmtSeat(e)}</span>` : ''}
               ${(e.photoIds || []).length ? '<span class="wk-note">📷</span>' : ''}</div>

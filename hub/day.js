@@ -130,7 +130,7 @@
       </div>`;
     });
 
-    // 내 일정 — 막대는 항상, 첫 줄 오른쪽 '수정', 동작 줄 없음
+    // 내 일정 — 막대는 항상, 첫 줄 오른쪽 '수정', 동작 줄 없음. 시각이 없으면 '종일'(작은 달력 그날 상자와 같게, 12/6 B11)
     const customHtml = customs.map(e => {
       const col = e.color || COLOR_PALETTE[0];
       const cPhotoIds = e.photoIds || [];
@@ -147,7 +147,7 @@
         const info = [e.price ? Number(e.price).toLocaleString() + '원' : '', e.vendor].filter(Boolean).join(' · ');
         const move = (m => m ? `<div class="ds-move-row"><button class="ds-act cu-move" onclick="moveCustomToWork('${jsq(e.id)}','${jsq(m.w.id)}','${jsq(m.s.time || '')}','${jsq(m.s._showId || '')}')">등록된 공연 정보 가져오기</button></div>` : '')(customWorkMatch(e));
         return `<div class="session-row ds-has" style="--c:${escHtml(col)}">
-        ${dsTop(e.time || '—', e.place, go)}
+        ${dsTop(e.time || '종일', e.place, go)}
         ${dsName(customIcon(e), escHtml(e.name), true)}
         ${castClean(e.cast).length ? `<div class="session-cast">${escHtml(castClean(e.cast).join(' · '))}</div>` : ''}
         ${info ? `<div class="ds-info cu-info">${escHtml(info)}</div>` : ''}
@@ -158,9 +158,9 @@
       </div>`;
       }
       return `<div class="session-row ds-has" style="--c:${escHtml(col)}">
-        ${dsTop(e.time || '—', e.place, go)}
+        ${dsTop(e.time || '종일', e.place, go)}
         ${dsName(customIcon(e), escHtml(e.name), true)}
-        ${e.endDate ? `<div class="ds-info">${evMd(e.date)} ~ ${evMd(e.endDate)}</div>` : ''}
+        ${e.endDate ? `<div class="ds-info">${evMd(e.date)}~${evMd(e.endDate)}</div>` : ''}
         ${comment}
         ${photosRow}
       </div>`;

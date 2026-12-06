@@ -10,7 +10,12 @@
       border-radius: var(--r-pill); font-size: var(--fs-s); font-weight: 700; height: 32px; padding: 0 12px; cursor: pointer; flex-shrink: 0;
     }
     .sheet-x { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; background: none; border: none;
-               color: var(--text2); font-size: 18px; line-height: 1; cursor: pointer; border-radius: var(--r-s); padding: 0; font-family: inherit; }
+               cursor: pointer; border-radius: var(--r-s); padding: 0; font-family: inherit; }
+    /* 닫기 ✕ 공통(12/6 B11) — 날짜 창·회차 자세히·기록 창·찾기 칸·그날 상자·설정 창 모두 같은 글자(16px --text2)·누르는 영역 40×40(가운데 ::after).
+       겉 칸 크기는 자리마다 그대로 두고 글자와 누르는 영역만 맞춘다 */
+    .sheet-x, .custom-close, .settings-close, .hs-close, .mg-hd .mg-x { position: relative; font-size: 16px; line-height: 1; color: var(--text2); }
+    .sheet-x::after, .custom-close::after, .settings-close::after, .hs-close::after, .mg-hd .mg-x::after {
+      content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
     .sheet-x:active { background: var(--bg3); }
     .session-row { position: relative; padding: 12px 16px 8px; border-top: 1px solid var(--border); }
     .session-row.ds-has::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
@@ -90,8 +95,8 @@
     }
     .settings-title { font-size: var(--fs-t); font-weight: 700; }
     .settings-close {
-      background: none; border: none; color: var(--text2);
-      font-size: 18px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+      background: none; border: none;
+      cursor: pointer; padding: 4px 6px; border-radius: 6px;
     }
     .settings-body { padding: 0 16px 8px; }
     .st-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px 0 8px; }
@@ -233,7 +238,9 @@
     #sheet-custom, #sheet-app-form { max-height: 90vh; }
     .custom-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
     .custom-title { font-size: var(--fs-t); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }   /* 창 제목 — 작품 이름 중간에서 안 꺾이게 (12/5 리뷰 A3) */
-    .custom-close { background: none; border: none; color: var(--text2); font-size: 18px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+    .custom-close { background: none; border: none; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+    /* 내 일정 폼 머리(제목 + ✕)는 내려도 보이게 — 날짜 창 머리와 같게(12/6 B11) */
+    #sheet-custom .custom-hd { position: sticky; top: 0; z-index: 2; background: var(--bg2); }
     .form-row { padding: 8px 16px; overflow: visible; }
     .form-label { font-size: var(--fs-c); color: var(--text3); font-weight: 700; margin-bottom: 5px; }
     .form-input {

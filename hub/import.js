@@ -262,10 +262,10 @@
       : x.kind === 'match' ? [x.r._tent ? '🎫 예매 기록 · 미정' : '🎫 예매 기록', 'on'] : [x.r._sold ? '🎭 내 일정 · 양도' : x.r._tent ? '🎭 내 일정 · 미정' : '🎭 내 일정', ''];
     // 항목마다 체크 — 끄면 그 일정만 빼고 넣는다 (11/19)
     const row = (x, i) => {
-      const d = new Date(x.ds + 'T00:00:00'), r = x.r, [t, c] = tag(x);
+      const r = x.r, [t, c] = tag(x);
       const can = x.state === 'new' || (x.state === 'again' && _imp.take.again), skip = (_imp.skip || {})[x.key];
       const sub = [r['장소'], r['좌석'], r['금액'] ? Number(r['금액']).toLocaleString() + '원' : ''].filter(Boolean).join(' · ');
-      return `<label class="imp-item${c === 'off' && !can || skip ? ' off' : ''}"><div class="imp-item-main">${can ? `<input type="checkbox" ${skip ? '' : 'checked'} onchange="impToggle(${i})">` : ''}<span class="imp-item-when">${x.ds.slice(0, 4) !== todayStr.slice(0, 4) ? x.ds.slice(2, 4) + '/' : ''}${evMd(x.ds)}(${DOW[d.getDay()]})${x.time ? ' ' + x.time : ''}</span>
+      return `<label class="imp-item${c === 'off' && !can || skip ? ' off' : ''}"><div class="imp-item-main">${can ? `<input type="checkbox" ${skip ? '' : 'checked'} onchange="impToggle(${i})">` : ''}<span class="imp-item-when">${ymdDow(x.ds)}${x.time ? ' ' + x.time : ''}</span>
         <b>${escHtml(x.w && x.kind === 'match' ? (x.w.fullName || x.w.name) : impShowName(r['제목']))}</b><span class="imp-item-tag ${c}">${t}</span></div>
         ${sub ? `<div class="imp-item-sub">${escHtml(sub)}</div>` : ''}</label>`;
     };

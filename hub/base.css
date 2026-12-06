@@ -187,7 +187,7 @@
     .hs-bar #srch-q { padding-right: 40px; }
     #srch-q::-webkit-search-cancel-button { display: none; }
     #home-search .hs-bar .hs-close { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
-    .hs-close { background: none; border: none; font-size: 16px; color: var(--text3); padding: 6px 8px; cursor: pointer; }
+    .hs-close { background: none; border: none; padding: 6px 8px; cursor: pointer; }   /* ✕ 크기·누르는 영역은 sheets.css 닫기 공통 */
 
     /* 기본은 숨김. 켜져 있으면 flex:1 로 달력과 화면을 반씩 나눠 가져
        달력이 중간에서 잘린다. */

@@ -137,7 +137,7 @@ async def basic(b):
         await ev("""localStorage.setItem(DIFF_KEY, JSON.stringify({at:Date.now(), works:[{id:'x',name:'가상',icon:'🎭',
           added:Array.from({length:12},(_,i)=>'2026-12-'+String(10+i).padStart(2,'0')+' 20:00'),gone:[],cast:[],ev:[]}]}));openSettings();""")
         await pg.wait_for_timeout(300)
-        check('새 회차가 많으면 기간으로(12/10 ~ 12/21 · 12회차)', '12/10 ~ 12/21 · 12회차' in await ev("document.getElementById('set-diff').innerText"))
+        check('새 회차가 많으면 기간으로(12/10~12/21 · 12회차 — 기간은 붙여 쓰기, 12/6 B10)', '12/10~12/21 · 12회차' in await ev("document.getElementById('set-diff').innerText"))
         await ev("localStorage.removeItem(DIFF_KEY);closeSettings()")
         # ── 바뀐 점: ♥ 작품만 펼치고 나머지는 '다른 작품 N개'로 접음(12/4) ──
         await ev("heartWork('show_turing2026')"); await pg.wait_for_timeout(300)
@@ -490,15 +490,19 @@ async def extra(b):
         check('내 일정 공연 → 작품 회차로 옮기기 (메모는 표 메모)', got == [0, ['14:00','D',9,55000,'첫 관람 · 예매처 NOL'], None, ['m2']], got)
         # 출연 자동완성: 쉼표 뒤 이름만 찾고, 고른 동명이인은 castIds 로
         # 카탈로그(작품 50여 개 + 원격 프리셋)가 다 와야 동명이인 후보가 뜬다 — 5초 고정 대기는 망이 느리면 모자랐다(12/4): 다 받을 때까지(최대 20초) 기다린 뒤 후보가 뜰 때까지
+        # 12/6: 가끔 [no-btn] 이던 까닭 — 앞에서 localStorage.clear() 로 발견 목록(DISCOVERED_KEY)이 비어, 발견(discoverApps)이 끝나기 전에
+        #   ensureCatalog 가 먼저 끝나면 김도현이 나오는 정보만 작품(합창·까마귀)이 카탈로그에 없었다. 허브는 발견이 끝나면 카탈로그를 이어 받게 고쳤고(apps.js),
+        #   검사는 발견 → people.json → 카탈로그를 차례로 다 기다린다(시간 경쟁 없음)
         await e2("openCustomForm('2026-12-01')")
-        await e2("Promise.race([ensureCatalog(), new Promise(r=>setTimeout(r,20000))])")
+        await e2("Promise.race([discoverApps(true).then(()=>peopleReady).then(()=>ensureCatalog()), new Promise(r=>setTimeout(r,30000))])")
         try:
             await pg2.wait_for_function("""(()=>{const el=document.getElementById('cf-cast');el.value='최호승, 김도';cfCastInput();
               return [...document.querySelectorAll('#cf-cast-sugg button')].some(x=>x.textContent.startsWith('김도현')&&x.querySelector('small'))})""", timeout=10000, polling=300)
         except Exception: pass
         got = await e2("""(()=>{const el=document.getElementById('cf-cast');el.value='최호승, 김도';cfCastInput();
           const btns=[...document.querySelectorAll('#cf-cast-sugg button')];const b=btns.find(x=>x.textContent.startsWith('김도현')&&x.querySelector('small'));
-          if(!b) return 'no-btn';b.click();const v=el.value;const ids=cfCastIdsKept(v);closeCustomForm();return [v, Object.keys(ids.castIds||{})]})()""")
+          if(!b) return ['no-btn', allPresets().some(p=>p.id==='show_shootthecrow2026'), !!(_catalogRows['show_shootthecrow2026']||[]).length, Object.keys(PEOPLE).length,
+            allActorNames().filter(n=>norm(bareName(n)).includes('김도')), btns.map(x=>x.textContent), document.getElementById('cf-cast-sugg').hidden, document.getElementById('ov-custom').classList.contains('open')];b.click();const v=el.value;const ids=cfCastIdsKept(v);closeCustomForm();return [v, Object.keys(ids.castIds||{})]})()""")
         check('출연 자동완성: 마지막 이름만 바꾸고 동명이인 id 남김', got == ['최호승, 김도현, ', ['김도현']], got)
         # 날짜 상세(메모·예매 수정 줄)에도 — 사용자가 여기서도 찾음(11/17)
         got = await e2("""(async()=>{closeEvSheet();todayStr='2026-12-01';await openDay('2026-12-26');
@@ -1477,7 +1481,7 @@ async def mcalShade1130(b):
 
 
 # 11/30 회차 상세 창 '내 기록' 표 줄 — 표가 있으면 캐스팅 아래·이벤트 위에 날짜 창과 같은 표 줄(좌석·상태·표 메모, 한 장에 한 줄),
-# 줄을 누르면 그 표 수정 창, 아래 버튼은 '수정'(첫 장). 표가 없으면 '예매 기록' / 지난 회차 '관람 기록'. 작품 카드·배우 카드 둘 다
+# 줄을 누르면 그 표 수정 창. 아래 버튼은 늘 새 표 '+ 예매 기록' / 지난 회차 '+ 관람 기록'(12/6 B4 — 예전 '수정'은 첫 장만 열려 둘째 표 길이 없었다). 작품 카드·배우 카드 둘 다
 async def sheetrec1130(b):
     pg, errs = await page(b)
     ev = pg.evaluate
@@ -1520,26 +1524,26 @@ async def sheetrec1130(b):
     for card, nm in ((('work', W), '작품 카드'), (('actor', actor), '배우 카드')):
         o = await open_from(card, '2026-12-26', '15:00')
         s1 = await evs(st) if o == 'ok' else o
-        ok1 = isinstance(s1, dict) and s1['rows'] == [['예매', 'B열 1번', '', '표 메모 하나']] and '수정' in s1['btns'] and '내 기록 보기' not in s1['btns'] \
+        ok1 = isinstance(s1, dict) and s1['rows'] == [['예매', 'B열 1번', '', '표 메모 하나']] and '+ 예매 기록' in s1['btns'] and '수정' not in s1['btns'] and '내 기록 보기' not in s1['btns'] \
             and s1['order'][0] >= 0 and s1['order'][1] > s1['order'][0] and (s1['order'][2] < 0 or s1['order'][2] > s1['order'][1])
-        check(f"회차 창 내 기록({nm}): 표 한 장 — 캐스팅 아래 표 줄(상태·좌석·표 메모), 버튼 '수정'", ok1, [actor, s1])
+        check(f"회차 창 내 기록({nm}): 표 한 장 — 캐스팅 아래 표 줄(상태·좌석·표 메모), 아래 버튼 '+ 예매 기록'", ok1, [actor, s1])
         r_row = await tap_and_read('2026-12-26', '15:00', card, 0)
-        r_btn = await tap_and_read('2026-12-26', '15:00', card, '수정')
-        check(f"회차 창 내 기록({nm}): 한 장 — 표 줄·'수정' 둘 다 그 표 수정 창", r_row == [True, 'h1', False] and r_btn == [True, 'h1', False], [r_row, r_btn])
+        r_btn = await tap_and_read('2026-12-26', '15:00', card, '+ 예매 기록')
+        check(f"회차 창 내 기록({nm}): 한 장 — 표 줄은 그 표 수정 창, '+ 예매 기록'은 새 표(rid 없음)", r_row == [True, 'h1', False] and r_btn == [True, None, False], [r_row, r_btn])
         o = await open_from(card, '2026-12-27', '14:00')
         s2 = await evs(st) if o == 'ok' else o
-        ok2 = isinstance(s2, dict) and [r[:3] for r in s2['rows']] == [['예매', 'A열 8번', ''], ['양도', 'A열 9번', '→ 친구']] and '수정' in s2['btns']
+        ok2 = isinstance(s2, dict) and [r[:3] for r in s2['rows']] == [['예매', 'A열 8번', ''], ['양도', 'A열 9번', '→ 친구']] and '+ 예매 기록' in s2['btns']
         check(f"회차 창 내 기록({nm}): 두 장 — 줄 둘(날짜 창 순서), 양도 '→ 이름'", ok2, s2)
         r2 = await tap_and_read('2026-12-27', '14:00', card, 1)
-        r2b = await tap_and_read('2026-12-27', '14:00', card, '수정')
-        check(f"회차 창 내 기록({nm}): 둘째 줄 → 둘째 표, '수정' → 첫 장", r2 == [True, 'h3', False] and r2b == [True, 'h2', False], [r2, r2b])
+        r2b = await tap_and_read('2026-12-27', '14:00', card, '+ 예매 기록')
+        check(f"회차 창 내 기록({nm}): 둘째 줄 → 둘째 표, '+ 예매 기록' → 새 표", r2 == [True, 'h3', False] and r2b == [True, None, False], [r2, r2b])
     # 표 없는 회차 — 앞으로 '예매 기록', 지난 '관람 기록', 표 줄 없음
     nr = await evs(f"""(()=>{{const w=catalog('all').works.find(x=>x.id==='{W}'); const s=rowsOf(w).find(x=>x.date>='2026-12-01'&&x.date!=='2026-12-26'&&x.date!=='2026-12-27');
       const rd=()=>[document.querySelectorAll('#ev-sheet-body .tk-row').length, [...document.querySelectorAll('#ev-sheet-body .ev-foot .ev-btn')].map(x=>x.textContent.trim())];
       const keep=todayStr; todayStr='2026-11-30'; openEvSess('{W}',s.date,s.time||'',s._showId||'',-1); const a=rd();
       todayStr='2027-06-01'; openEvSess('{W}',s.date,s.time||'',s._showId||'',-1); const p=rd(); todayStr=keep; closeEvSheet(); return [a,p]}})()""")
-    check("회차 창: 표 없는 회차는 표 줄 없음·'예매 기록'(앞으로) / '관람 기록'(지난)",
-          isinstance(nr, list) and nr[0][0] == 0 and '예매 기록' in nr[0][1] and nr[1][0] == 0 and '관람 기록' in nr[1][1], nr)
+    check("회차 창: 표 없는 회차는 표 줄 없음·'+ 예매 기록'(앞으로) / '+ 관람 기록'(지난)",
+          isinstance(nr, list) and nr[0][0] == 0 and '+ 예매 기록' in nr[0][1] and nr[1][0] == 0 and '+ 관람 기록' in nr[1][1], nr)
     await evs("closeOverlays(); closeSearch(); localStorage.clear()")
     check('페이지 오류 없음 (회차 창 내 기록 11/30)', not errs, '; '.join(errs)[:200])
     await pg.close()

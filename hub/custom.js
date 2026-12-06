@@ -339,6 +339,7 @@
   function closeCustomForm() {
     document.getElementById('ov-custom').classList.remove('open'); cfRecReset();
     if (_cfFromDay) { const ds = _cfFromDay; _cfFromDay = ''; openDay(ds, true); }   // 저장·지우기 뒤에도 바뀐 내용으로 다시 그린다
+    if (!document.getElementById('home-search').hidden) renderSearch();   // 찾기의 내 일정 줄에서 열었으면 바뀐 내용으로 (12/6 B6)
   }
 
   function renderCustomPhotosArea(photos) {

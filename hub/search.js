@@ -52,7 +52,7 @@
     const w = el.parentNode, r = w.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * 7);
     const ds = (w.dataset.days || '').split(',')[i]; if (ds) myCalPick(ds);
   }
-  // 이벤트 줄임말 — 찾기 날짜 결과 줄에서만 쓴다(다른 곳은 원래 이름). 사용자와 정한 규칙 2026-11-11
+  // 이벤트 줄임말 — 작은 달력 막대에서만 쓴다(칸이 좁아서). 목록·그날 상자·창은 원래 이름 전체(12/6 B8 — '컷콜'·'커튼콜 데이'가 섞여 보였다). 사용자와 정한 규칙 2026-11-11
   const EV_SHORT = [
     [/스페셜\s*커튼콜/g, '스콜'], [/커튼콜\s*(촬영\s*)?(위크|데이|WEEK)/g, '컷콜'],
     [/럭키\s*드로우/g, '럭드'], [/(재관람\s*카드\s*)?(스페셜\s*)?더블\s*적립/g, '덥적'], [/(재관람\s*카드\s*)?트리플\s*적립/g, '트적'],
@@ -171,7 +171,7 @@
   function myCalDay(byDate, ds, cmp, ctx, withName) {
     const att = getAttended(), past = ds < todayStr, d = new Date(ds + 'T00:00:00');
     const ss = byDate.filter(x => x.s.date === ds);
-    const evTxt = (w, s) => { const ev = eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => evShort(e.name)); return ev.length ? `<span class="mg-ev">${escHtml(ev.join(' · '))}</span>` : ''; };
+    const evTxt = (w, s) => { const ev = eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name); return ev.length ? `<span class="mg-ev">${escHtml(ev.join(' · '))}</span>` : ''; };
     let mineH = '';
     if (cmp) {
       const c = ctx || myDayCtx();
@@ -181,7 +181,7 @@
         const w = x.appId && c.works.find(k => k.id === x.appId);
         const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
         const go = x.customId !== undefined ? `openCustomForm('${ds}',${cfIdArg(x.customId)})` : `openEvSess('${jsq(x.appId)}','${ds}','${jsq(x.time)}','${jsq(x.showId)}',-1)`;
-        return `<div class="mg-row mine" onclick="${go}"><span class="mg-t">${escHtml(x.time)}</span>
+        return `<div class="mg-row mine" onclick="${go}"><span class="mg-t">${escHtml(x.time || (x.customId !== undefined ? '종일' : ''))}</span>
           <span class="mg-b"><span class="mg-n"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? '<span class="mg-c">' + castNW(w, s) + '</span>' + evTxt(w, s) : ''}</span>${x.rs ? sessMarkBox(x.rs, past) : ''}</div>`;
       }).join('');
     }
@@ -191,7 +191,7 @@
       return `<div class="mg-row" data-w="${w.id}" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)"><span class="mg-t">${s.time || ''}</span>
         <span class="mg-b">${nm}<span class="mg-c">${castNW(w, s)}</span>${evTxt(w, s)}</span>${sessMarkBox(rs, past)}</div>`; }).join('');
     return `<div class="mg-day"><div class="mg-hd">${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})${ss.length ? `<button class="mg-go" onclick="myCalJump('${ds}')">목록에서 보기 ›</button>` : ''}<button class="mg-x" onclick="myCalPick(null)" aria-label="고른 날 풀기">✕</button></div>
-      ${workH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${mineH}${workH || mineH ? '' : '<div class="mg-none">없음</div>'}</div>`;
+      ${workH}${mineH && workH ? '<div class="mg-cut"></div>' : ''}${mineH}${workH || mineH ? '' : '<div class="mg-none">이날은 회차가 없어요</div>'}</div>`;
   }
   // 목록에서 보기 — 아래 전체 목록의 그날 첫 줄로 스크롤하고 잠깐 칠한다. 지난 날이면 접힌 지난 회차를 그만큼 펼친다
   // 달력 모드엔 아래 목록이 없어서(12/1) 목록 모드로 바꾼 뒤 찾는다
@@ -335,16 +335,26 @@
   // 그 회차 표 전부 — 날짜 창 표 줄과 같은 기준(recHit)·같은 순서
   const evRecsOf = (w, s) => (getAttended()[s.date] || []).filter(x => recHit(x, w.id, s));
   const evRecOf = (w, s) => evRecsOf(w, s)[0];
-  // 표가 있으면 '수정' — 첫 장(줄 순서의 첫 장) 수정 창. 없으면 '예매 기록' / 지난 회차 '관람 기록' (11/30, 예전 '내 기록 보기'는 이름과 달리 바로 수정 창이었다)
-  const evRecBtn = (w, s) => {
-    const r = evRecOf(w, s);
-    return `<button class="ev-btn${r ? ' mine' : ''}" onclick="evRec('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}'${r ? `,'${jsq(r.rid)}'` : ''})">${r ? '수정' : s.date < todayStr ? '관람 기록' : '예매 기록'}</button>`;
-  };
+  // 늘 새 표 — '+ 예매 기록' / 지난 회차 '+ 관람 기록', 날짜 창 버튼과 같은 이름·같은 길('new', 12/6 B4).
+  // 예전엔 표가 있으면 '수정'이라 첫 장만 열려 두 번째 표를 넣을 길이 없었다. 있는 표 수정은 '내 기록' 줄의 '수정 ›'
+  const evRecBtn = (w, s) =>
+    `<button class="ev-btn" onclick="evRec('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}','new')">+ ${s.date < todayStr ? '관람 기록' : '예매 기록'}</button>`;
   // 회차 자세히 창 '내 기록' — 캐스팅 아래·이벤트 위, 날짜 창과 같은 표 줄(한 장에 한 줄, 누르면 그 표 수정). 복사는 아래 '정보 복사' 버튼이 있어 줄엔 안 넣는다 (11/30)
+  // 12/6 B7: 그 회차 관람 메모(notes)도 '내 기록' 줄 아래에 — 메모 글(줄바꿈 그대로)·사진 n장. 누르면 메모 창, 닫으면 이 창으로. 메모가 없으면 아무것도
   const evRecHtml = (w, s) => {
     const app = getApps().find(a => a.id === w.id), recs = app ? evRecsOf(w, s) : [];
-    return recs.length ? `<div class="ev-rec"><div class="ev-rec-hd">내 기록</div>${tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true)}</div>` : '';
+    const n = getNotes()[noteKeyFor(w.id, s.date, s)] || {}, np = (n.photoIds || []).length;
+    const memo = n.memo || np ? `<div class="ds-memo ev-memo" onclick="evNote('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}')">${
+      n.memo ? `<p>${escHtml(n.memo)}</p>` : ''}${np ? `<small class="ev-memo-ph">사진 ${np}장</small>` : ''}</div>` : '';
+    if (!recs.length && !memo) return '';
+    return `<div class="ev-rec"><div class="ev-rec-hd">${recs.length ? '내 기록' : '관람 메모'}</div>${recs.length ? tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true) : ''}${memo}</div>`;
   };
+  // 회차 자세히의 관람 메모 → 메모 창. 닫거나 저장하면 이 회차 창으로 돌아온다(날짜 창에서 연 메모와 같은 방식, notes.js _noteFromEv)
+  function evNote(id, ds, time, showId) {
+    const w = evWorkOf(id) || getApps().find(a => a.id === id); if (!w) return;
+    closeEvSheet(); _noteFromEv = [id, ds, time, showId];
+    openNoteForm(noteKeyFor(id, ds, { time, _showId: showId }), w.name);
+  }
   // 회차 캐스팅 — 배역 이름(정보만 info.roles, 앱 show-info roles)을 붙이고, 이름이 같은 배역 칸은 한 줄로
   const evCast = (w, s) => {
     const fl = firstLastOf(w, s), f = getFilter();
@@ -411,8 +421,9 @@
     const sess = rows.map(s => {
       const d = new Date(s.date + 'T00:00:00'), past = s.date < todayStr;
       const own = split && list.find(e => evAt(e, s.date, s.time));
+      // 내 표는 시각 아래 ● 예매 / ○ 미정 / 회색 ○ 양도 — 목록과 같은 표시(12/6 B4)
       return `<div class="ev-sess${past ? ' past' : ''}">
-        <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}</span>
+        <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}${sessMarkBox(evRecsOf(w, s), past)}</span>
         <span class="ev-sess-cast">${castNW(w, s)}${own ? `<span class="ev-sess-note">${evEsc(split.mid(own.description || ''))}</span>` : ''}</span>
         ${evRecBtn(w, s)}
       </div>`;
@@ -605,21 +616,36 @@
       .sort((a, b) => (a.s.time || '').localeCompare(b.s.time || ''));
     const dayHd = ds => { const d = new Date(ds + 'T00:00:00'); return `${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})`; };
     // 배우·작품 목록과 같은 세 줄 — 작품 이름 / 캐스트 / 이벤트(회색, 전체 이름). 내 표는 시각 아래 ● 예매 · ○ 미정 (12/6 B1)
-    const dayRows = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => {
+    const dayRowA = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => {
       const ev = eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name);
       const rs = att.filter(r => recHit(r, w.id, s));
       return `<div class="srch-row srch-day" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
             <span class="srch-dt"><span class="srch-time">${s.time || ''}</span>${rs.length ? sessMarkBox(rs, ds < todayStr) : ''}</span>
             <span class="srch-db"><span class="srch-name">${escHtml(w.icon || '')} ${escHtml(sessName(w, s))}</span>
             <span class="srch-sub">${castNW(w, s)}</span>${ev.length ? `<span class="srch-ev">${escHtml([...new Set(ev)].join(' · '))}</span>` : ''}</span>
-          </div>`; }).join(''); };
+          </div>`; }); };
+    const dayRows = (hits, ds) => dayRowA(hits, ds).join('');
+    // 내 일정 줄(12/6 B6) — 날짜 찾기 줄과 같은 세 줄: 시각(없으면 '종일', 아래 공연이면 ● 예매/○ 미정/회색 ○ 양도) | 아이콘 이름 '내 일정' / 출연 / 회색 장소·기간.
+    // withDate: 이름 찾기 — 왼쪽 칸 맨 위에 날짜 'MM/DD(요)'. 누르면 내 일정 폼(고치기)
+    const cuRow = (e, ds, withDate) => {
+      const rs = customRs(e), past = (e.endDate || e.date) < todayStr, cast = castClean(e.cast).join(' · ');
+      const gray = [e.place, e.endDate ? evMd(e.date) + '~' + evMd(e.endDate) : ''].filter(Boolean).join(' · ');
+      return `<div class="srch-row srch-day srch-cu${withDate ? ' srch-cu-n' : ''}${withDate && past ? ' past' : ''}" onclick="openCustomForm('${ds}',${cfIdArg(e.id)})">
+            <span class="srch-dt">${withDate ? `<span class="srch-time">${mdDow(e.date)}</span>` : ''}<span class="${withDate ? 'srch-cu-t' : 'srch-time'}">${escHtml(e.time || '종일')}</span>${rs ? sessMarkBox(rs, past) : ''}</span>
+            <span class="srch-db"><span class="srch-name">${escHtml(customIcon(e))} ${escHtml(e.name)}${withDate ? '' : '<small class="srch-cu-tag">내 일정</small>'}</span>
+            ${cast ? `<span class="srch-sub">${escHtml(cast)}</span>` : ''}${gray ? `<span class="srch-ev">${escHtml(gray)}</span>` : ''}</span>
+          </div>`;
+    };
     const ds = parseQueryDate(raw.replace(/\s+/g, ''));
     // 공연 정보를 받는 중이면 수를 세지 않는다 — 받는 사이 '공연 10' 이 '51' 로 바뀌었다(12/5 리뷰 A7). 다 받으면 showSearch 가 다시 그린다
     if (ds && _catalogLoading) html += `<div class="flt-sec">${dayHd(ds)}</div><div class="hint" style="padding:6px 2px">불러오는 중…</div>`;
     else if (ds) {
       const hits = dayHits(cat.works, ds);
-      html += `<div class="flt-sec">${dayHd(ds)} 공연 ${hits.length}</div>` +
-        (dayRows(hits, ds) || '<div class="hint" style="padding:6px 2px">그날 공연이 없어요</div>');
+      // 그날 내 일정도 시각 순으로 섞는다 — 기간 일정은 걸친 날마다, 양도한 공연은 뺀다(양도 표와 같게, 12/6 B6). 같은 시각이면 허브 회차 먼저
+      const cus = customOn(getCustom(), ds).filter(e => !e.transferred).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const rows = mergeByTime(hits.map(x => x.s.time || ''), dayRowA(hits, ds), cus.map(e => e.time || ''), cus.map(e => cuRow(e, ds)));
+      html += `<div class="flt-sec">${dayHd(ds)}${hits.length ? ` 공연 ${hits.length}` : ''}</div>` +
+        (rows || '<div class="hint" style="padding:6px 2px">이날은 공연이 없어요</div>');
     }
     // 작품 이름 + 날짜 ('나르치스 12/26', '날골 12월 26일') — 앞은 작품(별칭 포함), 뒤는 날짜 검색이 받는 모양 (리뷰 11/29 A6)
     // 이 작품 그날 회차만 보이고, 없으면 한 줄. 작품 추가 요청은 띄우지 않는다
@@ -655,7 +681,7 @@
       }
       const dates = rows.map(s => s.date).sort();
       const start = info.startDate || ai.startDate, end = info.endDate || ai.endDate;
-      const period = start ? `${start} ~ ${end || ''}` : dates.length ? `${dates[0]} ~ ${dates[dates.length - 1]}` : '';
+      const period = start ? mdRange(start, end || start) : dates.length ? mdRange(dates[0], dates[dates.length - 1]) : '';   // '12/22~03/14' (12/6 B10, DESIGN.md 2절)
       // 배역 이름도 정보만 작품은 info.roles, 앱 작품은 show-info 의 roles
       // 공식 계정 · 예매처 — 정보만 작품은 official·url, 앱 작품은 show-info 의 official.{x, ticketlink …}
       const off = ai.official || {};
@@ -726,7 +752,6 @@
       const nPast = Math.min(_srchPastOpen, past.length), more = past.length - nPast;
       const show = past.slice(past.length - nPast).concat(sorted.filter(x => x.s.date >= todayStr));
       const evOn = (w, ds, time) => eventsOf(w).filter(e => e.name && evAt(e, ds, time)).map(e => e.name);
-      const md = ds => +ds.slice(5, 7) + '/' + (+ds.slice(8));
       // 이벤트 구간 — 한 작품의 회차(날짜순)에서 같은 이름이 이어진 회차(사이에 빠진 회차 없이) 둘 이상이면 기간으로 요약. 줄에는 늘 그 회차 이벤트 전부(12/1)
       // pre: 요약 칸 앞에 붙일 것 — 배우 카드에서 켠 작품이 둘 이상이면 작품 아이콘(12/3)
       const evRuns = (xs, pre) => {
@@ -740,7 +765,7 @@
         const byRange = new Map();
         runs.filter(r => r.xs.length >= 2).forEach(r => {
           const a = xs[r.xs[0]].s.date, b = xs[r.xs[r.xs.length - 1]].s.date;
-          const k = a === b ? md(a) : md(a) + '–' + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8) : md(b));
+          const k = a === b ? evMd(a) : evMd(a) + '~' + evMd(b);   // 기간은 'MM/DD~MM/DD' 두 자리·붙여 쓰기(12/6 B10, 예전 '12/5–9')
           if (!byRange.has(k)) byRange.set(k, []); if (!byRange.get(k).includes(r.name)) byRange.get(k).push(r.name);
         });
         return [...byRange].map(([k, ns]) => `<span>${pre || ''}${escHtml(ns.join(' · '))} <small>${k}</small></span>`).join('');
@@ -781,7 +806,7 @@
           const w = x.appId && mineCtx.works.find(k => k.id === x.appId);
           const s = w && rowsOf(w).find(r => r.date === ds && (r.time || '') === x.time && (!x.showId || !r._showId || r._showId === x.showId));
           const ev = s ? eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name) : [];
-          return `<div class="srch-row ml-b ml-mine${k ? '' : ' ml-mf'}" data-ds="${ds}" onclick="${go}"><span class="ml-d">${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</span><span class="ml-t">${escHtml(x.time)}</span>
+          return `<div class="srch-row ml-b ml-mine${k ? '' : ' ml-mf'}" data-ds="${ds}" onclick="${go}"><span class="ml-d">${x.rs ? sessMarkBox(x.rs, ds < todayStr) : ''}</span><span class="ml-t">${escHtml(x.time || (x.customId !== undefined ? '종일' : ''))}</span>
             <span class="ml-c srch-sub"><span class="ml-mn"><i>${escHtml(x.icon)}</i>${escHtml(x.name)}</span>${s ? castNW(w, s) : ''}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span></div>`;
         }).join('');
       };
@@ -848,7 +873,7 @@
         <span class="flt-hit-sub">${inWorks.length ? inWorks.map(w => `<span title="${escHtml(w.name)}">${escHtml(w.icon || w.name)}</span>`).join(' ') : '남은 공연 없음'}</span>
       </button>`));
 
-    // 이벤트 — 이름(설명 포함)에 걸린 것 중 아직 안 끝난 것. 누르면 그 작품 자세히
+    // 이벤트 — 이름에 걸린 것 중 아직 안 끝난 것. 누르면 그 작품 자세히. 설명은 안 본다(12/6 B8 — '커튼콜'에 설명에만 커튼콜이 든 특전이 섞였다)
     const md = s => s.slice(5).replace('-', '/');
     // 같은 작품의 같은 이름(스페셜 커튼콜 등)은 한 줄로 묶고 날짜를 이어 쓴다
     const evWhen = e => md(e.startDate) + (e.endDate && e.endDate !== e.startDate ? '~' + md(e.endDate) : '') + (e.times && e.times.length ? ' ' + e.times.join('·') : '');
@@ -856,7 +881,7 @@
     const evMap = new Map();
     // 검색어가 날짜면 건너뛴다 — 설명 글에 '12/5'가 들어 있는 이벤트만 글자로 걸려 나왔다(12/5). 그날 이벤트는 회차 줄에 이미 있다
     if (!ds) works.forEach(w => eventsOf(w)
-      .filter(e => e.name && (e.endDate || e.startDate) >= todayStr && norm(e.name + ' ' + (e.description || '')).includes(q))
+      .filter(e => e.name && (e.endDate || e.startDate) >= todayStr && norm(e.name).includes(q))
       .forEach(e => { const k = w.id + '|' + e.name; if (!evMap.has(k)) evMap.set(k, { w, name: e.name, list: [] }); evMap.get(k).list.push(e); }));
     const evs = [...evMap.values()].map(g => (g.list.sort((a, b) => evFirst(a).localeCompare(evFirst(b))), g))
       .sort((a, b) => evFirst(a.list[0]).localeCompare(evFirst(b.list[0])));   // 자르지 않는다 — 12개에서 잘려 마하고니 커튼콜이 빠졌었다
@@ -866,6 +891,13 @@
         <span class="flt-hit-name">${w.icon ? escHtml(w.icon) + ' ' : ''}${name}</span>
         <span class="flt-hit-sub">${escHtml(w.name)} · ${list.slice(0, 4).map(evWhen).join(' · ')}${list.length > 4 ? ` 외 ${list.length - 4}회` : ''}</span>
       </button>`));
+    // 내 일정 — 이름에 걸린 것(12/6 B6). 다가오는 것 먼저(날짜 순), 지난 것은 뒤에 최근 것부터(흐리게). 양도한 공연도 회색 ○ 양도로 나온다
+    if (!ds) {
+      const cu = getCustom().filter(e => e.name && e.date && norm(e.name).includes(q)), up = e => (e.endDate || e.date) >= todayStr;
+      const key = e => e.date + (e.time || '');
+      const list = cu.filter(up).sort((a, b) => key(a).localeCompare(key(b))).concat(cu.filter(e => !up(e)).sort((a, b) => key(b).localeCompare(key(a))));
+      if (list.length) html += `<div class="flt-sec">내 일정</div>` + list.map(e => cuRow(e, e.date, true)).join('');
+    }
 
     box.innerHTML = html || `<div class="hint" style="padding:8px 2px">${_catalogLoading ? '찾는 중…' : '찾는 결과가 없어요'}</div>` +
       (_catalogLoading ? '' : `<button class="set-btn" style="margin-top:6px" onclick="openRequestForm(document.getElementById('srch-q').value.trim())">✉️ 이 작품 추가 요청하기</button>`);
@@ -897,7 +929,7 @@
     const url = (app || preset || {}).appUrl;
     if (url) window.open(url + (url.includes('?') ? '&' : '?') + `date=${encodeURIComponent(ds)}&time=${encodeURIComponent(time)}`, '_blank');
   }
-  // rid: 고칠 표 (회차 자세히 창의 표 줄·'수정') — 없으면 그 회차 첫 장 / 새 기록
+  // rid: 고칠 표 (회차 자세히 창의 표 줄 '수정 ›') · 'new' 새 표(창 아래 '+ 예매 기록', 12/6) — 없으면 그 회차 첫 장 / 새 기록
   async function sessTap(id, ds, time, showId, rid) {
     const app = getApps().find(a => a.id === id);
     const preset = allPresets().find(p => p.id === id);
@@ -905,7 +937,7 @@
     if ((app || preset || {}).kind === 'data' || (app || {}).kind === 'extra') { openExtraRec(ds, time, id, showId, rid); return; }
     await loadSeatPlans();
     if (hubRecOk(app || preset)) { openExtraRec(ds, time, id, '', rid); return; }   // 찾기는 닫지 않는다 — 기록 창 뒤가 첫 화면으로 바뀌었다 (12/5). 닫으면 afterExtraRec 이 찾기를 다시 그린다
-    if (app && canJump(app)) { closeSearch(); jumpToApp(id, ds, time, !!rid); return; }
+    if (app && canJump(app)) { closeSearch(); jumpToApp(id, ds, time, !!rid && rid !== 'new'); return; }   // 'new'(+ 예매 기록)는 수정 창이 아니라 그 회차로
     // 아직 안 넣은 전용 페이지 — 새 창으로 튀지 않게 ♥ 없이 잠깐 넣어 허브 안 탭으로 연다(11/18). 기록을 남기면 예매 회차만 달력에 남는다
     if (!app && preset && preset.appUrl && preset.deepLink !== false && await addPresetById(id, true)) { renderFrames(); closeSearch(); jumpToApp(id, ds, time); return; }   // 넣은 직후엔 틀(iframe)이 아직 없다
     const url = (app || preset || {}).appUrl;

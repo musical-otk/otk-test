@@ -66,6 +66,7 @@ MAP = {
     'review:cform1205':       'calendar catalog custom day prefs restore-stats search settings tabs',
     'review:evsplit1205':     'search',
     'review:fix1205d':        'calendar catalog custom day extra notes prefs search tabs',
+    'review:fix1206':         'apps calendar catalog custom day extra import notes restore-stats search settings tabs',
     'full':                   'app-form calendar catalog custom day extra notes prefs restore-stats search settings tabs',
     'backup':                 'notes restore-stats settings',
     'import':                 'catalog custom extra import notes prefs settings',

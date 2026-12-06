@@ -109,10 +109,10 @@
     const box = document.getElementById('set-diff'); if (!box) return;
     const d = jget(DIFF_KEY, null);
     if (!d) { box.innerHTML = ''; return; }
-    const t = new Date(d.at), at = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    const at = localStamp(d.at);
     const md = k => k.slice(5, 10).replace('-', '/') + ' ' + k.slice(11);
     // 새 회차가 많으면(오픈 한 번에 수십 회) 날짜를 늘어놓지 않고 기간으로
-    const span = arr => { if (arr.length <= 4) return few(arr, md); const d = [...arr].sort(); return `${d[0].slice(5, 10).replace('-', '/')} ~ ${d[d.length - 1].slice(5, 10).replace('-', '/')} · ${arr.length}회차`; };
+    const span = arr => { if (arr.length <= 4) return few(arr, md); const d = [...arr].sort(); return `${d[0].slice(5, 10).replace('-', '/')}~${d[d.length - 1].slice(5, 10).replace('-', '/')} · ${arr.length}회차`; };
     const few = (arr, f) => arr.slice(0, 4).map(f).join(' · ') + (arr.length > 4 ? ` 외 ${arr.length - 4}` : '');
     // 회차마다 나뉜 같은 이벤트는 한 번만 — 몇 회차인지 붙인다
     const evNames = arr => { const c = {}; arr.forEach(x => { c[x] = (c[x] || 0) + 1; }); return Object.entries(c).map(([n, k]) => k > 1 ? `${n} (${k}회차)` : n); };
@@ -167,7 +167,8 @@
     if (!u.at || !(Date.now() - new Date(u.at).getTime() < UNDO_TTL)) { try { localStorage.removeItem(UNDO_KEY); } catch (e) {} return null; }
     return u;
   }
-  const localStamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  // '12/06(일) 00:00' — 하루는 MM/DD(요), 올해가 아니면 앞에 해 (12/6 B10, DESIGN.md 2절)
+  const localStamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${ymdDow(localYmd(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const HUB_KEEP = ['theme', 'prefs', 'filter', 'cal_mode', 'cal_view', 'tab_visibility', 'recent_q', 'extra_off', 'tab_fold', 'tabs_open', 'actor_works'];   // 설정성 — 합치기에서 기기 값 유지
   function backupKeys() {
     return Object.keys(localStorage).filter(k => {
@@ -206,7 +207,7 @@
         .reduce((a, v) => { const x = pj(v); return a + (Array.isArray(x) ? x.length : 0); }, 0);
       const nPh = d.photos ? Object.keys(d.photos).length : 0;
       document.getElementById('set-restore').innerHTML = `<div class="rs-box">
-        <b>${d.at ? localYmd(new Date(d.at)) : ''}</b> 백업 · 기록 약 ${nRec}건${nPh ? ` · 사진 ${nPh}장` : ''}<br>
+        <b>${d.at && !isNaN(new Date(d.at)) ? ymdDow(localYmd(new Date(d.at))) : ''}</b> 백업 · 기록 약 ${nRec}건${nPh ? ` · 사진 ${nPh}장` : ''}<br>
         <b>합치기</b>: 이 기기 기록은 두고, 없는 기록만 더합니다.<br>
         <b>덮어쓰기</b>: 이 기기 기록을 백업 내용으로 바꿉니다.<br>
         어느 쪽이든 직전 상태를 한 번 되돌릴 수 있어요.

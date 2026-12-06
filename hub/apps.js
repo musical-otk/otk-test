@@ -17,6 +17,12 @@
   const DOW        = ['일','월','화','수','목','금','토'];
   // 제목·머리 날짜는 모두 'MM/DD(요)' (12/4, DESIGN.md) — 'YYYY-MM-DD' 를 받는다
   const mdDow = ds => `${ds.slice(5, 10).replace('-', '/')}(${DOW[new Date(ds.slice(0, 10) + 'T00:00:00').getDay()]})`;
+  // 12/6 B10 — 올해가 아니면 앞에 'YYYY.' ('2027.01/10(일)'). 백업·되돌리기·붙여넣기처럼 해가 다를 수 있는 하루
+  const ymdDow = ds => (ds.slice(0, 4) !== todayStr.slice(0, 4) ? ds.slice(0, 4) + '.' : '') + mdDow(ds);
+  // 기간 'MM/DD~MM/DD' (붙여 쓰고 두 자리). 해를 넘겨도 해는 안 적는다 — 앞뒤로 뜻이 분명하다.
+  // 시작이 지난해 이전이면 시작에만 'YYYY.' ('2025.12/22~03/14'). 하루면 'MM/DD(요)'
+  const mdRange = (a, b) => !a ? '' : (a.slice(0, 4) < todayStr.slice(0, 4) ? a.slice(0, 4) + '.' : '')
+    + (!b || b === a ? mdDow(a) : a.slice(5, 10).replace('-', '/') + '~' + b.slice(5, 10).replace('-', '/'));
 
   const COLOR_PALETTE = [
     '#7aacff','#f06070','#a78bfa','#f472b6',
@@ -488,6 +494,9 @@
     localStorage.setItem(DISCOVERED_KEY, JSON.stringify(found));
     // 앱 추가 창을 열어둔 채 백그라운드 발견이 끝나면 날짜 분류를 다시 그린다
     if (!silent || document.getElementById('ov-app-form').classList.contains('open')) renderPresetList();
+    // 공연 정보(카탈로그)를 이미 받기 시작했으면 새로 찾은 작품 것도 받는다 — 발견보다 카탈로그가 먼저 끝나면
+    // 정보만 작품(합창·까마귀 김도현 등)이 다음에 누가 ensureCatalog 를 부를 때까지 빠져 있었다(12/6, 출연 자동완성 동명이인 검사가 가끔 실패)
+    if (_catalogTried.size) ensureCatalog().then(() => { if (!document.getElementById('home-search').hidden) renderSearch(); });
     return found;
   }
 
