@@ -422,8 +422,10 @@
       const d = new Date(s.date + 'T00:00:00'), past = s.date < todayStr;
       const own = split && list.find(e => evAt(e, s.date, s.time));
       // 내 표는 시각 아래 ● 예매 / ○ 미정 / 회색 ○ 양도 — 목록과 같은 표시(12/6 B4)
+      // 내 표 표시를 누르면 그 표 수정(한 장) / 회차 자세히(여러 장) — 날짜 창 표 줄처럼 (12/6)
       return `<div class="ev-sess${past ? ' past' : ''}">
-        <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}${sessMarkBox(evRecsOf(w, s), past)}</span>
+        <span class="ev-sess-when">${evMd(s.date)}(${DOW[d.getDay()]}) ${s.time || ''}${(rs => rs.length ? `<span class="ev-mk-tap" role="button" onclick="${rs.length === 1
+          ? `evRec('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}','${jsq(rs[0].rid)}')` : `openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)`}">${sessMarkBox(rs, past)}</span>` : '')(evRecsOf(w, s))}</span>
         <span class="ev-sess-cast">${castNW(w, s)}${own ? `<span class="ev-sess-note">${evEsc(split.mid(own.description || ''))}</span>` : ''}</span>
         ${evRecBtn(w, s)}
       </div>`;
