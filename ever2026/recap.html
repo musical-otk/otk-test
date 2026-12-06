@@ -157,10 +157,10 @@ function draw(g, L, statics, d) {
   }
   if (!d.n) return;
 
-  // 기간 · 좌석 N곳 (오른쪽 맞춤)
+  // 좌석 N곳 (오른쪽 맞춤)
   const M = L.meta;
   g.textAlign = 'right'; g.fillStyle = '#7f7688'; g.font = F.gowun(13);
-  g.fillText(periodText(d.first, d.last), M.right, M.base1);
+  // 기간은 그림에 구워져 있다(공연 기간 — 12/6)
   const seatN = String(Object.keys(d.heat).length);
   g.font = F.gowun(13); const wGot = g.measureText('곳').width;
   g.fillText('곳', M.right, M.base2);
