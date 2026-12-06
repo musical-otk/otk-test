@@ -129,5 +129,104 @@
     "color": "#C2185B",
     "description": "총 9회차 · 유료티켓 1매당 1회 참여(티켓 후면에 도장 날인). 상품: 싸인 포토카드(당일 캐스트 중 랜덤) · 전 캐스트 엽서 SET · 클럽에버애프터 스티커 SET · 쿠폰팩 SET · 트리플 적립권 · 페어 폴라로이드(당일 페어 중 랜덤) · 개인 싸인 폴라로이드(당일 캐스트 중 랜덤). 럭키드로우 부스는 공연 시작 1시간 전~공연 종료 후 15분, 해당 회차 운영 시간에만 참여·수령. 교환·재추첨 불가",
     "url": "https://x.com/MJ_Starfish/status/2127002129886056462"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-08",
+    "endDate": "2026-12-08",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "비숍 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-09",
+    "endDate": "2026-12-09",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "샤이너 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-10",
+    "endDate": "2026-12-10",
+    "color": "#9E1B2C",
+    "times": [
+      "16:00"
+    ],
+    "description": "비숍 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-10",
+    "endDate": "2026-12-10",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "샤이너 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-11",
+    "endDate": "2026-12-11",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "레미 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-12",
+    "endDate": "2026-12-12",
+    "color": "#9E1B2C",
+    "times": [
+      "15:00"
+    ],
+    "description": "레미 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-12",
+    "endDate": "2026-12-12",
+    "color": "#9E1B2C",
+    "times": [
+      "19:00"
+    ],
+    "description": "레미 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-13",
+    "endDate": "2026-12-13",
+    "color": "#9E1B2C",
+    "times": [
+      "14:00"
+    ],
+    "description": "비숍 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "블랙마켓 멤버십카드 증정",
+    "startDate": "2026-12-13",
+    "endDate": "2026-12-13",
+    "color": "#9E1B2C",
+    "times": [
+      "18:00"
+    ],
+    "description": "샤이너 Ver. (유료 티켓 1매당 블랙마켓 멤버십카드 1개 — 매표소 티켓 수령 시)",
+    "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
   }
 ]
