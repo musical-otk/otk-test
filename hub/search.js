@@ -604,14 +604,15 @@
     const dayHits = (ws, ds) => ws.flatMap(w => rowsOf(w).filter(s => s.date === ds).map(s => ({ w, s })))
       .sort((a, b) => (a.s.time || '').localeCompare(b.s.time || ''));
     const dayHd = ds => { const d = new Date(ds + 'T00:00:00'); return `${ds.slice(5).replace('-', '/')}(${DOW[d.getDay()]})`; };
-    const dayRows = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => `<div class="srch-row" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
-            <span class="srch-time">${s.time || ''}</span>
-            <span class="srch-name">${escHtml(w.icon || '')} ${escHtml(sessName(w, s))}</span>
-            <span class="srch-sub">${castNW(w, s)}${(ev => ev.length ? ` <span class="mc-ev">${ev.join(' · ')}</span>` : '')(
-              eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => evShort(e.name)))}</span>
-            ${(rs => rs.length ? `<span class="srch-tag mine">${rs.some(r => !r.transferred) ? escHtml(sessMarkText(rs, ds < todayStr)) : '↪ 양도'}</span>` : '')(
-              att.filter(r => recHit(r, w.id, s)))}
-          </div>`).join(''); };
+    // 배우·작품 목록과 같은 세 줄 — 작품 이름 / 캐스트 / 이벤트(회색, 전체 이름). 내 표는 시각 아래 ● 예매 · ○ 미정 (12/6 B1)
+    const dayRows = (hits, ds) => { const att = (getAttended()[ds] || []); return hits.map(({ w, s }) => {
+      const ev = eventsOf(w).filter(e => e.name && evAt(e, ds, s.time)).map(e => e.name);
+      const rs = att.filter(r => recHit(r, w.id, s));
+      return `<div class="srch-row srch-day" onclick="openEvSess('${w.id}','${ds}','${s.time || ''}','${s._showId || ''}',-1)">
+            <span class="srch-dt"><span class="srch-time">${s.time || ''}</span>${rs.length ? sessMarkBox(rs, ds < todayStr) : ''}</span>
+            <span class="srch-db"><span class="srch-name">${escHtml(w.icon || '')} ${escHtml(sessName(w, s))}</span>
+            <span class="srch-sub">${castNW(w, s)}</span>${ev.length ? `<span class="srch-ev">${escHtml([...new Set(ev)].join(' · '))}</span>` : ''}</span>
+          </div>`; }).join(''); };
     const ds = parseQueryDate(raw.replace(/\s+/g, ''));
     // 공연 정보를 받는 중이면 수를 세지 않는다 — 받는 사이 '공연 10' 이 '51' 로 바뀌었다(12/5 리뷰 A7). 다 받으면 showSearch 가 다시 그린다
     if (ds && _catalogLoading) html += `<div class="flt-sec">${dayHd(ds)}</div><div class="hint" style="padding:6px 2px">불러오는 중…</div>`;

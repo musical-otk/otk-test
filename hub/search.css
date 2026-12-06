@@ -208,6 +208,13 @@
     .srch-btn.sub { font-weight: 500; color: var(--text3); }
     .srch-row { display: flex; align-items: baseline; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--border); font-size: var(--fs-b); cursor: pointer; flex-wrap: wrap; }
     .srch-time { font-weight: 700; min-width: 42px; }
+    /* 날짜 찾기 줄 — 배우 목록과 같은 세 줄(12/6 B1): 왼쪽 시각(+ 내 표), 오른쪽 작품 / 캐스트 / 회색 이벤트 */
+    .srch-row.srch-day { display: grid; grid-template-columns: 48px 1fr; gap: 0 8px; align-items: start; flex-wrap: nowrap; }
+    .srch-day .srch-dt { display: flex; flex-direction: column; gap: 2px; }
+    .srch-day .srch-dt .ml-mk { font-size: var(--fs-c); }
+    .srch-day .srch-db { min-width: 0; display: flex; flex-direction: column; }
+    .srch-day .srch-sub { color: var(--text2); }
+    .srch-day .srch-ev { font-size: var(--fs-c); color: var(--text3); word-break: keep-all; }
     .srch-sess { margin-top: 6px; }
     .srch-sess .srch-row { font-size: var(--fs-s); padding: 6px 2px; }
     .srch-sess .srch-time { min-width: 0; }
