@@ -345,3 +345,9 @@
     /* 이벤트 창 회차 줄 내 표 표시 — 누르면 수정 (12/6) */
     .ev-mk-tap { cursor: pointer; position: relative; display: inline-block; }
     .ev-mk-tap::after { content: ''; position: absolute; inset: -10px -8px; }
+
+    /* 이벤트 찾기 줄 — 작품 / 이벤트 · 날짜 두 줄 (12/6) */
+    .flt-hit.flt-ev { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .flt-ev .flt-hit-name { word-break: keep-all; }
+    .flt-ev .flt-hit-sub { max-width: 100%; font-size: var(--fs-s); }
+    .flt-ev .flt-ev-n { color: var(--text1); }

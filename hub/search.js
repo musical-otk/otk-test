@@ -889,9 +889,10 @@
       .sort((a, b) => evFirst(a.list[0]).localeCompare(evFirst(b.list[0])));   // 자르지 않는다 — 12개에서 잘려 마하고니 커튼콜이 빠졌었다
     _evGroups = evs;
     if (evs.length) html += `<div class="flt-sec">이벤트</div>` + fltList(evs.map(({ w, name, list }, gi) =>
-      `<button class="flt-hit" onclick="openEvGroup(${gi})">
-        <span class="flt-hit-name">${w.icon ? escHtml(w.icon) + ' ' : ''}${name}</span>
-        <span class="flt-hit-sub">${escHtml(w.name)} · ${list.slice(0, 4).map(evWhen).join(' · ')}${list.length > 4 ? ` 외 ${list.length - 4}회` : ''}</span>
+      // 작품 먼저 두 줄 — 1줄 작품, 2줄 이벤트 이름 · 날짜 (12/6, 다른 목록처럼 작품 먼저)
+      `<button class="flt-hit flt-ev" onclick="openEvGroup(${gi})">
+        <span class="flt-hit-name">${w.icon ? escHtml(w.icon) + ' ' : ''}${escHtml(w.name)}</span>
+        <span class="flt-hit-sub"><span class="flt-ev-n">${escHtml(name)}</span> · ${list.slice(0, 4).map(evWhen).join(' · ')}${list.length > 4 ? ` 외 ${list.length - 4}회` : ''}</span>
       </button>`));
     // 내 일정 — 이름에 걸린 것(12/6 B6). 다가오는 것 먼저(날짜 순), 지난 것은 뒤에 최근 것부터(흐리게). 양도한 공연도 회색 ○ 양도로 나온다
     if (!ds) {
