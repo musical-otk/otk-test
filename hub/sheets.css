@@ -65,6 +65,10 @@
     .ds-memo { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 36px; cursor: pointer; }
     .ds-memo:active { background: var(--bg3); border-radius: var(--r-s); }
     .ds-memo img { width: 32px; height: 32px; object-fit: cover; border-radius: var(--r-s); border: 1px solid var(--border); flex-shrink: 0; display: block; }
+    /* 썸네일 하나 = 누르면 뷰어(12/6). 사진이 4장 이상이면 셋째 장 위에 '+N' */
+    .ds-ph { position: relative; flex-shrink: 0; display: block; border-radius: var(--r-s); }
+    .ds-ph-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-s);
+                  background: rgba(0,0,0,.5); color: #fff; font-size: var(--fs-c); font-weight: 700; }
     .ds-memo p { font-size: var(--fs-s); color: var(--text2); line-height: 1.45; min-width: 0; margin: 0; white-space: pre-line;   /* 메모 줄바꿈 그대로 (12/5 리뷰 A6) */
                  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
     /* 동작 줄 — 오른쪽 정렬 글자 버튼(높이 36). 기록이 없으면 '+ 예매 기록'만 보라 테두리 알약 */
@@ -390,3 +394,10 @@
 
     /* 회차 자세히 제목 아래 날짜·시각 (12/5) */
     .ev-sheet-sub { font-size: var(--fs-s); font-weight: 600; color: var(--text2); margin-top: 2px; }
+    /* 기록 창 메모 칸 아래 '회차 메모: …' — 그 회차 메모 글이 있을 때만, 누르면 메모 창(닫으면 기록 창 그대로, 12/6).
+       0.18.5 에서 기록 창 메모가 회차 메모로 들어갔던 글을 여기서 보이게 */
+    .xr-note { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; padding: 2px 0; cursor: pointer; color: var(--text3); font-size: var(--fs-s); line-height: 1.45; }
+    .xr-note[hidden] { display: none; }
+    .xr-note:active { background: var(--bg3); border-radius: var(--r-s); }
+    .xr-note-t { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; }
+    .xr-note-go { flex-shrink: 0; }

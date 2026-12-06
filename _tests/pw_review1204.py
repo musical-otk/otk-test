@@ -1059,7 +1059,7 @@ async def fix1206(b):
       closeOverlays(); openEvSess('{W}',S[1].ds,S[1].time,'',-1);
       const m=document.querySelector('#ev-sheet-body .ev-memo'); if(!m) return 'no memo';
       const p=m.querySelector('p'), ws=getComputedStyle(p).whiteSpace, lines=Math.round(p.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight));
-      const ph=(m.querySelector('.ev-memo-ph')||{{}}).textContent, afterRec=!!m.closest('.ev-rec')&&!!m.closest('.ev-rec').querySelector('.tk-row');
+      const ph=m.querySelectorAll('.ds-ph').length, afterRec=!!m.closest('.ev-rec')&&!!m.closest('.ev-rec').querySelector('.tk-row');
       m.click(); await new Promise(r=>setTimeout(r,400));
       const noteOpen=document.getElementById('ov-note').classList.contains('open'), evShut=!document.getElementById('ov-ev').classList.contains('open');
       closeNoteForm(); await new Promise(r=>setTimeout(r,200));
@@ -1072,8 +1072,8 @@ async def fix1206(b):
       const saved=document.getElementById('ov-ev').classList.contains('open') && (document.querySelector('#ev-sheet-body .ev-memo p')||{{}}).textContent==='고친 메모';
       const day=document.getElementById('ov-detail').classList.contains('open'); closeEvSheet();
       return {{ws, lines, ph, afterRec, noteOpen, evShut, back, none, saved, day}}}}""", S)
-    check("[12/6 B7] 회차 자세히: '내 기록' 줄 아래 관람 메모(줄바꿈 그대로 두 줄)·'사진 2장', 메모 없으면 없음",
-          isinstance(b7, dict) and b7['lines'] == 2 and b7['ws'] in ('pre-line', 'pre-wrap') and b7['ph'] == '사진 2장' and b7['afterRec'] and b7['none'], b7)
+    check("[12/6 B7] 회차 자세히: '내 기록' 줄 아래 관람 메모(줄바꿈 그대로 두 줄)·사진 썸네일 2장(12/6e — '사진 n장' 대신), 메모 없으면 없음",
+          isinstance(b7, dict) and b7['lines'] == 2 and b7['ws'] in ('pre-line', 'pre-wrap') and b7['ph'] == 2 and b7['afterRec'] and b7['none'], b7)
     check('[12/6 B7] 메모 누르면 메모 창, 닫으면 회차 자세히로 / 저장하면 바뀐 메모로 회차 자세히(날짜 창 안 열림)',
           isinstance(b7, dict) and b7['noteOpen'] and b7['evShut'] and b7['back'] and b7['saved'] and not b7['day'], b7)
     # ── B5 좌석표에 없는 자리 ──
@@ -1605,8 +1605,119 @@ async def fix1206d(b):
     check('[12/6d] 페이지 오류 없음', not errs, errs[:3])
     await pg.context.close()
 
+# 12/6e — 기록 창 메모 칸 아래 '회차 메모: …'(0.18.5 기록 창 메모가 회차 메모로 들어간 글), 날짜 창·회차 자세히 썸네일 → 사진 뷰어
+async def fix1206e(b):
+    pg, errs = await page(b)
+    await pg.set_viewport_size({'width': 360, 'height': 780})
+    W = 'show_hatshepsut2026'
+    await es(pg, f"localStorage.setItem(HUB_NS+'apps', JSON.stringify([{HAT}]))")
+    await pg.reload(); await settle(pg, 3000); await es(pg, "ensureCatalog()"); await settle(pg, 2500)
+    S = await es(pg, f"""(()=>{{const ss=(schedules['{W}']||[]).filter(s=>s.date>todayStr&&s.time).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+      const pick=[...new Set(ss.map(s=>s.date))].slice(0,3).map(d=>ss.find(s=>s.date===d)); return pick.map(s=>s&&({{ds:s.date,time:s.time}}))}})()""")
+    if not isinstance(S, list) or len(S) < 3 or not all(S):
+        check('[12/6e] 준비: 하트셉수트 앞으로 회차 셋', False, S); await pg.context.close(); return
+    W8 = "new Promise(r=>setTimeout(r,350))"
+    K = f"(S,i)=>noteKeyFor('{W}',S[i].ds,{{time:S[i].time}})"
+    # 옛 0.18.5 모양: 표(p1·p2, 표 메모 없음) + 회차 메모(글 두 줄·꺾쇠 + 사진 5장). 내 일정(사진 2장)은 S[1]
+    prep = await es(pg, f"""async(S)=>{{localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([
+        {{id:'p1',date:S[0].ds,time:S[0].time,show:'하트셉수트',seatZone:'B',seatNumber:1,status:''}},
+        {{id:'p2',date:S[0].ds,time:S[0].time,show:'하트셉수트',seatZone:'B',seatNumber:2,status:''}}]));
+      const jpg=c=>{{const v=document.createElement('canvas');v.width=v.height=16;const x=v.getContext('2d');x.fillStyle=c;x.fillRect(0,0,16,16);return v.toDataURL('image/jpeg',.8)}};
+      const ids=[]; for (const c of ['#c33','#3c3','#33c','#cc3','#3cc']) ids.push(await PhotoDB.put(jpg(c)));
+      const cids=[]; for (const c of ['#939','#999']) cids.push(await PhotoDB.put(jpg(c)));
+      const n={{}}; n[({K})(S,0)]={{memo:'옛 회차 메모\\n둘째 줄 <b>굵게</b>',photoIds:ids}}; saveNotes(n);
+      saveCustom([{{id:'c1',date:S[1].ds,time:'11:00',name:'사진 일정',photoIds:cids}}]);
+      window._T={{ids, cids}}; return ids.length}}""", S)
+    if prep != 5:
+        check('[12/6e] 준비: 옛 회차 메모·사진', False, prep); await pg.context.close(); return
 
-SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b, fix1206c, fix1206d)
+    # 1 기록 창 메모 칸 아래 '회차 메모: …' — 이스케이프·줄바꿈 접기·두 줄 자르기·'›'
+    a = await es(pg, f"""async(S)=>{{openExtraRec(S[0].ds,S[0].time,'{W}','','p1'); await _xr.photosReady; await {W8};
+      const el=document.getElementById('xr-note'), t=el.querySelector('.xr-note-t'), cs=getComputedStyle(t);
+      const memoRow=document.getElementById('xr-memo').closest('.form-row');
+      return {{shown:!el.hidden&&el.offsetParent!==null, inMemoRow:memoRow.contains(el), text:t.textContent, bold:!!el.querySelector('b'),
+        go:(el.querySelector('.xr-note-go')||{{}}).textContent, clamp:cs.webkitLineClamp, memo:document.getElementById('xr-memo').value}}}}""", S)
+    check("[12/6e] 기록 창: 표 메모가 비어도 메모 칸 아래 '회차 메모: 옛 회차 메모 둘째 줄 <b>굵게</b>'(글 그대로·줄바꿈 접음)·'›'·두 줄까지",
+          isinstance(a, dict) and a['shown'] and a['inMemoRow'] and a['text'] == '회차 메모: 옛 회차 메모 둘째 줄 <b>굵게</b>'
+          and not a['bold'] and a['go'] == '›' and str(a['clamp']) == '2' and a['memo'] == '', a)
+    await pg.screenshot(path=os.path.join(OUT, 'rec_note_line_360.png'))
+    # 2 누르면 메모 창, ✕ 로 닫으면 기록 창 — 적던 값 그대로
+    await es(pg, "document.getElementById('xr-memo').value='표 메모 적는 중'; document.getElementById('xr-zone').value='Z'")
+    await pg.click('#xr-note'); await pg.wait_for_timeout(500)
+    c = await es(pg, """(()=>({note:document.getElementById('ov-note').classList.contains('open'), rec:document.getElementById('ov-extra-rec').classList.contains('open'),
+      val:document.getElementById('note-memo-input').value}))()""")
+    await pg.click('#ov-note .custom-close'); await pg.wait_for_timeout(500)
+    d = await es(pg, """async()=>{await _xr.photosReady; return {rec:document.getElementById('ov-extra-rec').classList.contains('open'), note:document.getElementById('ov-note').classList.contains('open'),
+      day:document.getElementById('ov-detail').classList.contains('open'), memo:document.getElementById('xr-memo').value, zone:document.getElementById('xr-zone').value,
+      photos:_xr.photos.length, rid:_xr.rid}}""")
+    check('[12/6e] 회차 메모 줄 누르면 메모 창(그 글), ✕ 로 닫으면 기록 창으로 — 적던 표 메모·좌석 그대로',
+          isinstance(c, dict) and c['note'] and not c['rec'] and c['val'] == '옛 회차 메모\n둘째 줄 <b>굵게</b>'
+          and isinstance(d, dict) and d['rec'] and not d['note'] and not d['day'] and d['memo'] == '표 메모 적는 중' and d['zone'] == 'Z' and d['photos'] == 5 and d['rid'] == 'p1', [c, d])
+    # 3 메모 창에서 고쳐 저장 → 기록 창으로(날짜 창 안 열림), 줄은 새 글, 사진 칸은 새 id 로 다시 읽음 → 기록 저장 후 사진 5장 다 살아 있음
+    await pg.click('#xr-note'); await pg.wait_for_timeout(500)
+    e = await es(pg, f"""async(S)=>{{document.getElementById('note-memo-input').value='새 회차 메모'; await saveNoteForm(); await {W8}; await _xr.photosReady;
+      const r={{rec:document.getElementById('ov-extra-rec').classList.contains('open'), day:document.getElementById('ov-detail').classList.contains('open'),
+        line:document.querySelector('#xr-note .xr-note-t').textContent, memo:document.getElementById('xr-memo').value,
+        same:JSON.stringify(_xr.photoOrig.map(p=>p.id))===JSON.stringify(getNotes()[({K})(S,0)].photoIds)}};
+      await saveExtraRec(); await {W8}; closeOverlays();
+      const n=getNotes()[({K})(S,0)], m=await PhotoDB.getMany(n.photoIds), rec=extraRecords(recKeyOf('{W}')).find(x=>x.id==='p1');
+      return {{...r, noteMemo:n.memo, alive:n.photoIds.filter(x=>m[x]).length, recMemo:rec.memo, zone:rec.seatZone}}}}""", S)
+    check("[12/6e] 메모 창에서 저장 → 기록 창으로(날짜 창 X)·줄은 '새 회차 메모'·적던 값 그대로, 기록 저장하면 표 메모·회차 메모·사진 5장 모두 그대로",
+          isinstance(e, dict) and e['rec'] and not e['day'] and e['line'] == '회차 메모: 새 회차 메모' and e['memo'] == '표 메모 적는 중' and e['same']
+          and e['noteMemo'] == '새 회차 메모' and e['alive'] == 5 and e['recMemo'] == '표 메모 적는 중' and e['zone'] == 'Z', e)
+    # 4 표 메모가 있어도 보이고, 회차 메모 글이 없는 회차는 줄 없음
+    f = await es(pg, f"""async(S)=>{{openExtraRec(S[0].ds,S[0].time,'{W}','','p2'); const a=!document.getElementById('xr-note').hidden; closeExtraRec();
+      openExtraRec(S[0].ds,S[0].time,'{W}','','p1'); const b=!document.getElementById('xr-note').hidden&&document.getElementById('xr-memo').value!==''; closeExtraRec();
+      openExtraRec(S[1].ds,S[1].time,'{W}','','new'); const c=document.getElementById('xr-note').hidden; closeExtraRec(); closeOverlays(); return [a,b,c]}}""", S)
+    check('[12/6e] 같은 회차 다른 표에도·표 메모가 있어도 회차 메모 줄, 회차 메모 없는 회차는 줄 없음', f == [True, True, True], f)
+
+    # 5 날짜 창: 썸네일 3장 + 셋째 장 '+2', 썸네일 → 뷰어(그 사진부터·5장), 닫으면 날짜 창 그대로 / 글 → 메모 창
+    await es(pg, "S=>openDay(S[0].ds)", S); await pg.wait_for_timeout(800)
+    g = await es(pg, """(()=>{const m=document.querySelector('#sheet-content .ds-memo'); if(!m) return 'no memo';
+      const ph=[...m.querySelectorAll('.ds-ph')]; return {n:ph.length, more:ph.map(x=>(x.querySelector('.ds-ph-more')||{}).textContent||'')}})()""")
+    await pg.screenshot(path=os.path.join(OUT, 'day_thumbs_360.png'))
+    res = []
+    for i in (1, 2):
+        await pg.click(f'#sheet-content .ds-memo .ds-ph >> nth={i}'); await pg.wait_for_timeout(400)
+        res.append(await es(pg, """(()=>({pv:document.getElementById('ov-photo-view').classList.contains('open'), idx:_pvIdx, len:_pvPhotos.length,
+          note:document.getElementById('ov-note').classList.contains('open'), cnt:document.getElementById('pv-counter').textContent}))()"""))
+        if i == 2: await pg.screenshot(path=os.path.join(OUT, 'viewer_from_more_360.png'))
+        await pg.click('#ov-photo-view .pv-close'); await pg.wait_for_timeout(300)
+        res.append(await es(pg, "document.getElementById('ov-detail').classList.contains('open')"))
+    await pg.click('#sheet-content .ds-memo p'); await pg.wait_for_timeout(500)
+    h = await es(pg, "(()=>{const r=[document.getElementById('ov-note').classList.contains('open'), document.getElementById('ov-photo-view').classList.contains('open')]; closeNoteForm(); return r})()")
+    check("[12/6e] 날짜 창 회차 메모: 썸네일 3장·셋째 장 '+2'", isinstance(g, dict) and g['n'] == 3 and g['more'] == ['', '', '+2'], g)
+    check("[12/6e] 날짜 창: 둘째 썸네일 → 뷰어 2/5(메모 창 X), '+2' → 뷰어 3/5, 닫으면 날짜 창 그대로 / 글 → 메모 창",
+          len(res) == 4 and res[0] == {'pv': True, 'idx': 1, 'len': 5, 'note': False, 'cnt': '2 / 5'} and res[1] is True
+          and res[2] == {'pv': True, 'idx': 2, 'len': 5, 'note': False, 'cnt': '3 / 5'} and res[3] is True and h == [True, False], [res, h])
+    # 6 내 일정 사진: 썸네일 → 뷰어, 줄 → 내 일정 폼
+    await es(pg, "S=>{closeOverlays(); openDay(S[1].ds)}", S); await pg.wait_for_timeout(800)
+    await pg.click('#sheet-content .session-row:has(.ds-ph) .ds-ph >> nth=1'); await pg.wait_for_timeout(400)
+    i1 = await es(pg, "(()=>({pv:document.getElementById('ov-photo-view').classList.contains('open'), idx:_pvIdx, len:_pvPhotos.length, cf:document.getElementById('ov-custom').classList.contains('open')}))()")
+    await pg.click('#ov-photo-view .pv-close'); await pg.wait_for_timeout(300)
+    i2 = await es(pg, """async()=>{const det=document.getElementById('ov-detail').classList.contains('open'); const m=[...document.querySelectorAll('#sheet-content .ds-memo')].find(x=>x.querySelector('.ds-ph'));
+      m.click(); await new Promise(r=>setTimeout(r,500)); const cf=document.getElementById('ov-custom').classList.contains('open'); closeCustomForm(); closeOverlays(); return [det, cf]}""")
+    check('[12/6e] 날짜 창 내 일정 사진: 썸네일 → 뷰어 2/2(폼 X), 닫으면 날짜 창, 줄 → 내 일정 폼',
+          i1 == {'pv': True, 'idx': 1, 'len': 2, 'cf': False} and i2 == [True, True], [i1, i2])
+    # 7 회차 자세히: '사진 n장' 대신 같은 썸네일(사진 채워짐), 썸네일 → 뷰어, 닫으면 회차 자세히 / 글 → 메모 창
+    await es(pg, f"S=>openEvSess('{W}',S[0].ds,S[0].time,'',-1)", S); await pg.wait_for_timeout(700)
+    j = await es(pg, """(()=>{const m=document.querySelector('#ev-sheet-body .ev-memo'); if(!m) return 'no memo'; const ph=[...m.querySelectorAll('.ds-ph')];
+      return {n:ph.length, filled:ph.filter(x=>x.querySelector('img').src.startsWith('data:')).length, more:(m.querySelector('.ds-ph-more')||{}).textContent, old:!!m.querySelector('.ev-memo-ph')}})()""")
+    await pg.screenshot(path=os.path.join(OUT, 'session_detail_thumbs_360.png'))
+    await pg.click('#ev-sheet-body .ev-memo .ds-ph >> nth=0'); await pg.wait_for_timeout(500)
+    j1 = await es(pg, "(()=>({pv:document.getElementById('ov-photo-view').classList.contains('open'), idx:_pvIdx, len:_pvPhotos.length, note:document.getElementById('ov-note').classList.contains('open')}))()")
+    await pg.click('#ov-photo-view .pv-close'); await pg.wait_for_timeout(300)
+    j2 = await es(pg, "document.getElementById('ov-ev').classList.contains('open')")
+    await pg.click('#ev-sheet-body .ev-memo p'); await pg.wait_for_timeout(500)
+    j3 = await es(pg, "(()=>{const r=document.getElementById('ov-note').classList.contains('open'); closeNoteForm(); return [r, document.getElementById('ov-ev').classList.contains('open')]})()")
+    check("[12/6e] 회차 자세히: 썸네일 3장(사진 채움)·'+2', 첫 썸네일 → 뷰어 1/5, 닫으면 회차 자세히 / 글 → 메모 창 → 닫으면 회차 자세히",
+          isinstance(j, dict) and j['n'] == 3 and j['filled'] == 3 and j['more'] == '+2' and not j['old']
+          and j1 == {'pv': True, 'idx': 0, 'len': 5, 'note': False} and j2 is True and j3 == [True, True], [j, j1, j2, j3])
+    check('[12/6e] 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b, fix1206c, fix1206d, fix1206e)
 
 
 async def main():

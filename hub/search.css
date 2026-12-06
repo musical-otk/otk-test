@@ -317,10 +317,7 @@
     .ev-rec { padding: 8px 16px 6px; border-top: 1px solid var(--border); }
     .ev-rec-hd { color: var(--text3); font-size: var(--fs-s); }
     .ev-rec .tk-list + .ev-memo-hd { margin-top: 6px; }   /* 회차 메모 이름표(12/6 3차 6) — 내 기록 표 줄 다음이면 조금 띄운다 */
-    /* 회차 자세히 회차 메모(12/6 B7) — 날짜 창 메모 줄(.ds-memo) 그대로, 사진은 장 수만 */
-    .ev-memo { flex-wrap: wrap; }
-    .ev-memo p { flex: 1 1 100%; }
-    .ev-memo-ph { font-size: var(--fs-c); color: var(--text3); }
+    /* 회차 자세히 회차 메모(12/6 B7) — 날짜 창 메모 줄(.ds-memo) 그대로, 사진도 같은 썸네일(누르면 뷰어, 12/6) */
     .ev-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px 16px; border-top: 1px solid var(--border); }
     .ev-foot:empty { display: none; }
     /* 아래 버튼 줄은 창 바닥에 붙인다(12/5) — 설명이 길어도 정보 복사·예매 기록이 스크롤 없이 보이게. 버튼 줄이 있을 때만 창 아래 여백을 줄에 넘긴다 */

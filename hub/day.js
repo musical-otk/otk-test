@@ -102,7 +102,8 @@
       const addBtn = canJump(s._app) && hubRecOk(s._app) ? xrAddBtn(s._app, ds, tm, '', n)
         : (s._app.kind === 'extra' || s._app.kind === 'data') ? xrAddBtn(s._app, ds, tm, s._showId || '', n) : '';
       const memoOpen = `openNoteForm('${noteKey}','${nameQ}')`;
-      const memoRow = hasNote ? `<div class="ds-memo" onclick="${memoOpen}">${photos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}${note.memo ? `<p>${escHtml(note.memo)}</p>` : ''}</div>` : '';
+      // 사진을 누르면 뷰어(그 사진부터, 이 회차 사진 전부), 글·줄을 누르면 메모 창 (0.18.5 처럼, 12/6)
+      const memoRow = hasNote ? `<div class="ds-memo" onclick="${memoOpen}">${memoThumbsHtml(photos, i => `openPhotoViewerByKey('${noteKey}',${i})`)}${note.memo ? `<p>${escHtml(note.memo)}</p>` : ''}</div>` : '';
       const acts = (hasNote ? '' : `<button class="ds-act" onclick="${memoOpen}">회차 메모</button>`) + addBtn;
       const evAll = eventsOn(s._app.id, ds, s.time);
       const evs = evAll.filter(e => !VENUE_EV.test(e.name || ''));   // '공연장: …' 은 첫 줄 공연장으로
@@ -139,7 +140,7 @@
       _dayNotePhotos['custom_' + e.id] = cPhotos;
       const edit = `openCustomForm('${ds}',${cfIdArg(e.id)})`;
       const go = `<button class="ds-go ds-edit" onclick="${edit}">수정 ›</button>`;   // 표 줄 '수정 ›'(.tk-edit)과 같은 조용한 글자(12/6 3차 12)
-      const photosRow = cPhotos.length ? `<div class="ds-memo" onclick="${edit}">${cPhotos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}</div>` : '';
+      const photosRow = cPhotos.length ? `<div class="ds-memo" onclick="${edit}">${memoThumbsHtml(cPhotos, i => `openPhotoViewerByKey('custom_${jsq(e.id)}',${i})`)}</div>` : '';
       const comment = e.comment ? `<div class="ds-info cu-info">${escHtml(e.comment)}</div>` : '';
       if (customKind(e) === 'show') {
         // 상태는 표 줄과 같은 tkStOf — 양도면 '○ 양도' 회색 + '→ 받은 사람' (12/5)

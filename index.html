@@ -224,6 +224,8 @@
     <div class="form-row">
       <div class="form-label">메모 (선택)</div>
       <textarea class="form-input" id="xr-memo" rows="3" placeholder="메모"></textarea>
+      <!-- 그 회차 메모 글(0.18.5 기록 창 메모가 여기 들어갔다) — 있을 때만, 누르면 메모 창 (12/6) -->
+      <div class="xr-note" id="xr-note" hidden onclick="xrOpenNote()"></div>
     </div>
     <!-- 사진 = 그 회차 메모 사진(예매내역서 등). 저장할 때만 쓴다, 같은 회차 표끼리 같이 (12/6) -->
     <div class="form-row" id="xr-photo-row">

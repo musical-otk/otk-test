@@ -60,6 +60,7 @@
   let _noteKey = '', _notePendingPhotos = []; // base64[] in memory during editing
   let _noteFromEv = null;    // 회차 자세히(ov-ev)의 회차 메모에서 열었나 — 그 창(search.js _evCur). 닫거나 저장하면 그 창을 다시 연다 (12/6 B7)
   let _noteFromDay = false;   // 날짜 상세에서 열었나 — 취소·✕·바깥·뒤로로 닫으면 날짜 상세로 돌아간다 (12/4)
+  let _noteFromSheet = '';    // 기록 창(ov-extra-rec)·내 일정 폼(ov-custom) 메모 칸 아래 '회차 메모' 줄에서 열었나 — 그 창을 그대로 다시 연다(적던 값 그대로, 12/6)
 
   async function openNoteForm(key, appName) {
     _noteKey = key;
@@ -81,6 +82,7 @@
     document.getElementById('ov-note').classList.remove('open');
     if (_noteFromDay) { _noteFromDay = false; document.getElementById('ov-detail').classList.add('open'); }
     if (_noteFromEv) { const st = _noteFromEv; _noteFromEv = null; evShow(st); }
+    if (_noteFromSheet) { const id = _noteFromSheet; _noteFromSheet = ''; document.getElementById(id).classList.add('open'); xrNoteBack(); }
   }
 
   // ── 사진 칸 ── 회차 메모 창(note)·기록 창(xr, 회차 메모 사진을 같이 고친다 12/6)·내 일정 폼(cf)이 같은 칸 모양을 쓴다.
@@ -172,9 +174,9 @@
     else notes[_noteKey] = { memo, photoIds };
     saveNotes(notes);
     await Promise.all(oldIds.map(id => PhotoDB.remove(id)));
-    const back = _noteFromDay, fromEv = !!_noteFromEv;
-    closeNoteForm();   // 회차 자세히에서 왔으면 바뀐 메모로 그 창을 다시 그린다
-    if (!fromEv || back) openDay(_customFormDs, back);
+    const back = _noteFromDay, fromEv = !!_noteFromEv, fromSheet = !!_noteFromSheet;
+    closeNoteForm();   // 회차 자세히에서 왔으면 바뀐 메모로 그 창을 다시 그린다 · 기록 창에서 왔으면 그 창으로(날짜 창은 기록 창을 닫을 때)
+    if (!fromSheet && (!fromEv || back)) openDay(_customFormDs, back);
   }
 
   // ── 사진 뷰어 ──
@@ -239,6 +241,27 @@
   function openPhotoViewerByKey(key, idx) {
     const photos = _dayNotePhotos[key] || [];
     if (photos.length) openPhotoViewer(photos, idx);
+  }
+
+  // 회차 메모 사진을 그 자리에서 읽어 뷰어로 — 회차 자세히 썸네일(그 창은 사진을 미리 읽어 두지 않는다, 12/6)
+  async function openNotePhotos(key, idx) {
+    const ids = (getNotes()[key] || {}).photoIds || [], map = await PhotoDB.getMany(ids);
+    const photos = ids.map(id => map[id]).filter(Boolean);
+    if (photos.length) openPhotoViewer(photos, Math.min(idx || 0, photos.length - 1));
+  }
+  // 썸네일 줄 — 날짜 창·회차 자세히 회차 메모 줄(.ds-memo)이 같이 쓴다. 3장까지, 더 있으면 셋째 장에 '+N'.
+  // 누르면 그 사진부터 뷰어(open(i) = 'openPhotoViewerByKey(…,i)' 같은 글), 줄의 나머지(글)를 누르면 메모 창 — stopPropagation 으로 줄 onclick 을 막는다.
+  // 사진(dataURL) 대신 photoIds 를 주면(lazy) img 는 비워 두고, 줄(data-nk=회차 메모 키)을 fillPhotoThumbs 가 나중에 채운다
+  function memoThumbsHtml(list, open, lazy) {
+    return list.slice(0, 3).map((x, i) => `<span class="ds-ph" onclick="event.stopPropagation();${open(i)}"><img ${lazy ? '' : `src="${x}"`} alt="">${
+      i === 2 && list.length > 3 ? `<b class="ds-ph-more">+${list.length - 3}</b>` : ''}</span>`).join('');
+  }
+  async function fillPhotoThumbs(root) {
+    await Promise.all([...root.querySelectorAll('[data-nk]')].map(async el => {
+      const ids = ((getNotes()[el.dataset.nk] || {}).photoIds || []).slice(0, 3);
+      const map = await PhotoDB.getMany(ids).catch(() => ({}));
+      el.querySelectorAll('.ds-ph img').forEach((img, i) => { if (map[ids[i]]) img.src = map[ids[i]]; });
+    }));
   }
 
   function openPhotoViewer(photos, idx) {

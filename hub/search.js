@@ -345,9 +345,10 @@
   // 12/6 B7: 그 회차 메모(notes, 12/6 관람 메모→회차 메모)도 '내 기록' 줄 아래에 — 메모 글(줄바꿈 그대로)·사진 n장. 누르면 메모 창, 닫으면 이 창으로. 메모가 없으면 아무것도
   const evRecHtml = (w, s) => {
     const app = getApps().find(a => a.id === w.id), recs = app ? evRecsOf(w, s) : [];
-    const n = getNotes()[noteKeyFor(w.id, s.date, s)] || {}, np = (n.photoIds || []).length;
-    const memo = n.memo || np ? `<div class="ds-memo ev-memo" onclick="evNote('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}')">${
-      n.memo ? `<p>${escHtml(n.memo)}</p>` : ''}${np ? `<small class="ev-memo-ph">사진 ${np}장</small>` : ''}</div>` : '';
+    const nk = noteKeyFor(w.id, s.date, s), n = getNotes()[nk] || {}, ids = n.photoIds || [];
+    // 사진은 날짜 창과 같은 썸네일(누르면 뷰어, 12/6) — 사진은 창을 그린 뒤 fillPhotoThumbs 가 채운다
+    const memo = n.memo || ids.length ? `<div class="ds-memo ev-memo" data-nk="${escHtml(nk)}" onclick="evNote('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}')">${
+      memoThumbsHtml(ids, i => `openNotePhotos('${jsq(nk)}',${i})`, true)}${n.memo ? `<p>${escHtml(n.memo)}</p>` : ''}</div>` : '';
     if (!recs.length && !memo) return '';
     // 회차 메모에도 이름표 — 표 메모(표 줄 아래)와 헷갈렸다(12/6 3차 6)
     return `<div class="ev-rec">${recs.length ? `<div class="ev-rec-hd">내 기록</div>${tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true)}` : ''}${
@@ -379,6 +380,7 @@
     t.textContent = title;
     if (sub) { const d = document.createElement('div'); d.className = 'ev-sheet-sub'; d.textContent = sub; t.appendChild(d); }
     document.getElementById('ev-sheet-body').innerHTML = html;
+    fillPhotoThumbs(document.getElementById('ev-sheet-body'));
     document.getElementById('ov-ev').classList.add('open');
     document.querySelector('#ov-ev .sheet').scrollTop = 0;   // 회차·이벤트 창을 같이 쓰니 지난번 내린 자리로 열리지 않게 (12/5)
   }

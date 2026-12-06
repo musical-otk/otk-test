@@ -147,7 +147,29 @@
     xrLoadPhotos([]);
     document.getElementById('xr-memo').value = typeof rec?.memo === 'string' ? rec.memo : '';
     document.getElementById('xr-sess').hidden = true;
-    renderXrHead(); renderXrState(); renderXrFloor();
+    renderXrHead(); renderXrState(); renderXrFloor(); renderXrNote();
+  }
+  // 메모 칸 아래 '회차 메모: …' 한 줄 — 그 회차 메모 글(notes)이 있을 때만. 표 메모가 비어 있든 아니든 (같은 회차 표끼리 같이 쓰는 메모라)
+  function renderXrNote() {
+    const el = document.getElementById('xr-note');
+    const memo = String((getNotes()[_xr.noteKey] || {}).memo || '').replace(/\s+/g, ' ').trim();
+    el.hidden = !memo;
+    el.innerHTML = memo ? `<span class="xr-note-t">회차 메모: ${escHtml(memo)}</span><span class="xr-note-go">›</span>` : '';
+  }
+  // 누르면 회차 메모 창 — 이 창(기록 창 / 기록 칸을 옮겨 온 내 일정 폼)은 닫기만 하고 적던 값은 그대로, 메모 창을 닫거나 저장하면 다시 연다(notes.js _noteFromSheet)
+  function xrOpenNote() {
+    const host = document.getElementById('xr-fields').closest('.overlay');
+    if (!host || !_xr) return;
+    const app = getApps().find(a => a.id === _xr.appId) || allPresets().find(p => p.id === _xr.appId) || EXTRA_APP;
+    host.classList.remove('open');
+    _noteFromSheet = host.id;
+    openNoteForm(_xr.noteKey, app.name);
+  }
+  // 메모 창에서 돌아왔을 때 — 회차 메모 글·사진이 바뀌었을 수 있다. 사진 칸은 이번에 새로 넣은 사진만 남기고 그 회차 사진을 다시 읽는다
+  function xrNoteBack() {
+    if (!_xr) return;
+    renderXrNote();
+    xrLoadPhotos(xrAddedPhotos());
   }
   // 사진 칸을 _xr.noteKey 회차 메모 사진으로 채운다. extra = 그 앞에 넣어 둔 새 사진(회차를 바꿔도·내 일정 폼에서 와도 남긴다)
   function xrLoadPhotos(extra) {
@@ -212,7 +234,7 @@
     const nk = noteKeyFor(_xr.appId, _xr.ds, { time: _xr.time, _showId: _xr.showId });
     if (nk !== _xr.noteKey) { const added = xrAddedPhotos(); _xr.noteKey = nk; xrLoadPhotos(added); }
     document.getElementById('xr-sess').hidden = true;
-    renderXrHead(); renderXrState();
+    renderXrHead(); renderXrState(); renderXrNote();
   }
   // ── 정보 복사 ── 제목 / 날짜 시간 / 캐스트 / 좌석 / 할인·가격, 빈 줄 없이 (11/29 사용자 결정 — 제목에 '양도' 없음)
   // 좌석은 정확한 자리 그대로(fmtSeatRaw 표기 '1층 B열 3번'). 마지막 줄은 '{할인 이름} {산 값}원' —
