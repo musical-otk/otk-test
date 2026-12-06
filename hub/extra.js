@@ -129,7 +129,10 @@
     const tr = rec?.status === '양도';
     _xr.st = tr ? 'sold' : (rec?.tentative || rec?.selling || (appShape && rec?.isBooked === false)) ? 'tent' : 'book';
     document.getElementById('xr-trans-to').value = rec?.transferTo || '';
-    document.getElementById('xr-del').style.visibility = rec ? '' : 'hidden';
+    // 아래 왼쪽 버튼 — 새 표는 '취소', 고칠 때는 '삭제' (내 일정 폼과 같게, 12/6 B9)
+    { const d = document.getElementById('xr-del');
+      d.textContent = rec ? '삭제' : '취소'; d.className = rec ? 'btn-del' : 'btn-cancel';
+      d.onclick = rec ? deleteExtraRec : closeExtraRec; d.style.visibility = ''; }
     // 메모 칸은 표 메모(그 표의 memo — 전용 앱 '감상 메모'와 같은 칸). 회차 메모·사진(notes)은 날짜 창 📝 에 따로 (11/29 B9)
     _xr.noteKey = noteKeyFor(appId, ds, { time, _showId: showId });
     document.getElementById('xr-memo').value = typeof rec?.memo === 'string' ? rec.memo : '';

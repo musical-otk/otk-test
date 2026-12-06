@@ -308,7 +308,7 @@ async def fixes(b):
     await es(pg, "renderTabs(); renderCalendar(); setCalView('week'); renderCalendar(); setCalView('month'); renderCalendar()")
     await es(pg, "ds=>openDay(ds)", ds); await pg.wait_for_timeout(600)
     await pg.screenshot(path=os.path.join(OUT, 'rv_fix_xss_day.png'))
-    await es(pg, "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정'); if(b) b.click()})()"); await pg.wait_for_timeout(400)
+    await es(pg, "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정 ›'); if(b) b.click()})()"); await pg.wait_for_timeout(400)
     await es(pg, "closeCustomForm(); openSettings()"); await pg.wait_for_timeout(300)
     await es(pg, "openHiddenApps()"); await pg.wait_for_timeout(300)
     await es(pg, "openStats()"); await pg.wait_for_timeout(300)
@@ -383,7 +383,7 @@ async def fixes(b):
     await es(pg, "openCustomForm(todayStr)"); await pg.wait_for_timeout(400)
     await es(pg, "(()=>{const s=document.getElementById('sheet-custom'); s.scrollTop=s.scrollHeight})()")
     await es(pg, "closeCustomForm(); openDay(todayStr)"); await pg.wait_for_timeout(400)
-    await es(pg, "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정'); if(b) b.click()})()")
+    await es(pg, "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정 ›'); if(b) b.click()})()")
     await pg.wait_for_timeout(700)
     sc = await es(pg, """(()=>{const s=document.getElementById('sheet-custom'), t=document.getElementById('custom-form-title').getBoundingClientRect(), r=s.getBoundingClientRect();
       return [document.getElementById('ov-custom').classList.contains('open'), document.getElementById('custom-form-title').textContent, s.scrollTop, t.top>=r.top-1&&t.bottom<=innerHeight]})()""")
@@ -416,7 +416,7 @@ async def day1204(b):
     if not isinstance(st, str):
         check('[12/4] 준비: 이끼숲·내 일정', False, st); await pg.context.close(); return
     opened = lambda ov: es(pg, f"[document.getElementById('{ov}').classList.contains('open'), document.getElementById('ov-detail').classList.contains('open')]")
-    open_cf = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정'); if(!b) return false; b.click(); return true})()"
+    open_cf = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-go')].find(x=>x.textContent.trim()==='수정 ›'); if(!b) return false; b.click(); return true})()"
     open_xr = "(()=>{const r=document.querySelector('#ov-detail .tk-row.tap'); if(!r) return false; r.click(); return true})()"
     async def back():   # 폰 뒤로가기
         await pg.go_back(); await pg.wait_for_timeout(300)

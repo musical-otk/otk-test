@@ -115,8 +115,12 @@
     .mc-cast { color: var(--text1); }
     .mc-ev { font-size: var(--fs-c); color: var(--custom); margin-left: 4px; }
     .srch-past-n { font-variant-numeric: tabular-nums; opacity: .7; }
-    .cf-kind { display: flex; gap: 6px; padding: 0 16px 10px; }
+    .cf-kind { display: flex; gap: 0; padding: 0 16px 10px; }   /* 예매·미정·양도처럼 붙은 칸 (12/6 B9) */
     .cf-kind button { flex: 1; padding: 9px; border-radius: var(--r); border: 1.5px solid var(--border); background: none; color: var(--text2); font-size: var(--fs-b); font-weight: 600; cursor: pointer; }
+    .cf-kind button { border-radius: 0; }
+    .cf-kind button:first-child { border-radius: var(--r) 0 0 var(--r); }
+    .cf-kind button:last-child { border-radius: 0 var(--r) var(--r) 0; margin-left: -1.5px; }
+    .cf-kind button.on { position: relative; z-index: 1; }
     .cf-kind button.on { border-color: var(--custom); background: var(--custom-bg); color: var(--custom); }
     #ov-custom[data-kind="show"] .cf-etc, #ov-custom[data-kind="etc"] .cf-show { display: none; }
     .cf-multi { flex: none; padding: 9px 10px; border-radius: var(--r); border: 1.5px solid var(--border); background: none; color: var(--text3); font-size: var(--fs-s); cursor: pointer; }
@@ -351,3 +355,6 @@
     .flt-ev .flt-hit-name { word-break: keep-all; }
     .flt-ev .flt-hit-sub { max-width: 100%; font-size: var(--fs-s); }
     .flt-ev .flt-ev-n { color: var(--text1); }
+
+    /* 체크칸은 앱 보라 — 가져오기 등 폰 기본 파랑이었다 (12/6 B9) */
+    input[type=checkbox] { accent-color: var(--custom); }

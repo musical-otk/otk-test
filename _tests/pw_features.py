@@ -627,7 +627,7 @@ async def extra(b):
           return [t, btns, f, [e7.tentative, e7.cast, e7.place], tent, chips.length, getCustom().length, document.getElementById('ov-custom').classList.contains('open')]}""")
         # 11/29 시안 B: 장소는 첫 줄(시간 옆), 금액·예매처는 출연 아래, 버튼은 첫 줄 오른쪽 '수정' 하나
         check('내 일정 공연 카드: 출연·좌석·장소, 버튼은 수정 하나',
-              got and '이재균 · 손지윤' in got[0] and '예매 1열 5번' in got[0] and '18:00 예스24스테이지 3관' in got[0] and '50,500원 · YES24' in got[0] and got[1] == ['수정'], got)
+              got and '이재균 · 손지윤' in got[0] and '예매 1열 5번' in got[0] and '18:00 예스24스테이지 3관' in got[0] and '50,500원 · YES24' in got[0] and got[1] == ['수정 ›'], got)
         check('수정 창: 출연·장소·금액·예매처 채움, [삭제] 보이고 [취소] 숨김, 미정 저장', got and got[2] == ['이재균, 손지윤', '예스24스테이지 3관', '50500', 'YES24', True, True] and got[3] == [True, '이재균, 손지윤', '예스24스테이지 3관'], got)
         check('미정: 카드에 [미정], 달력 칩은 점선 2개', got and got[4] == '미정' and got[5] == 2, got)
         check('수정 창에서 삭제하면 지워지고 창이 닫힘', got and got[6] == 1 and got[7] is False, got)
@@ -648,7 +648,7 @@ async def extra(b):
           jumpToApp('app_ikkisup',R.date,R.time,true);const src=document.getElementById('frame-app_ikkisup').src;switchView('cal');
           return [b, /edit=1/.test(src), ed]}""")
         # 11/29: 표 줄을 누르면 그 표 수정, 동작 줄 '+ 예매 기록'(한 장 더), 첫 줄 오른쪽 '전용 ›' (시안 B)
-        check('전용 페이지 작품 내 기록 → 표 줄 누르면 그 표 수정, [+ 예매 기록]·첫 줄 [전용 ›], 전용 페이지는 &edit=1', got and sorted(got[0][:2]) == sorted(['+ 예매 기록', '전용 ›']) and got[1] and got[2], got)
+        check('전용 페이지 작품 내 기록 → 표 줄 누르면 그 표 수정, [+ 예매 기록]·첫 줄 [전용 페이지 ›], 전용 페이지는 &edit=1', got and sorted(got[0][:2]) == sorted(['+ 예매 기록', '전용 페이지 ›']) and got[1] and got[2], got)
         # 버튼 넷(메모·양도 정보 복사·예매 수정·전용 페이지)이 한 줄이면 360~390px 폭에서 '전용 페이지 ›'가 잘렸다 (11/29)
         # 11/29 기록 구조: 양도 정보 복사는 표 줄로 — 표 줄·회차 줄 버튼이 모두 폭 안에
         for w in (360, 390):
@@ -949,7 +949,7 @@ async def daysheet1129(b):
       return [rows.length, [bar(r15),bar(r19),bar(r20)], [add(r15),add(r19),add(r20)], go(r20), !!r20&&!r20.querySelector('.ds-acts'),
         !!r15&&r15.querySelector('.ds-venue')?.textContent.trim(), r20&&r20.querySelector('.ds-venue')?.textContent.trim()]}""")
     check("시안B 막대는 기록 있는 회차만(내 일정은 항상), '+ 예매 기록'은 늘 알약, 내 일정은 '수정'·동작 줄 없음, 공연장",
-          got == [3, [False, True, True], [['+ 예매 기록', True], ['+ 예매 기록', True], None], '수정', True, '예스24아트원 2관', '예스24스테이지 3관'], got)
+          got == [3, [False, True, True], [['+ 예매 기록', True], ['+ 예매 기록', True], None], '수정 ›', True, '예스24아트원 2관', '예스24스테이지 3관'], got)
     # 표 줄 '정보 복사' — 앞으로의 예매·미정만 (양도·지난 회차·내 일정은 없음), 상태 글자. 옛 selling 기록은 미정, 양도가 칸 없음(12/5)
     got = await e5s("""async()=>{todayStr='2026-12-01';""" + seed + """
       const tk=async ds=>{await openDay(ds);return [...document.querySelectorAll('#sheet-content .tk-row')].map(r=>[r.querySelector('.tk-st')?.textContent.trim(),
