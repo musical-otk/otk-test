@@ -324,7 +324,9 @@
     .session-evs { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: var(--fs-c); color: var(--text3); }
     .session-evs .ev-tap { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; position: relative; }
     .session-evs .ev-tap::after { content: ''; position: absolute; inset: -8px -5px -10px; }   /* 15→33 높이: 위 캐스팅 줄·아래 버튼 줄 안 덮게, 옆은 간격(10px) 절반 (12/5) */
-    .session-evs i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+    /* 이벤트는 회색 글자 + 점선 밑줄(누르면 설명) — 색 점은 '● 예매'와 같은 모양이라 뺐다 (12/6 B3) */
+    .session-evs { gap: 2px 6px; }
+    .session-evs .ev-sep { color: var(--text3); }
     .note-add-btn:active { background: var(--bg3); }
     .note-photos-area { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 4px; }
     .note-photo-add {

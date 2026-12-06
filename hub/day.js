@@ -110,7 +110,7 @@
         ${dsName(s._app.icon, escHtml(sessName(s._app, s)))}
         <div class="session-cast">${cast}</div>
         ${attHtml}
-        ${evs.length ? `<div class="session-evs">${evs.map(e => `<span class="ev-tap" onclick="openEvSess('${s._app.id}','${ds}','${tm}','${s._showId || ''}','${jsq(e.name)}')"><i style="background:${e.color || s._app.color}"></i>${e.name}</span>`).join('')}</div>` : ''}
+        ${evs.length ? `<div class="session-evs">${evs.map(e => `<span class="ev-tap" onclick="openEvSess('${s._app.id}','${ds}','${tm}','${s._showId || ''}','${jsq(e.name)}')">${escHtml(e.name)}</span>`).join('<span class="ev-sep">·</span>')}</div>` : ''}
         ${memoRow}
         ${acts ? `<div class="ds-acts">${acts}</div>` : ''}
       </div>`;

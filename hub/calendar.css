@@ -254,3 +254,8 @@
     .overlay.open .sheet { transform: translateY(0); }
     .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; }
 
+
+    /* 주간 보기 이벤트 — 다른 목록처럼 회색 글자 한 줄 (12/6 B3). 색 칩은 뺐다 */
+    #cal-week .wk-evs { gap: 0 6px; margin-top: 3px; }
+    #cal-week .wk-ev, body.light #cal-week .wk-ev, body:not(.light) #cal-week .wk-ev { background: none; border: none; padding: 0; color: var(--text3); font-weight: 500; }
+    #cal-week .wk-ev + .wk-ev::before { content: '·'; margin-right: 6px; color: var(--text3); }
