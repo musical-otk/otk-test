@@ -297,7 +297,7 @@
     .ev-sess-when .ml-mk { font-size: var(--fs-c); font-weight: 400; }   /* 내 표 — 시각 아래(목록과 같게, 12/6 B4) */
     .ev-sess-cast { flex: 1; color: var(--text2); font-size: var(--fs-s); min-width: 0; word-break: keep-all; }
     /* 그 회차가 첫공·막공인 배우 */
-    .ev-sess-cast b, .srch-sub b, .mc-cast b, .mg-b b, .xp-sess b, .ev-cast b { color: var(--text1); font-weight: 800; }
+    .ev-sess-cast b, .srch-sub b, .mc-cast b, .mg-b b, .ev-cast b { color: var(--text1); font-weight: 800; }
     .ev-sess-note { display: block; color: var(--custom); font-size: var(--fs-c); margin-top: 2px; }
     .ev-sess.past { opacity: .55; }
     .ev-btn { flex: none; font-size: var(--fs-s); padding: 5px 10px; border-radius: var(--r-pill); border: 1px solid var(--custom); background: none; color: var(--custom); cursor: pointer; }

@@ -537,6 +537,14 @@
     const fl = firstLastOf(w, s), f = getFilter(), ns = getActorFields(s).map(k => s[k]).filter(Boolean);
     return ns.map((n, i) => `<span class="cn">${castName(w, n, f, fl)}${i < ns.length - 1 ? ' ·' : ''}</span>`).join(' ');
   }
+  // 회차 목록 한 줄 — 찾기 카드 목록(sessList)과 정보만·기타 탭 페이지 회차 목록(renderExtraPage)이 같이 쓴다(12/6).
+  // [날짜(d1: 그날 첫 줄만, 요일 회색) | 시각(아래 내 표 sessMarkBox) | (multi: 작품 아이콘·이름) 캐스팅(아래 그 회차 이벤트 회색)]. 부모에 .srch-sess
+  function mlRow(w, s, ev, rs, d1, onclick, multi) {
+    return `<div class="srch-row ml-b${d1 ? ' ml-d1' : ''}" data-ds="${s.date}" data-w="${w.id}" onclick="${onclick}">
+          <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
+          <span class="ml-c srch-sub">${multi ? `<span class="ml-mn"><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</span>` : ''}${castNW(w, s)}${ev.length ? `<em>${escHtml(ev.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
+        </div>`;
+  }
   function rowsOf(w) { return (w.added && (schedules[w.id] || []).length ? schedules[w.id] : _catalogRows[w.id] || schedules[w.id]) || []; }
   function infoOf(w) { return dataInfo[w.id] || _catalogInfo[w.id] || null; }
   const _appInfo = {};   // 앱 작품 id → show-info.json ({} = 받는 중이거나 없음)
@@ -787,11 +795,8 @@
       const sessRow = ({ w, s, ev }) => {
         // 여러 장이면 상태별 — 배우 페이지도 이 목록 (리뷰 11/29 B8: '미정'만 보이고 ×2 없었음)
         const rs = (att[s.date] || []).filter(x => recHit(x, w.id, s));
-        const one = ev, d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 목록 맨 위/'이벤트' 행에도 요약
-        return `<div class="srch-row ml-b${d1 ? ' ml-d1' : ''}" data-ds="${s.date}" data-w="${w.id}" onclick="openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)">
-          <span class="ml-d">${d1 ? `${s.date.slice(5).replace('-', '/')}<small>${DOW[new Date(s.date + 'T00:00:00').getDay()]}</small>` : ''}</span><span class="ml-t">${s.time || ''}</span>
-          <span class="ml-c srch-sub">${multi ? `<span class="ml-mn"><i>${escHtml(w.icon || '•')}</i>${escHtml(w.name || '')}</span>` : ''}${castNW(w, s)}${one.length ? `<em>${escHtml(one.join(' · '))}</em>` : ''}</span>${sessMarkBox(rs, s.date < todayStr)}
-        </div>`;
+        const d1 = s.date !== prevD; prevD = s.date;   // 줄마다 그 회차 이벤트 전부(12/1) — 이어진 구간은 목록 맨 위/'이벤트' 행에도 요약
+        return mlRow(w, s, ev, rs, d1, `openEvSess('${w.id}','${s.date}','${s.time || ''}','${s._showId || ''}',-1)`, multi);
       };
       // 목록 + 내 일정(12/1): 그날 이 카드 회차 줄 밑에 내 일정 줄(시각 순) — 이 카드 회차 기록은 빼고, 다른 작품 표엔 ● 예매/○ 미정.
       // 회차 없는 날의 내 일정은 넣지 않는다(겹치는지 보는 용도)

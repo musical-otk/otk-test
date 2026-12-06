@@ -883,11 +883,11 @@ async def records1129(b):
       const i=_xr.sessList.findIndex(x=>x.date==='2026-12-27'&&x.time==='14:00');box.querySelector('[data-i="'+i+'"]').click();
       const when=document.getElementById('xr-when').textContent;await saveExtraRec();
       const L=extraRecords(recKeyOf('show_hatshepsut2026'));const h1=L.find(r=>r.id==='h1'),h2=L.find(r=>r.id==='h2');const N=getNotes();await new Promise(r=>setTimeout(r,400));closeOverlays();
-      renderExtraPage('show_hatshepsut2026');const xpT=[...document.querySelectorAll('#frame-show_hatshepsut2026 .xp-when')].map(x=>x.textContent.trim()), xpOk=xpT.length>0&&xpT.every(t=>DF.test(t));
+      renderExtraPage('show_hatshepsut2026');const xpT=[...document.querySelectorAll('#frame-show_hatshepsut2026 .ml-b .ml-d')].map(x=>x.textContent.trim()).filter(Boolean), xpOk=xpT.length>0&&xpT.every(t=>/^\\d\\d\\/\\d\\d.$/.test(t));
       return [open, !!on&&on.includes('12/26(토)')&&on.includes('19:00'), when.includes('12/27') && when.includes('14:00'), [h1.date,h1.time], [h2.date,h2.time,h2.seatZone,h2.seatNumber,h2.price,h2.memo,h2.tentative],
         !!N['show_hatshepsut2026__2026-12-26__19:00'], !N['show_hatshepsut2026__2026-12-27__14:00'], document.getElementById('sheet-date').textContent,
         mcOk||mcT.slice(0,3), xpOk||[xpT.length,xpT.slice(0,3)]]}""")
-    check("5 회차 바꾸기: 목록(지금 회차 표시) → 그 표만 옮김, 좌석·메모·상태·가격 그대로, 회차 메모는 그대로 / .mc-time·.xp-when 날짜 'MM/DD(요)' (12/5)",
+    check("5 회차 바꾸기: 목록(지금 회차 표시) → 그 표만 옮김, 좌석·메모·상태·가격 그대로, 회차 메모는 그대로 / .mc-time 날짜 'MM/DD(요)'·탭 페이지 날짜 칸 'MM/DD요' (12/5, 12/6 목록 줄)",
           got == [True, True, True, ['2026-12-26', '19:00'], ['2026-12-27', '14:00', 'C', 15, 66000, '교환용', True], True, True, '12/27(일)', True, True], got)
     # 6 층 — 좌석표에 층이 둘 이상인 작품만 '1층 | 2층', 저장은 seatFloor. 표기는 '1층 C열 7번' (열 칸에 '1층 C' 든 옛 기록도)
     got = await e4s("""async()=>{const R=window._R;const $=id=>document.getElementById(id);

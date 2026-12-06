@@ -202,13 +202,9 @@
     .xp-name { font-size: var(--fs-t); font-weight: 800; }
     .xp-info { font-size: var(--fs-s); color: var(--text3); margin-top: 4px; line-height: 1.5; }
     .xp-link { display: inline-block; font-size: var(--fs-s); margin-top: 6px; color: var(--text2); }
-    .xp-list { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
-    .xp-sess { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 10px; border-radius: var(--r);
-               border: 1px solid var(--border); cursor: pointer; font-size: var(--fs-b); }
-    .xp-sess.mine { border-color: var(--text3); background: var(--bg3); }
-    .xp-when { font-weight: 700; min-width: 98px; }
-    .xp-cast { color: var(--text2); }
-    .xp-mark { margin-left: auto; font-size: var(--fs-s); font-weight: 700; }
+    /* 회차 목록 — 찾기 작품 카드 목록과 같은 줄(.srch-sess .ml-b, search.css · 12/6). 상자 없이 날짜 사이 선만 */
+    .xp-list { margin-top: 10px; }
+    .xp-evs { margin-top: 8px; }
 
     .cal-nav {
       display: flex; justify-content: space-between; align-items: center;

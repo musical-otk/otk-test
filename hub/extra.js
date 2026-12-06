@@ -20,8 +20,9 @@
       const dates = rows.map(s => s.date).sort();
       shows = [{ id: appId, name: info.name || app.name, icon: info.icon || app.icon, venue: info.venue,
                  url: info.official, tickets: ticketLinks(info), firstDate: info.startDate || dates[0], lastDate: info.endDate || dates[dates.length - 1],
-                 events: (info.events || []).filter(e => (e.endDate || e.startDate) >= todayStr) }];
+                 allEvents: info.events || [], events: (info.events || []).filter(e => (e.endDate || e.startDate) >= todayStr) }];
     }
+    const w = getApps().find(a => a.id === appId) || { id: appId };
     box.innerHTML = shows.length ? shows.map(sh => {
       const all = rows.filter(s => appId !== EXTRA_ID || s._showId === sh.id)
         .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -31,32 +32,47 @@
       const past = all.filter(s => s.date < todayStr);
       const sess = pastOpen ? all : all.filter(s => s.date >= todayStr || mineOn(s));
       const hidden = past.length - past.filter(mineOn).length;
+      // 회차 줄은 찾기 작품 카드 목록과 같은 줄(mlRow, 12/6): 날짜(그날 첫 줄) | 시각(아래 ● 예매·○ 미정·회색 ○ 양도) | 캐스팅(아래 그 회차 이벤트 회색).
+      // 누르면 예전처럼 그날 날짜 상세(openDay) — 기록은 거기서
+      let prevD = '';
       const list = (hidden && !pastOpen
           ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 ${hidden}개 보기</span><span class="app-group-caret">▾</span></button>` : '') +
         sess.map(s => {
-        const recs = (att[s.date] || []).filter(r => recHit(r, appId, s));
-        const live = recs.filter(r => !r.transferred), mine = live[0];
-        const mark = mine ? escHtml(sessMarkText(recs, s.date < todayStr)) : recs.length ? '↪ 양도' : '';
-        const seat = live.map(fmtSeat).filter(Boolean).join(', ');
-        const cast = castNW(getApps().find(a => a.id === appId) || { id: appId }, s);   // 이름 중간에서 안 꺾이게 (12/5 리뷰 A3)
-        return `<div class="xp-sess${mine ? ' mine' : ''}" onclick="openDay('${s.date}')">
-          <span class="xp-when">${mdDow(s.date)} ${s.time || ''}</span>
-          <span class="xp-cast">${cast}</span>
-          ${mark ? `<span class="xp-mark">${mark}${seat ? ' · ' + seat : ''}</span>` : ''}
-        </div>`;
+        const rs = (att[s.date] || []).filter(r => recHit(r, appId, s));
+        const ev = [...new Set((sh.allEvents || []).filter(e => e.name && evAt(e, s.date, s.time)).map(e => e.name))];
+        const d1 = s.date !== prevD; prevD = s.date;
+        return mlRow(w, s, ev, rs, d1, `openDay('${s.date}')`);
       }).join('') + (pastOpen && hidden
           ? `<button class="app-group" onclick="toggleXpPast('${sh.id}','${appId}')"><span>지난 회차 접기</span><span class="app-group-caret">▴</span></button>` : '');
       const period = mdRange(sh.firstDate, sh.lastDate);   // '12/22~03/14', 하루면 '12/22(화)' (12/6 B10, DESIGN.md 2절)
+      const evl = xpEvLine(sh.events || []);
       return `<div class="xp-show">
         <div class="xp-name">${sh.icon ? sh.icon + ' ' : ''}${sh.name}</div>
         <div class="xp-info">${[sh.venue, sh.price && '전석 ' + won(sh.price), period].filter(Boolean).join(' · ')}</div>
         ${sh.url ? `<a class="xp-link" href="${sh.url}" target="_blank" rel="noopener">${appId === EXTRA_ID ? '예매처' : '공식 계정'} ›</a>` : ''}
         ${(sh.tickets || []).map(k => `<a class="xp-link" style="margin-left:10px" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`).join('')}
-        ${(sh.events || []).length ? `<div class="wk-evs" style="margin-top:8px">${sh.events.map(e =>
-          `<span class="wk-ev" style="--c:${e.color || '#888'}">${e.name} ${e.startDate.slice(5).replace('-', '/')}${e.endDate && e.endDate !== e.startDate ? '~' + e.endDate.slice(5).replace('-', '/') : ''}</span>`).join('')}</div>` : ''}
-        <div class="xp-list">${list}</div>
+        ${evl ? `<div class="srch-cast xp-evs"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div></div>` : ''}
+        <div class="xp-list srch-sess">${list}</div>
       </div>`;
     }).join('') : '<div class="loading">올라온 기타 공연이 없어요</div>';
+  }
+  // 진행 중·예정 이벤트 — 찾기 작품 카드 '이벤트' 행과 같은 회색 줄(.ml-evl, 12/6). 같은 이름은 한 번만, 날짜를 모아
+  // 'MM/DD~MM/DD, MM/DD' (붙어 있거나 겹치는 날은 한 기간으로). 예전엔 빨간 칩이 이벤트마다 — '스페셜 기프트 증정 01/31' 이 두 번
+  function xpEvLine(events) {
+    const by = new Map();
+    events.filter(e => e.name && e.startDate).forEach(e => {
+      if (!by.has(e.name)) by.set(e.name, []);
+      by.get(e.name).push([e.startDate, e.endDate || e.startDate]);
+    });
+    const next = d => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + 1); return localYmd(t); };
+    const md = d => d.slice(5).replace('-', '/');
+    const items = [...by].map(([name, rs]) => {
+      rs.sort((a, b) => a[0].localeCompare(b[0]));
+      const m = [];
+      rs.forEach(([a, b]) => { const l = m[m.length - 1]; if (l && a <= next(l[1])) { if (b > l[1]) l[1] = b; } else m.push([a, b]); });
+      return { name, first: m[0][0], when: m.map(([a, b]) => a === b ? md(a) : md(a) + '~' + md(b)).join(', ') };
+    }).sort((a, b) => a.first.localeCompare(b.first));
+    return items.length ? `<div class="ml-evl">${items.map(x => `<span>${escHtml(x.name)} <small>${x.when}</small></span>`).join('')}</div>` : '';
   }
 
   let _xr = null;   // 편집 중인 회차 { appId, key, ds, time, show, id }

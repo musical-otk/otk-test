@@ -964,7 +964,7 @@ async def fix1205d(b):
     wid = await es(pg, "(()=>(catalog('all').works.find(w=>w.kind==='data'&&rowsOf(w).filter(s=>s.date>=todayStr&&s.time&&getActorFields(s).filter(k=>s[k]).length>=3).length>=3)||{}).id||null)()")   # 정보만 작품
     await es(pg, "id=>heartWork(id)", wid); await settle(pg, 2500)
     await es(pg, "id=>switchView(id)", wid); await settle(pg, 1500)
-    x3 = await es(pg, CN, '.extra-page .xp-cast')
+    x3 = await es(pg, CN, '.extra-page .ml-c')
     check('[12/5d 3] 정보만 탭 페이지 회차 줄: 출연 이름마다 묶음(.cn)',
           isinstance(x3, dict) and x3['rows'] > 0 and x3['noCn'] == 0 and x3['lead'] == 0 and x3['loose'] == 0, [wid, x3])
     await es(pg, "switchView('cal')"); await pg.wait_for_timeout(300)
@@ -1219,7 +1219,65 @@ async def fix1206(b):
     await pg.context.close()
 
 
-SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206)
+# 12/6 정보만 탭 페이지 회차 목록 = 찾기 작품 카드 목록 줄(mlRow) — 상자 없음, 내 표는 시각 아래, 그 회차 이벤트 줄, 위 이벤트는 같은 이름 한 번
+async def fix1206b(b):
+    pg, errs = await page(b)
+    await pg.set_viewport_size({'width': 360, 'height': 780})
+    W = 'show_sweeney2026'
+    await es(pg, f"id=>heartWork(id)", W); await settle(pg, 2500)
+    S = await es(pg, f"""(()=>{{const ss=(schedules['{W}']||[]).filter(s=>s.date>todayStr&&s.time).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+      const d=[...new Set(ss.map(s=>s.date))].slice(0,4).map(x=>ss.find(s=>s.date===x)); if(d.length<4) return null;
+      const r=(id,s,o)=>({{id,date:s.date,time:s.time,show:'스위니토드',seatZone:'B',seatNumber:3,status:'',...o}});
+      localStorage.setItem(recKeyOf('{W}'), JSON.stringify([r('a',d[0],{{}}), r('b',d[1],{{tentative:true}}), r('c',d[2],{{status:'양도',transferTo:'친구'}}), r('d',d[3],{{}}), r('e',d[3],{{seatNumber:4}})]));
+      return d.map(s=>({{ds:s.date,time:s.time}}))}})()""")
+    if not isinstance(S, list):
+        check('[12/6b] 준비: 스위니토드 앞으로 회차 넷', False, S); await pg.context.close(); return
+    await es(pg, f"switchView('{W}')"); await settle(pg, 1500)
+    g = await es(pg, f"""(S)=>{{const fr=document.getElementById('frame-{W}'); const rows=[...fr.querySelectorAll('.xp-list.srch-sess > .srch-row.ml-b')];
+      const at=x=>rows.find(r=>(r.getAttribute('onclick')||'')==="openDay('"+x.ds+"')"&&r.querySelector('.ml-t').textContent===x.time);
+      const mk=r=>{{const m=r&&r.querySelector('.ml-mk'); if(!m) return null; const t=r.querySelector('.ml-t').getBoundingClientRect(), b=m.getBoundingClientRect();
+        return [m.textContent.replace(/\\s+/g,' ').trim(), b.top>=t.bottom-1 && Math.abs(b.left-t.left)<4, m.parentElement===r && getComputedStyle(m).gridColumnStart==='2']}};
+      const box=rows.filter(r=>{{const c=getComputedStyle(r); return parseFloat(c.borderLeftWidth)>0||parseFloat(c.borderRightWidth)>0||parseFloat(c.borderBottomWidth)>0||parseFloat(c.borderRadius)>0}}).length;
+      const old=fr.querySelectorAll('.xp-sess,.xp-mark,.wk-ev').length+(fr.innerText.includes('🎫')?1:0);
+      const evRow=rows.filter(r=>r.querySelector('.ml-c em')).map(r=>r.querySelector('.ml-c em').textContent);
+      const want=rows.slice(0,40).map(r=>{{const ds=r.dataset.ds, t=r.querySelector('.ml-t').textContent; return [...new Set(eventsOf({{id:'{W}'}}).filter(e=>e.name&&evAt(e,ds,t)).map(e=>e.name))].join(' · ')}});
+      const got=rows.slice(0,40).map(r=>{{const e=r.querySelector('.ml-c em'); return e?e.textContent:''}});
+      const d1=rows.filter(r=>r.querySelector('.ml-d').textContent.trim()).length, days=new Set(rows.map(r=>r.dataset.ds)).size;
+      const ev=[...fr.querySelectorAll('.xp-evs .ml-evl > span')].map(x=>x.textContent.trim()), names=ev.map(t=>t.replace(/\\s[\\d/~, ]+$/,''));
+      return {{n:rows.length, box, old, marks:S.map(x=>mk(at(x))), evOk:JSON.stringify(got)===JSON.stringify(want), evN:evRow.length, d1, days,
+        ev, dupe:names.length-new Set(names).size, cast:rows.every(r=>r.querySelector('.ml-c .cn')), info:fr.querySelector('.xp-info').textContent,
+        links:[...fr.querySelectorAll('.xp-link')].map(a=>a.textContent.trim())}}}}""", S)
+    ok = isinstance(g, dict)
+    check('[12/6b] 정보만 탭 회차 줄: 작품 카드와 같은 줄(.srch-sess .ml-b), 상자(테두리·둥근 모서리) 없음, 옛 칸(.xp-sess·🎫·빨간 칩) 없음',
+          ok and g['n'] > 5 and g['box'] == 0 and g['old'] == 0 and g['cast'], g)
+    check("[12/6b] 내 표는 시각 바로 아래: ● 예매 / ○ 미정 / ○ 양도 / 두 장이면 '예매 2'",
+          ok and [m and m[0] for m in g['marks']] == ['예매', '미정', '양도', '예매 2'] and all(m and m[1] and m[2] for m in g['marks']), ok and g['marks'])
+    check('[12/6b] 줄마다 그 회차 이벤트(회색 em), 날짜는 그날 첫 줄에만', ok and g['evOk'] and g['evN'] > 0 and g['d1'] == g['days'], ok and [g['evOk'], g['evN'], g['d1'], g['days']])
+    check("[12/6b] 위 이벤트는 '이벤트' 회색 줄, 같은 이름은 한 번(날짜 모음: '스페셜 기프트 증정 12/04~12/06, 01/28, 01/31')",
+          ok and g['dupe'] == 0 and any(t.startswith('스페셜 기프트 증정 ') and t.count('01/31') == 1 for t in g['ev']), ok and g['ev'])
+    check("[12/6b] 머리 기간 MM/DD~MM/DD · 링크(공식 계정·예매처) 그대로", ok and re.search(r'\d\d/\d\d~\d\d/\d\d', g['info']) and g['links'] and g['links'][0].startswith('공식 계정'), ok and [g['info'], g['links']])
+    # 줄을 누르면 예전처럼 그날 날짜 상세
+    t = await es(pg, f"""async(S)=>{{const r=[...document.querySelectorAll('#frame-{W} .ml-b')].find(r=>r.dataset.ds===S[0].ds); r.click(); await new Promise(z=>setTimeout(z,600));
+      const o=document.getElementById('ov-detail').classList.contains('open'), t=document.getElementById('sheet-date').textContent; closeOverlays(); return [o, t.includes(S[0].ds.slice(5).replace('-','/'))]}}""", S)
+    check('[12/6b] 회차 줄 누르면 그날 날짜 상세(예전 그대로)', t == [True, True], t)
+    # 지난 회차 단추 그대로
+    p = await es(pg, f"""(()=>{{const fr=document.getElementById('frame-{W}'); const b=[...fr.querySelectorAll('.app-group')].find(x=>x.textContent.includes('지난 회차')); if(!b) return 'none';
+      const n0=fr.querySelectorAll('.ml-b').length; b.click(); const fr2=document.getElementById('frame-{W}'); const n1=fr2.querySelectorAll('.ml-b').length, fold=[...fr2.querySelectorAll('.app-group')].some(x=>x.textContent.includes('접기'));
+      [...fr2.querySelectorAll('.app-group')].find(x=>x.textContent.includes('접기')).click(); return [n1>n0, fold, document.getElementById('frame-{W}').querySelectorAll('.ml-b').length===n0]}})()""")
+    check('[12/6b] 지난 회차 보기·접기 그대로', p == 'none' or p == [True, True, True], p)
+    # 기타 페이지 — 같은 줄, 공연마다 예매처
+    await es(pg, "addExtraApp(false)"); await settle(pg, 2000)
+    x = await es(pg, """(()=>{extraShows=[{id:'aaa',name:'겨울 콘서트',venue:'예술의전당',url:'https://example.com',firstDate:'2026-12-20',lastDate:'2026-12-21'},{id:'bbb',name:'갈라 쇼',url:'https://example.com',firstDate:'2026-12-27',lastDate:'2026-12-27'}];
+      schedules[EXTRA_ID]=[{date:'2026-12-20',time:'18:00',cast1:'가',_show:'겨울 콘서트',_showId:'aaa'},{date:'2026-12-21',time:'15:00',cast1:'나',_show:'겨울 콘서트',_showId:'aaa'},{date:'2026-12-27',time:'17:00',cast1:'다',_show:'갈라 쇼',_showId:'bbb'}];
+      saveExtraRecords([{id:'x1',date:'2026-12-21',time:'15:00',show:'겨울 콘서트',showId:'aaa',status:''}]); renderExtraPage(EXTRA_ID);
+      const fr=document.getElementById('frame-'+EXTRA_ID); if(!fr) return 'noframe';
+      return [...fr.querySelectorAll('.xp-show')].map(s=>[s.querySelectorAll('.srch-sess .ml-b').length, [...s.querySelectorAll('.ml-mk')].map(m=>m.textContent.trim()), s.querySelector('.xp-link')?.textContent.trim()])})()""")
+    check("[12/6b] 기타 페이지도 같은 줄(공연마다 회차·내 표·'예매처')", x == [[2, ['예매'], '예매처 ›'], [1, [], '예매처 ›']], x)
+    check('[12/6b] 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b)
 
 
 async def main():
