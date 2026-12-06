@@ -316,8 +316,8 @@
     /* 회차 자세히 '내 기록' — 날짜 창 표 줄(.tk-list) 그대로, 머리말은 배역 이름(.ev-cast-lbl)과 같은 글자 */
     .ev-rec { padding: 8px 16px 6px; border-top: 1px solid var(--border); }
     .ev-rec-hd { color: var(--text3); font-size: var(--fs-s); }
-    .ev-rec .tk-list + .ev-memo-hd { margin-top: 6px; }   /* 관람 메모 이름표(12/6 3차 6) — 내 기록 표 줄 다음이면 조금 띄운다 */
-    /* 회차 자세히 관람 메모(12/6 B7) — 날짜 창 메모 줄(.ds-memo) 그대로, 사진은 장 수만 */
+    .ev-rec .tk-list + .ev-memo-hd { margin-top: 6px; }   /* 회차 메모 이름표(12/6 3차 6) — 내 기록 표 줄 다음이면 조금 띄운다 */
+    /* 회차 자세히 회차 메모(12/6 B7) — 날짜 창 메모 줄(.ds-memo) 그대로, 사진은 장 수만 */
     .ev-memo { flex-wrap: wrap; }
     .ev-memo p { flex: 1 1 100%; }
     .ev-memo-ph { font-size: var(--fs-c); color: var(--text3); }

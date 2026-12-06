@@ -96,14 +96,14 @@
       const hasNote = photos.length > 0 || !!note.memo;
       const nameQ = jsq(s._app.name);
       // 좌석도처럼 앱에만 있는 것들은 허브로 끌고 오지 않고 앱으로 보낸다. 기타·정보만 작품은 허브에서 예매를 기록한다.
-      // 시안 B (11/29): 전용 앱은 첫 줄 오른쪽 '전용 ›', 동작 줄은 [관람 메모(회차 메모 없을 때)][+ 예매 기록], 표 줄을 누르면 그 표 수정
+      // 시안 B (11/29): 전용 앱은 첫 줄 오른쪽 '전용 ›', 동작 줄은 [회차 메모(메모·사진 없을 때, 12/6 관람 메모→회차 메모)][+ 예매 기록], 표 줄을 누르면 그 표 수정
       // '전용 ›' 은 전용 페이지 홈 (12/4 — 예전엔 그 표 수정 창을 바로 열었다. 표 수정은 표 줄 '수정 ›')
       const go = canJump(s._app) ? `<button class="ds-go" onclick="openAppHome('${s._app.id}')">전용 페이지 ›</button>` : '';
       const addBtn = canJump(s._app) && hubRecOk(s._app) ? xrAddBtn(s._app, ds, tm, '', n)
         : (s._app.kind === 'extra' || s._app.kind === 'data') ? xrAddBtn(s._app, ds, tm, s._showId || '', n) : '';
       const memoOpen = `openNoteForm('${noteKey}','${nameQ}')`;
       const memoRow = hasNote ? `<div class="ds-memo" onclick="${memoOpen}">${photos.slice(0, 3).map(src => `<img src="${src}" alt="">`).join('')}${note.memo ? `<p>${escHtml(note.memo)}</p>` : ''}</div>` : '';
-      const acts = (hasNote ? '' : `<button class="ds-act" onclick="${memoOpen}">관람 메모</button>`) + addBtn;
+      const acts = (hasNote ? '' : `<button class="ds-act" onclick="${memoOpen}">회차 메모</button>`) + addBtn;
       const evAll = eventsOn(s._app.id, ds, s.time);
       const evs = evAll.filter(e => !VENUE_EV.test(e.name || ''));   // '공연장: …' 은 첫 줄 공연장으로
       return `<div class="session-row ${n ? 'ds-has' : 'ds-none'}" style="--c:${s._app.color}">

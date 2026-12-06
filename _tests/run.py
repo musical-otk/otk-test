@@ -69,6 +69,7 @@ MAP = {
     'review:fix1206':         'apps calendar catalog custom day extra import notes restore-stats search settings tabs',
     'review:fix1206b':        'apps calendar extra prefs search tabs',
     'review:fix1206c':        'apps app-form calendar catalog custom day extra notes prefs restore-stats search settings tabs init',
+    'review:fix1206d':        'apps calendar catalog custom day extra notes search',
     'full':                   'app-form calendar catalog custom day extra notes prefs restore-stats search settings tabs',
     'backup':                 'notes restore-stats settings',
     'import':                 'catalog custom extra import notes prefs settings',

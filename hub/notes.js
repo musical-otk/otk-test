@@ -58,7 +58,7 @@
   function saveNotes(n) { lsSet(NOTES_KEY, JSON.stringify(n)); }
 
   let _noteKey = '', _notePendingPhotos = []; // base64[] in memory during editing
-  let _noteFromEv = null;    // 회차 자세히(ov-ev)의 관람 메모에서 열었나 — 그 창(search.js _evCur). 닫거나 저장하면 그 창을 다시 연다 (12/6 B7)
+  let _noteFromEv = null;    // 회차 자세히(ov-ev)의 회차 메모에서 열었나 — 그 창(search.js _evCur). 닫거나 저장하면 그 창을 다시 연다 (12/6 B7)
   let _noteFromDay = false;   // 날짜 상세에서 열었나 — 취소·✕·바깥·뒤로로 닫으면 날짜 상세로 돌아간다 (12/4)
 
   async function openNoteForm(key, appName) {
@@ -70,7 +70,7 @@
     document.getElementById('note-memo-input').value = note.memo || '';
     const photoMap = await PhotoDB.getMany(note.photoIds || []);
     _notePendingPhotos = (note.photoIds || []).map(id => photoMap[id]).filter(Boolean);
-    renderNotePhotosArea(_notePendingPhotos);
+    renderPhotoField('note');
     const det = document.getElementById('ov-detail');
     _noteFromDay = det.classList.contains('open');
     det.classList.remove('open');
@@ -83,36 +83,69 @@
     if (_noteFromEv) { const st = _noteFromEv; _noteFromEv = null; evShow(st); }
   }
 
-  function renderNotePhotosArea(photos) {
+  // ── 사진 칸 ── 회차 메모 창(note)·기록 창(xr, 회차 메모 사진을 같이 고친다 12/6)·내 일정 폼(cf)이 같은 칸 모양을 쓴다.
+  // list 는 지금 고치는 사진 배열(dataURL[], 저장 전엔 메모리에만)을 돌려준다 — 창을 열 때마다 새 배열로 바뀌니 함수로
+  const PHOTO_FIELDS = {
+    note: { area: 'note-photos-area', file: 'note-file',      list: () => _notePendingPhotos },
+    xr:   { area: 'xr-photos-area',   file: 'xr-photo-file',  list: () => (_xr && _xr.photos) || [] },
+    cf:   { area: 'cf-photos-area',   file: 'cf-photo-file',  list: () => _customPendingPhotos },
+  };
+  function renderPhotoField(f) {
+    const P = PHOTO_FIELDS[f], photos = P.list();
     const thumbs = photos.map((src, i) => `
       <div class="note-thumb-item">
-        <img class="note-large-thumb" src="${src}" onclick="openPhotoViewer(_notePendingPhotos,${i})">
-        <div class="note-thumb-item-del" onclick="removeNotePendingPhoto(${i});event.stopPropagation()">✕</div>
+        <img class="note-large-thumb" src="${src}" onclick="openPhotoViewer(PHOTO_FIELDS.${f}.list(),${i})">
+        <div class="note-thumb-item-del" onclick="removeFieldPhoto('${f}',${i});event.stopPropagation()">✕</div>
       </div>`).join('');
-    document.getElementById('note-photos-area').innerHTML =
-      thumbs + `<div class="note-photo-add" onclick="document.getElementById('note-file').click()">+</div>`;
+    document.getElementById(P.area).innerHTML =
+      thumbs + `<div class="note-photo-add" onclick="document.getElementById('${P.file}').click()">+</div>`;
   }
-
-  function removeNotePendingPhoto(idx) {
-    _notePendingPhotos.splice(idx, 1);
-    renderNotePhotosArea(_notePendingPhotos);
+  function removeFieldPhoto(f, idx) {
+    PHOTO_FIELDS[f].list().splice(idx, 1);
+    renderPhotoField(f);
   }
-
-  function handleNotePhotos(input) {
+  function addFieldPhotos(f, input) {
     const files = [...input.files];
     if (!files.length) return;
     input.value = '';
+    const list = PHOTO_FIELDS[f].list();   // 다 줄이기 전에 창이 바뀌면 옛 배열에 들어가고 새 창엔 안 들어간다
     let done = 0;
     files.forEach(file => {
       const reader = new FileReader();
       reader.onload = e => {
         resizeImage(e.target.result, 1400, 1800, 0.82, resized => {
-          _notePendingPhotos.push(resized);
-          if (++done === files.length) renderNotePhotosArea(_notePendingPhotos);
+          list.push(resized);
+          if (++done === files.length && list === PHOTO_FIELDS[f].list()) renderPhotoField(f);
         });
       };
       reader.readAsDataURL(file);
     });
+  }
+  // 옛 이름 — index.html·검사가 부른다
+  function renderNotePhotosArea() { renderPhotoField('note'); }
+  function removeNotePendingPhoto(idx) { removeFieldPhoto('note', idx); }
+  function handleNotePhotos(input) { addFieldPhotos('note', input); }
+
+  // 회차 메모 사진(notes[key].photoIds) — 기록 창이 읽고 쓴다. 읽은 그대로({id, src}[])를 두었다가 저장할 때 안 바뀐 사진은 id 를 그대로 쓴다
+  async function loadNotePhotos(key) {
+    const ids = (getNotes()[key] || {}).photoIds || [];
+    const map = await PhotoDB.getMany(ids);
+    return ids.filter(id => map[id]).map(id => ({ id, src: map[id] }));
+  }
+  // photos(dataURL[])를 그 회차 메모 사진으로 — 메모 글은 그대로. orig 는 loadNotePhotos 로 읽은 것. 안 바뀌었으면 아무것도 안 한다
+  async function saveNotePhotos(key, photos, orig) {
+    if (photos.length === orig.length && photos.every((s, i) => s === orig[i].src)) return;
+    const pool = orig.slice();
+    // 새 사진을 먼저 넣고 저장한 뒤 빠진 사진을 지운다 — 중간에 실패해도 잃지 않게 (메모 창과 같은 순서)
+    const photoIds = await Promise.all(photos.map(src => {
+      const k = pool.findIndex(p => p.src === src);
+      return k >= 0 ? pool.splice(k, 1)[0].id : PhotoDB.put(src);
+    }));
+    const notes = getNotes(), old = notes[key] || {};
+    if (!old.memo && !photoIds.length) delete notes[key];
+    else notes[key] = { ...old, memo: old.memo || '', photoIds };
+    saveNotes(notes);
+    await Promise.all(pool.map(p => PhotoDB.remove(p.id).catch(() => {})));
   }
 
   function resizeImage(dataUrl, maxW, maxH, quality, cb) {

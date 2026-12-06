@@ -341,7 +341,7 @@ async def fixes(b):
     w = await es(pg, """(async()=>{const w=catalog('all').works.find(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).some(s=>s.date>=todayStr));
       await heartWork(w.id); const s=rowsOf(w).find(s=>s.date>=todayStr); return {id:w.id, ds:s.date}})()""")
     await pg.wait_for_timeout(800)
-    memo_btn = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-act')].find(x=>x.textContent.trim()==='관람 메모'); if(!b) return false; b.click(); return true})()"
+    memo_btn = "(()=>{const b=[...document.querySelectorAll('#ov-detail .ds-act')].find(x=>x.textContent.trim()==='회차 메모'); if(!b) return false; b.click(); return true})()"
     opened = lambda: es(pg, "[document.getElementById('ov-note').classList.contains('open'), document.getElementById('ov-detail').classList.contains('open')]")
     res = []
     if isinstance(w, dict):
@@ -462,10 +462,10 @@ async def day1204(b):
     await es(pg, "openExtraRec(_R.date,_R.time,'app_ikkisup','','e1')"); await pg.wait_for_timeout(400); await pg.click('#ov-extra-rec .custom-close'); await pg.wait_for_timeout(400)
     o2 = await opened('ov-extra-rec')
     check('[12/4] 날짜 상세 밖에서 연 내 일정 폼·기록 창은 닫으면 날짜 상세가 안 열림', o1 == [False, False] and o2 == [False, False], [o1, o2])
-    # 4 '관람 메모' 버튼 + 5 날짜 머리 MM/DD(요)
+    # 4 '회차 메모' 버튼(12/6 관람 메모→회차 메모) + 5 날짜 머리 MM/DD(요)
     await es(pg, "closeOverlays(); openDay(_R.date)"); await pg.wait_for_timeout(500)
     btns = await es(pg, "[...document.querySelectorAll('#ov-detail .ds-acts .ds-act')].map(x=>x.textContent.trim())")
-    check("[12/4] 날짜 상세 메모 버튼 글자 '관람 메모'", isinstance(btns, list) and '관람 메모' in btns and '메모' not in btns, btns)
+    check("[12/4] 날짜 상세 메모 버튼 글자 '회차 메모'", isinstance(btns, list) and '회차 메모' in btns and '메모' not in btns, btns)
     hd = await es(pg, """(()=>{const ds=_R.date, d=new Date(ds+'T00:00:00'), want=ds.slice(5,7)+'/'+ds.slice(8,10)+'('+DOW[d.getDay()]+')';
       const day=document.getElementById('sheet-date').textContent;
       openExtraRec(ds,_R.time,'app_ikkisup','');const xr=document.getElementById('xr-when').textContent;closeOverlays();
@@ -1354,7 +1354,7 @@ async def fix1206c(b):
       document.querySelector('#ev-sheet-body .ev-memo').click(); await {W8}; o.note={st}; closeNoteForm(); await {W8}; o.noteBack={st};
       window.dispatchEvent(new PopStateEvent('popstate')); await {W8}; o.pop={st}; closeEvSheet(); await {W8}; o.end={st};
       const n2=getNotes(); delete n2[k]; saveNotes(n2); return o}}""", S)
-    check("[12/6c 6] 회차 자세히: '내 기록' 아래 '관람 메모' 이름표 바로 다음 관람 메모", isinstance(m, dict) and m['hd'] == ['내 기록', '관람 메모'] and m['memoNext'], m)
+    check("[12/6c 6] 회차 자세히: '내 기록' 아래 '회차 메모' 이름표 바로 다음 회차 메모", isinstance(m, dict) and m['hd'] == ['내 기록', '회차 메모'] and m['memoNext'], m)
     ok = isinstance(m, dict) and m['note']['note'] and m['noteBack']['ev'] and sub in m['noteBack']['title'] and m['pop']['ev'] and '가짜 이벤트' in m['pop']['title'] and not m['end']['ev']
     check('[12/6c 8] 이벤트 창 → 회차 자세히 → 메모 창 닫기: 회차 자세히 → 뒤로(popstate): 이벤트 창 → 닫기: 끝', ok, m)
 
@@ -1478,7 +1478,132 @@ async def fix1206c(b):
     await pg.context.close()
 
 
-SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b, fix1206c)
+# ── 12/6 넷째: 기록 창 사진 칸(= 그 회차 메모 사진) · '관람 메모' → '회차 메모' ──
+def _png(rgb, n=24):
+    import zlib, struct
+    raw = b''.join(b'\x00' + bytes(rgb) * n for _ in range(n))
+    ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
+
+
+async def fix1206d(b):
+    pg, errs = await page(b)
+    await pg.set_viewport_size({'width': 360, 'height': 780})
+    W = 'show_hatshepsut2026'
+    await es(pg, f"localStorage.setItem(HUB_NS+'apps', JSON.stringify([{HAT}]))")
+    await pg.reload(); await settle(pg, 3000); await es(pg, "ensureCatalog()"); await settle(pg, 2500)
+    S = await es(pg, f"""(()=>{{const ss=(schedules['{W}']||[]).filter(s=>s.date>todayStr&&s.time).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+      const pick=[...new Set(ss.map(s=>s.date))].slice(0,3).map(d=>ss.find(s=>s.date===d)); return pick.map(s=>s&&({{ds:s.date,time:s.time}}))}})()""")
+    if not isinstance(S, list) or len(S) < 3 or not all(S):
+        check('[12/6d] 준비: 하트셉수트 앞으로 회차 셋', False, S); await pg.context.close(); return
+    await es(pg, f"""(S)=>{{localStorage.setItem(HUB_NS+'rec_hatshepsut2026', JSON.stringify([
+        {{id:'p1',date:S[0].ds,time:S[0].time,show:'하트셉수트',seatZone:'B',seatNumber:1,status:''}},
+        {{id:'p2',date:S[0].ds,time:S[0].time,show:'하트셉수트',seatZone:'B',seatNumber:2,status:''}}])); localStorage.removeItem(HUB_NS+'notes')}}""", S)
+    W8 = "new Promise(r=>setTimeout(r,350))"
+    K = f"(S,i)=>noteKeyFor('{W}',S[i].ds,{{time:S[i].time}})"
+    NOTE = f"async(S,i)=>{{const n=getNotes()[({K})(S,i)]||{{}}; const ids=n.photoIds||[]; const m=await PhotoDB.getMany(ids); return {{memo:n.memo||'', ids, alive:ids.filter(x=>m[x]).length}}}}"
+    THUMBS = "(id=>document.querySelectorAll('#'+id+' .note-thumb-item').length)"
+    RED, BLUE, GREEN = _png((200, 40, 40)), _png((40, 60, 200)), _png((40, 160, 60))
+
+    async def add_files(sel, *bufs):
+        await pg.set_input_files(sel, files=[{'name': f'p{i}.png', 'mimeType': 'image/png', 'buffer': x} for i, x in enumerate(bufs)])
+        await pg.wait_for_timeout(600)   # FileReader + 줄이기
+
+    # 1 기록 창 사진 칸: 메모 다음·버튼 앞, '사진 (선택)', 회색 안내 한 줄
+    lay = await es(pg, f"""async(S)=>{{openExtraRec(S[0].ds,S[0].time,'{W}','','p1'); await _xr.photosReady;
+      const row=document.getElementById('xr-photo-row'), memoRow=document.getElementById('xr-memo').closest('.form-row');
+      const after=!!(memoRow.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING), beforeBtn=!!(row.compareDocumentPosition(document.querySelector('#ov-extra-rec .form-actions'))&Node.DOCUMENT_POSITION_FOLLOWING);
+      return [row.querySelector('.form-label').textContent, row.querySelector('.hint').textContent, after, beforeBtn, row.offsetParent!==null, {THUMBS}('xr-photos-area')]}}""", S)
+    check("[12/6d] 기록 창: 메모 다음·버튼 앞에 '사진 (선택)' + '이 회차 사진 — 같은 회차 표끼리 같이 써요', 처음엔 사진 없음",
+          lay == ['사진 (선택)', '이 회차 사진 — 같은 회차 표끼리 같이 써요', True, True, True, 0], lay)
+
+    # 2 기록 창에서 넣고 저장 → 회차 메모 창에 같은 사진
+    await add_files('#xr-photo-file', RED)
+    n1 = await es(pg, f"{THUMBS}('xr-photos-area')")
+    a = await es(pg, f"""async(S)=>{{await saveExtraRec(); await {W8}; const n=await ({NOTE})(S,0);
+      await openNoteForm(({K})(S,0),'하트셉수트'); const t={THUMBS}('note-photos-area'), p=_notePendingPhotos.length; closeNoteForm(); closeOverlays(); return [n.ids.length, n.alive, t, p]}}""", S)
+    check('[12/6d] 기록 창에서 사진 넣고 저장 → 회차 메모(notes photoIds)에 저장, 회차 메모 창에 같은 사진', n1 == 1 and a == [1, 1, 1, 1], [n1, a])
+
+    # 3 회차 메모 창에서 넣고(글도) 저장 → 기록 창(같은 회차 다른 표 p2)에 두 장
+    b2 = await es(pg, f"""async(S)=>{{await openNoteForm(({K})(S,0),'하트셉수트'); document.getElementById('note-memo-input').value='예매내역서 · 받은 사람 친구'; return {THUMBS}('note-photos-area')}}""", S)
+    await add_files('#note-file', BLUE)
+    c = await es(pg, f"""async(S)=>{{await saveNoteForm(); await {W8}; closeOverlays();
+      openExtraRec(S[0].ds,S[0].time,'{W}','','p2'); await _xr.photosReady; const t={THUMBS}('xr-photos-area'); const hint=document.querySelector('#xr-photo-row .hint').textContent; return [t, _xr.photos.length, hint]}}""", S)
+    check('[12/6d] 회차 메모 창에서 사진 넣고 저장 → 같은 회차 다른 표의 기록 창 사진 칸에 두 장(같은 회차 표끼리 같이)', b2 == 1 and isinstance(c, list) and c[:2] == [2, 2], [b2, c])
+    # 스크린샷 — 기록 창 사진 칸(라이트·다크, 360)
+    await es(pg, "setTheme('light'); document.querySelector('#ov-extra-rec .sheet').scrollTop=9999"); await pg.wait_for_timeout(500)
+    await pg.screenshot(path=os.path.join(OUT, 'rec_photos_light_360.png'))
+    await es(pg, "setTheme('dark')"); await pg.wait_for_timeout(300)
+    await pg.screenshot(path=os.path.join(OUT, 'rec_photos_dark_360.png'))
+    await es(pg, "setTheme('light')")
+
+    # 4 취소는 저장 안 함 — 사진 하나 지우고 하나 넣고 취소(닫기)
+    await add_files('#xr-photo-file', GREEN)
+    d = await es(pg, f"""async(S)=>{{const before=await ({NOTE})(S,0); removeFieldPhoto('xr',0); const shown={THUMBS}('xr-photos-area');
+      closeExtraRec(); await {W8}; closeOverlays(); const after=await ({NOTE})(S,0);
+      return [shown, JSON.stringify(before)===JSON.stringify(after), after.ids.length, after.memo]}}""", S)
+    check('[12/6d] 기록 창에서 사진을 넣고·지우고 취소 → 회차 메모 사진·글 그대로', d == [2, True, 2, '예매내역서 · 받은 사람 친구'], d)
+    # 사진 하나 지우고 저장 → 사진만 바뀌고 회차 메모 글은 그대로, 빠진 사진은 저장소에서도 지움
+    e = await es(pg, f"""async(S)=>{{const before=await ({NOTE})(S,0); openExtraRec(S[0].ds,S[0].time,'{W}','','p1'); await _xr.photosReady; removeFieldPhoto('xr',0);
+      await saveExtraRec(); await {W8}; closeOverlays(); const after=await ({NOTE})(S,0); const gone=await PhotoDB.getMany([before.ids[0]]);
+      return [after.ids.length, after.ids[0]===before.ids[1], after.memo, !gone[before.ids[0]]]}}""", S)
+    check('[12/6d] 기록 창에서 사진 하나 지우고 저장 → 남은 사진 id 그대로·회차 메모 글 그대로·지운 사진은 저장소에서도', e == [1, True, '예매내역서 · 받은 사람 친구', True], e)
+
+    # 5 표를 지워도 회차 사진은 남는다 (두 장 다 지워도)
+    f = await es(pg, f"""async(S)=>{{const before=await ({NOTE})(S,0);
+      for (const rid of ['p1','p2']) {{ openExtraRec(S[0].ds,S[0].time,'{W}','',rid); await _xr.photosReady; deleteExtraRec(); await {W8}; }}
+      closeOverlays(); const after=await ({NOTE})(S,0); const left=extraRecords(recKeyOf('{W}')).length;
+      return [left, JSON.stringify(before)===JSON.stringify(after), after.alive]}}""", S)
+    check('[12/6d] 표를 지워도(마지막 한 장까지) 회차 메모 사진·글은 남음', f == [0, True, 1], f)
+
+    # 6 옛 0.18.5 모양 회차 메모(memo + photoIds, 표 없음) → 기록 창 사진 칸에 보임, 손대지 않고 저장하면 그대로
+    g = await es(pg, f"""async(S)=>{{const jpg=(()=>{{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#c33';x.fillRect(0,0,8,8);return c.toDataURL('image/jpeg',.8)}})();
+      const id=await PhotoDB.put(jpg), n=getNotes(); n[({K})(S,1)]={{memo:'옛 메모',photoIds:[id]}}; saveNotes(n);
+      openExtraRec(S[1].ds,S[1].time,'{W}','','new'); await _xr.photosReady; const t={THUMBS}('xr-photos-area'), src=_xr.photos[0]===jpg;
+      await saveExtraRec(); await {W8}; closeOverlays(); const after=getNotes()[({K})(S,1)];
+      return [t, src, JSON.stringify(after)===JSON.stringify({{memo:'옛 메모',photoIds:[id]}})]}}""", S)
+    check('[12/6d] 옛 0.18.5 회차 메모(memo+photoIds) → 기록 창 사진 칸에 보임, 그대로 저장하면 회차 메모 그대로', g == [1, True, True], g)
+
+    # 7 내 일정 폼에서 작품 회차를 고르면 기록 칸 사진 칸이 같이 온다 — 내 일정 칸에 넣은 사진도 따라와 회차 메모로 저장
+    h = await es(pg, f"""async(S)=>{{const $=id=>document.getElementById(id); await openCustomForm(S[2].ds); await ensureCatalog();
+      _customPendingPhotos=[(()=>{{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#3c3';x.fillRect(0,0,8,8);return c.toDataURL('image/jpeg',.8)}})()]; renderCustomPhotosArea();
+      $('cf-name').value='하셉'; cfNameInput(); await pickCfWork('{W}'); $('cf-time').value=''; renderCfSess();
+      [...document.querySelectorAll('#cf-sess .chips button')].find(x=>x.textContent===S[2].time).click(); await {W8}; await _xr.photosReady;
+      const row=$('xr-photo-row'); return [row.closest('#cf-rec-slot')!==null, row.offsetParent!==null, {THUMBS}('xr-photos-area')]}}""", S)
+    await add_files('#xr-photo-file', RED)
+    h2 = await es(pg, f"""async(S)=>{{await saveCustomEvent(); await {W8}; closeOverlays(); const n=await ({NOTE})(S,2); return [n.ids.length, n.alive, getCustom().length]}}""", S)
+    check("[12/6d] 내 일정 폼 → 작품 회차 고르면 기록 칸에 사진 칸(내 일정 칸 사진 따라옴), 저장하면 그 회차 메모 사진", h == [True, True, 1] and h2 == [2, 2, 0], [h, h2])
+    # 회차 고르기를 풀면 새로 넣은 사진은 내 일정 칸으로 돌아간다
+    i = await es(pg, f"""async(S)=>{{const $=id=>document.getElementById(id); await openCustomForm(S[2].ds); await ensureCatalog(); _customPendingPhotos=[]; renderCustomPhotosArea();
+      $('cf-name').value='하셉'; cfNameInput(); await pickCfWork('{W}'); $('cf-time').value=''; renderCfSess();
+      const chip=()=>[...document.querySelectorAll('#cf-sess .chips button')].find(x=>x.textContent===S[2].time);
+      chip().click(); await {W8}; await _xr.photosReady; const had=_xr.photos.length; _xr.photos.push(_xr.photos[0]+'#새'); chip().click(); await {W8};
+      const r=[had, _customPendingPhotos.length, {THUMBS}('cf-photos-area')]; closeCustomForm(); closeOverlays(); return r}}""", S)
+    check('[12/6d] 내 일정 폼: 회차 고르기를 풀면 새로 넣은 사진만 내 일정 칸으로(회차 메모 사진은 두고)', i == [2, 1, 1], i)
+
+    # 8 '관람 메모' → '회차 메모': 날짜 창 버튼, 회차 자세히 이름표 / 스크린샷
+    j = await es(pg, f"""async(S)=>{{await openDay(S[0].ds); await {W8};
+      const acts=[...document.querySelectorAll('#sheet-content .ds-act')].map(x=>x.textContent.trim()); return acts}}""", S)
+    await es(pg, "S=>openDay(S[2].ds)", S); await pg.wait_for_timeout(700)
+    k = await es(pg, "[...document.querySelectorAll('#sheet-content .ds-act')].map(x=>x.textContent.trim())")
+    await pg.screenshot(path=os.path.join(OUT, 'day_sheet_360.png'))
+    await es(pg, "closeOverlays()")
+    # 버튼만 보이게 — 메모·사진 없는 회차(S[1] 다음 회차)
+    await es(pg, f"""(S)=>{{const n=getNotes(); delete n[({K})(S,1)]; saveNotes(n); openDay(S[1].ds)}}""", S); await pg.wait_for_timeout(700)
+    kb = await es(pg, "[...document.querySelectorAll('#sheet-content .ds-act')].map(x=>x.textContent.trim())")
+    await pg.screenshot(path=os.path.join(OUT, 'day_sheet_button_360.png'))
+    await es(pg, "closeOverlays()")
+    m = await es(pg, f"""async(S)=>{{openEvSess('{W}',S[0].ds,S[0].time,'',-1); await {W8};
+      return [...document.querySelectorAll('#ev-sheet-body .ev-rec-hd')].map(x=>x.textContent.trim())}}""", S)
+    await pg.screenshot(path=os.path.join(OUT, 'session_detail_360.png'))
+    await es(pg, "closeEvSheet()")
+    check("[12/6d] 이름 '회차 메모': 날짜 창 버튼(메모 없는 회차)·회차 자세히 이름표, '관람 메모' 없음",
+          isinstance(kb, list) and '회차 메모' in kb and isinstance(m, list) and '회차 메모' in m and '관람 메모' not in (j or []) + (k or []) + kb + m, [j, k, kb, m])
+    check('[12/6d] 페이지 오류 없음', not errs, errs[:3])
+    await pg.context.close()
+
+
+SECTIONS = (bugs, records, weekstart, monthedge, tabfold, actorworks, showdiff, fixes, day1204, fix1205, fix1205b, cform1205, evsplit1205, fix1205d, fix1206, fix1206b, fix1206c, fix1206d)
 
 
 async def main():

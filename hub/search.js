@@ -342,18 +342,18 @@
   const evRecBtn = (w, s) =>
     `<button class="ev-btn" onclick="evRec('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}','new')">+ ${s.date < todayStr ? '관람 기록' : '예매 기록'}</button>`;
   // 회차 자세히 창 '내 기록' — 캐스팅 아래·이벤트 위, 날짜 창과 같은 표 줄(한 장에 한 줄, 누르면 그 표 수정). 복사는 아래 '정보 복사' 버튼이 있어 줄엔 안 넣는다 (11/30)
-  // 12/6 B7: 그 회차 관람 메모(notes)도 '내 기록' 줄 아래에 — 메모 글(줄바꿈 그대로)·사진 n장. 누르면 메모 창, 닫으면 이 창으로. 메모가 없으면 아무것도
+  // 12/6 B7: 그 회차 메모(notes, 12/6 관람 메모→회차 메모)도 '내 기록' 줄 아래에 — 메모 글(줄바꿈 그대로)·사진 n장. 누르면 메모 창, 닫으면 이 창으로. 메모가 없으면 아무것도
   const evRecHtml = (w, s) => {
     const app = getApps().find(a => a.id === w.id), recs = app ? evRecsOf(w, s) : [];
     const n = getNotes()[noteKeyFor(w.id, s.date, s)] || {}, np = (n.photoIds || []).length;
     const memo = n.memo || np ? `<div class="ds-memo ev-memo" onclick="evNote('${w.id}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}')">${
       n.memo ? `<p>${escHtml(n.memo)}</p>` : ''}${np ? `<small class="ev-memo-ph">사진 ${np}장</small>` : ''}</div>` : '';
     if (!recs.length && !memo) return '';
-    // 관람 메모에도 이름표 — 표 메모(표 줄 아래)와 헷갈렸다(12/6 3차 6)
+    // 회차 메모에도 이름표 — 표 메모(표 줄 아래)와 헷갈렸다(12/6 3차 6)
     return `<div class="ev-rec">${recs.length ? `<div class="ev-rec-hd">내 기록</div>${tkRowsHtml(app, s.date, s.time || '', s._showId || '', recs, true, true)}` : ''}${
-      memo ? `<div class="ev-rec-hd ev-memo-hd">관람 메모</div>${memo}` : ''}</div>`;
+      memo ? `<div class="ev-rec-hd ev-memo-hd">회차 메모</div>${memo}` : ''}</div>`;
   };
-  // 회차 자세히의 관람 메모 → 메모 창. 닫거나 저장하면 이 회차 창으로 돌아온다(날짜 창에서 연 메모와 같은 방식, notes.js _noteFromEv)
+  // 회차 자세히의 회차 메모 → 메모 창. 닫거나 저장하면 이 회차 창으로 돌아온다(날짜 창에서 연 메모와 같은 방식, notes.js _noteFromEv)
   function evNote(id, ds, time, showId) {
     const w = evWorkOf(id) || getApps().find(a => a.id === id); if (!w) return;
     _noteFromEv = _evCur; hideEvSheet();   // 닫거나 저장하면 이 창(되돌아갈 곳 그대로)

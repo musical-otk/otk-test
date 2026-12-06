@@ -225,6 +225,13 @@
       <div class="form-label">메모 (선택)</div>
       <textarea class="form-input" id="xr-memo" rows="3" placeholder="메모"></textarea>
     </div>
+    <!-- 사진 = 그 회차 메모 사진(예매내역서 등). 저장할 때만 쓴다, 같은 회차 표끼리 같이 (12/6) -->
+    <div class="form-row" id="xr-photo-row">
+      <div class="form-label">사진 (선택)</div>
+      <div class="note-photos-area" id="xr-photos-area"></div>
+      <div class="hint xr-photo-hint">이 회차 사진 — 같은 회차 표끼리 같이 써요</div>
+      <input type="file" id="xr-photo-file" accept="image/*" multiple style="display:none" onchange="addFieldPhotos('xr',this)">
+    </div>
     </div></div>
     <div class="form-actions">
       <button class="btn-del" id="xr-del" onclick="deleteExtraRec()">삭제</button>
@@ -409,7 +416,7 @@
     </div>
     <div class="form-row">
       <div class="form-label">메모</div>
-      <textarea class="form-input" id="note-memo-input" rows="4" placeholder="관람 메모..." style="resize:none;line-height:1.5"></textarea>
+      <textarea class="form-input" id="note-memo-input" rows="4" placeholder="예매내역서·양도받은 사람·후기..." style="resize:none;line-height:1.5"></textarea>
     </div>
     <div class="form-actions">
       <button class="btn-cancel" onclick="closeNoteForm()">취소</button>

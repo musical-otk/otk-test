@@ -103,7 +103,7 @@
     renderColorPicker('cf-colors', ev ? ev.color : COLOR_PALETTE[0]);
     const photoMap = await PhotoDB.getMany(ev?.photoIds || []);
     _customPendingPhotos = (ev?.photoIds || []).map(id => photoMap[id]).filter(Boolean);
-    renderCustomPhotosArea(_customPendingPhotos);
+    renderCustomPhotosArea();
     const det = document.getElementById('ov-detail');
     _cfFromDay = det.classList.contains('open') ? _customFormDs : '';
     det.classList.remove('open');
@@ -288,7 +288,10 @@
     const keep = _cfRec
       ? { zone: v('xr-zone'), num: v('xr-num'), price: v('xr-price'), memo: v('xr-memo'), st: _xr.st, to: v('xr-trans-to'), floor: _xr.floor }
       : { zone: v('cf-seat-zone'), num: v('cf-seat-num'), price: v('cf-price'), memo: v('cf-comment'), st: _cfSt, to: v('cf-trans-to') };
+    // 사진 — 내 일정 칸에 넣은 사진(처음) / 기록 칸에 새로 넣은 사진(회차만 바꿀 때)을 그 회차 메모 사진 뒤에 (12/6)
+    const photos = _cfRec ? xrAddedPhotos() : _customPendingPhotos.slice();
     xrInit(s.date, s.time || '', w.id, w.kind === 'data' ? s._showId || '' : '', 'new');
+    _xr.photos.push(...photos); renderPhotoField('xr');
     set('xr-zone', keep.zone); set('xr-num', keep.num); set('xr-price', keep.price); set('xr-memo', keep.memo);
     set('xr-trans-to', keep.to);
     _xr.st = keep.st;
@@ -305,6 +308,7 @@
     set('cf-seat-zone', _xr.floor && zone ? _xr.floor + ' ' + zone : zone);
     set('cf-seat-num', v('xr-num')); set('cf-price', v('xr-price')); set('cf-comment', v('xr-memo'));
     _cfSt = _xr.st; set('cf-trans-to', v('xr-trans-to')); renderCfState();
+    _customPendingPhotos = xrAddedPhotos(); renderCustomPhotosArea();   // 회차 메모에 원래 있던 사진은 그 회차 것이라 두고 온다
     cfRecReset();
     document.getElementById('custom-form-title').textContent = _customEditId ? '내 일정 수정' : '내 일정 추가';
   }
@@ -327,14 +331,8 @@
       const back = !!_cfFromDay; toast('이미 이 회차 예매 기록이 있어요'); closeCustomForm(); renderCalendar(); openDay(ds, back); return;
     }
     if (_cfRec !== s) cfEnterRec(s);
+    // 사진은 기록 칸 사진 칸(= 그 회차 메모 사진)에 — 내 일정 칸 사진은 cfEnterRec 이 옮겨 두었고 xrSave 가 같이 저장한다 (11/29 → 12/6)
     if (!(await xrSave())) return;
-    // 사진은 회차 메모 자리(notes)에 (11/29)
-    if (_customPendingPhotos.length) {
-      const nk = noteKeyFor(w.id, ds, s), photoIds = await Promise.all(_customPendingPhotos.map(src => PhotoDB.put(src)));
-      const notes = getNotes(), old = notes[nk] || {};
-      notes[nk] = { memo: old.memo || '', photoIds: [...(old.photoIds || []), ...photoIds] };
-      saveNotes(notes);
-    }
     const back = !!_cfFromDay;
     closeCustomForm();
     toast('🎫 ' + w.name + (ds < todayStr ? ' 관람 기록' : ' 예매 기록') + '으로 저장했어요');
@@ -347,37 +345,9 @@
     if (!document.getElementById('home-search').hidden) renderSearch();   // 찾기의 내 일정 줄에서 열었으면 바뀐 내용으로 (12/6 B6)
   }
 
-  function renderCustomPhotosArea(photos) {
-    const thumbs = photos.map((src, i) => `
-      <div class="note-thumb-item">
-        <img class="note-large-thumb" src="${src}" onclick="openPhotoViewer(_customPendingPhotos,${i})">
-        <div class="note-thumb-item-del" onclick="removeCustomPendingPhoto(${i});event.stopPropagation()">✕</div>
-      </div>`).join('');
-    document.getElementById('cf-photos-area').innerHTML =
-      thumbs + `<div class="note-photo-add" onclick="document.getElementById('cf-photo-file').click()">+</div>`;
-  }
-
-  function removeCustomPendingPhoto(idx) {
-    _customPendingPhotos.splice(idx, 1);
-    renderCustomPhotosArea(_customPendingPhotos);
-  }
-
-  function handleCustomPhotos(input) {
-    const files = [...input.files];
-    if (!files.length) return;
-    input.value = '';
-    let done = 0;
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = e => {
-        resizeImage(e.target.result, 1400, 1800, 0.82, resized => {
-          _customPendingPhotos.push(resized);
-          if (++done === files.length) renderCustomPhotosArea(_customPendingPhotos);
-        });
-      };
-      reader.readAsDataURL(file);
-    });
-  }
+  // 사진 칸은 메모 창·기록 창과 같은 것(notes.js renderPhotoField)
+  function renderCustomPhotosArea() { renderPhotoField('cf'); }
+  function handleCustomPhotos(input) { addFieldPhotos('cf', input); }
 
   async function saveCustomEvent() {
     const date = document.getElementById('cf-date').value;

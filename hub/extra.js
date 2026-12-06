@@ -101,7 +101,7 @@
     document.getElementById('ov-extra-rec').classList.add('open');
     document.querySelector('#ov-extra-rec .sheet').scrollTop = 0;   // 창을 같이 쓰니 지난번 내린 자리로 열리지 않게 (12/5)
   }
-  // 기록 칸(#xr-fields: 상태·받은 사람·층·좌석·가격·메모)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
+  // 기록 칸(#xr-fields: 상태·받은 사람·층·좌석·가격·메모·사진)은 하나 — 기록 창과 내 일정 폼(회차를 고르면)이 같은 칸을 옮겨 쓴다 (11/29)
   function xrFieldsTo(slotId) {
     const f = document.getElementById('xr-fields'), slot = document.getElementById(slotId);
     if (f.parentElement !== slot) slot.appendChild(f);
@@ -140,12 +140,28 @@
     { const d = document.getElementById('xr-del');
       d.textContent = rec ? '삭제' : '취소'; d.className = rec ? 'btn-del' : 'btn-cancel';
       d.onclick = rec ? deleteExtraRec : closeExtraRec; d.style.visibility = ''; }
-    // 메모 칸은 표 메모(그 표의 memo — 전용 앱 '감상 메모'와 같은 칸). 회차 메모·사진(notes)은 날짜 창 📝 에 따로 (11/29 B9)
+    // 메모 칸은 표 메모(그 표의 memo — 전용 앱 '감상 메모'와 같은 칸). 회차 메모 글(notes)은 날짜 창 '회차 메모'에 따로 (11/29 B9)
+    // 사진 칸은 그 회차 메모 사진 그대로(12/6 — 0.18.5 처럼 기록 창에서 예매내역서를 붙인다). 같은 회차 표끼리 같이 쓴다.
+    // 저장할 때만 쓰고(xrSave), 취소·삭제는 사진을 건드리지 않는다
     _xr.noteKey = noteKeyFor(appId, ds, { time, _showId: showId });
+    xrLoadPhotos([]);
     document.getElementById('xr-memo').value = typeof rec?.memo === 'string' ? rec.memo : '';
     document.getElementById('xr-sess').hidden = true;
     renderXrHead(); renderXrState(); renderXrFloor();
   }
+  // 사진 칸을 _xr.noteKey 회차 메모 사진으로 채운다. extra = 그 앞에 넣어 둔 새 사진(회차를 바꿔도·내 일정 폼에서 와도 남긴다)
+  function xrLoadPhotos(extra) {
+    const x = _xr;
+    x.photos = extra.slice(); x.photoOrig = [];
+    renderPhotoField('xr');
+    x.photosReady = loadNotePhotos(x.noteKey).then(o => {
+      if (_xr !== x) return;
+      x.photoOrig = o; x.photos.unshift(...o.map(p => p.src));
+      renderPhotoField('xr');
+    }).catch(() => {});
+  }
+  // 이번에 새로 넣은 사진(회차 메모에 원래 없던 것)
+  const xrAddedPhotos = () => { const o = new Set(_xr.photoOrig.map(p => p.src)); return _xr.photos.filter(s => !o.has(s)); };
   // 제목·회차 줄 — 지난 회차는 '관람 기록' (11/29 B11)
   function renderXrHead() {
     const past = _xr.ds < todayStr;
@@ -192,6 +208,9 @@
   function pickXrSess(i) {
     const x = (_xr.sessList || [])[i]; if (!x) return;
     _xr.ds = x.date; _xr.time = x.time || ''; _xr.row = x; _xr.show = x._show || _xr.show;
+    // 사진 칸은 고른 회차의 회차 메모 사진으로 — 이번에 새로 넣은 사진만 따라간다(옛 회차 사진은 옛 회차에 그대로)
+    const nk = noteKeyFor(_xr.appId, _xr.ds, { time: _xr.time, _showId: _xr.showId });
+    if (nk !== _xr.noteKey) { const added = xrAddedPhotos(); _xr.noteKey = nk; xrLoadPhotos(added); }
     document.getElementById('xr-sess').hidden = true;
     renderXrHead(); renderXrState();
   }
@@ -300,21 +319,18 @@
     delete next.selling; delete next.salePrice;
     if (i >= 0) list[i] = next; else list.push(next);
     saveExtraRecords(list, _xr.key);
+    // 사진 칸 → 그 회차 메모 사진(안 바뀌었으면 그대로). 표는 이미 저장됐으니 사진이 안 되면 알리기만
+    try { await _xr.photosReady; await saveNotePhotos(_xr.noteKey, _xr.photos, _xr.photoOrig); }
+    catch (e) { toast('사진을 저장하지 못했어요'); }
     return true;
   }
-  async function deleteExtraRec() {
+  function deleteExtraRec() {
     if (!_xr.rid || !confirm('이 표 기록을 지울까요?')) return;
     const list = extraRecords(_xr.key);
     saveExtraRecords(list.filter((r, k) => (r.id || '#' + k) !== _xr.rid), _xr.key);
-    // 마지막 한 장이었으면 — 회차 메모·사진이 남으면 그 회차가 계속 '내 회차'로 보인다, 같이 지울지 묻는다
     _xr.ds = _xr.ds0; _xr.time = _xr.time0;   // 회차를 고르다 지웠어도 원래 회차 기준
-    const left = (getAttended()[_xr.ds] || []).some(r => recHit(r, _xr.appId, { time: _xr.time, _showId: _xr.showId }));
-    const notes = getNotes(), note = notes[_xr.noteKey];
-    if (!left && note && (note.memo || (note.photoIds || []).length) && confirm('이 회차의 회차 메모·사진도 같이 지울까요?')) {
-      delete notes[_xr.noteKey];
-      saveNotes(notes);
-      await Promise.all((note.photoIds || []).map(id => PhotoDB.remove(id)));
-    }
+    // 회차 메모·사진은 표가 아니라 회차 것이라 지우지 않는다(12/6 — 예전엔 마지막 한 장이면 같이 지울지 물었다).
+    // 같은 회차 다른 표가 같이 쓰고, 표를 다시 적어도 예매내역서가 남아 있게. 지우려면 회차 메모 창에서
     pruneViaActor();   // 예매 때문에만 들어와 있던 작품이면 기록이 없어지면 뺀다
     afterExtraRec();
   }

@@ -832,7 +832,7 @@ async def records1129(b):
       localStorage.setItem(CAL_VIEW_KEY,'month');renderCalendar();
       return [rows.length, txt, ed, c2.endsWith('\\nC열 15번'), c1.endsWith('\\nB열 3번'), acts, wk]}""")
     ok2 = isinstance(got, list) and got[0] == 2 and '첫 표' in got[1][0] and 'B열 3번' in got[1][0] and '미정' in got[1][1] and '교환용' in got[1][1] \
-        and got[2] == ['h2', 'C', '교환용', 'tent'] and got[3] and got[4] and got[5] == ['관람 메모', '+ 예매 기록'] and '🎫 예매 1 · 미정 1' in got[6]
+        and got[2] == ['h2', 'C', '교환용', 'tent'] and got[3] and got[4] and got[5] == ['회차 메모', '+ 예매 기록'] and '🎫 예매 1 · 미정 1' in got[6]
     check("2 두 장 회차: 표마다 한 줄 · 둘째 줄 → 둘째 표 · 표마다 복사 · 회차 버튼 하나씩 · 주 카드 '예매 1 · 미정 1'", ok2, got)
     got = await e4s("""async()=>{openExtraRec('2026-12-26','19:00','show_hatshepsut2026','','new');const t=[_xr.rid,document.getElementById('xr-zone').value,document.getElementById('xr-memo').value];
       document.getElementById('xr-zone').value='D';await saveExtraRec();const L=extraRecords(recKeyOf('show_hatshepsut2026'));closeOverlays();
