@@ -1549,12 +1549,15 @@ async def fix1206d(b):
       return [after.ids.length, after.ids[0]===before.ids[1], after.memo, !gone[before.ids[0]]]}}""", S)
     check('[12/6d] 기록 창에서 사진 하나 지우고 저장 → 남은 사진 id 그대로·회차 메모 글 그대로·지운 사진은 저장소에서도', e == [1, True, '예매내역서 · 받은 사람 친구', True], e)
 
-    # 5 표를 지워도 회차 사진은 남는다 (두 장 다 지워도)
-    f = await es(pg, f"""async(S)=>{{const before=await ({NOTE})(S,0);
-      for (const rid of ['p1','p2']) {{ openExtraRec(S[0].ds,S[0].time,'{W}','',rid); await _xr.photosReady; deleteExtraRec(); await {W8}; }}
+    # 5 표를 지울 때 — 다른 표가 남으면 묻지 않고 회차 사진을 둔다. 마지막 한 장이면 '같이 지울까요?' 를 묻는다(12/6 사용자 '물어봐').
+    #   여기서는 그 물음에 '아니요' → 사진·글 남음
+    f = await es(pg, f"""async(S)=>{{const before=await ({NOTE})(S,0); const asked=[]; const oc=window.confirm;
+      window.confirm=m=>{{asked.push(m); return !/회차 메모/.test(m)}};
+      for (const rid of ['p1','p2']) {{ openExtraRec(S[0].ds,S[0].time,'{W}','',rid); await _xr.photosReady; await deleteExtraRec(); await {W8}; }}
+      window.confirm=oc; if (asked.filter(m=>/회차 메모/.test(m)).length!==1) return ['asked', asked];
       closeOverlays(); const after=await ({NOTE})(S,0); const left=extraRecords(recKeyOf('{W}')).length;
       return [left, JSON.stringify(before)===JSON.stringify(after), after.alive]}}""", S)
-    check('[12/6d] 표를 지워도(마지막 한 장까지) 회차 메모 사진·글은 남음', f == [0, True, 1], f)
+    check('[12/6d] 표를 지울 때 마지막 한 장에서만 회차 메모를 같이 지울지 묻고, 아니요면 사진·글 남음', f == [0, True, 1], f)
 
     # 6 옛 0.18.5 모양 회차 메모(memo + photoIds, 표 없음) → 기록 창 사진 칸에 보임, 손대지 않고 저장하면 그대로
     g = await es(pg, f"""async(S)=>{{const jpg=(()=>{{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#c33';x.fillRect(0,0,8,8);return c.toDataURL('image/jpeg',.8)}})();

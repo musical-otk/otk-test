@@ -324,13 +324,20 @@
     catch (e) { toast('사진을 저장하지 못했어요'); }
     return true;
   }
-  function deleteExtraRec() {
+  async function deleteExtraRec() {
     if (!_xr.rid || !confirm('이 표 기록을 지울까요?')) return;
     const list = extraRecords(_xr.key);
     saveExtraRecords(list.filter((r, k) => (r.id || '#' + k) !== _xr.rid), _xr.key);
     _xr.ds = _xr.ds0; _xr.time = _xr.time0;   // 회차를 고르다 지웠어도 원래 회차 기준
-    // 회차 메모·사진은 표가 아니라 회차 것이라 지우지 않는다(12/6 — 예전엔 마지막 한 장이면 같이 지울지 물었다).
-    // 같은 회차 다른 표가 같이 쓰고, 표를 다시 적어도 예매내역서가 남아 있게. 지우려면 회차 메모 창에서
+    // 회차 메모·사진은 회차 것 — 같은 회차 다른 표가 남아 있으면 그대로 둔다.
+    // 마지막 한 장이었으면 같이 지울지 묻는다(12/6 사용자 '물어봐' — 사진만 남으면 그 회차가 계속 보여 헷갈린다)
+    const left = (getAttended()[_xr.ds] || []).some(r => recHit(r, _xr.appId, { time: _xr.time, _showId: _xr.showId }));
+    const notes = getNotes(), note = notes[_xr.noteKey];
+    if (!left && note && (note.memo || (note.photoIds || []).length) && confirm('이 회차의 회차 메모·사진도 같이 지울까요?')) {
+      delete notes[_xr.noteKey];
+      saveNotes(notes);
+      await Promise.all((note.photoIds || []).map(id => PhotoDB.remove(id)));
+    }
     pruneViaActor();   // 예매 때문에만 들어와 있던 작품이면 기록이 없어지면 뺀다
     afterExtraRec();
   }
