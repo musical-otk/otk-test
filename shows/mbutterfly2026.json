@@ -13,8 +13,16 @@
   "rewatch": {
     "card": [
       {
+        "count": 3,
+        "reward": "40% 할인권 1매"
+      },
+      {
+        "count": 5,
+        "reward": "50% 할인권 1매"
+      },
+      {
         "count": 7,
-        "reward": "르네 3인 중 1인 친필 도장 선택"
+        "reward": "미니 실황 OST"
       }
     ],
     "images": [
