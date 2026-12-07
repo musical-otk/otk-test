@@ -692,8 +692,24 @@
       "startDate": "2026-12-15",
       "endDate": "2026-12-20",
       "color": "#4A6FB5",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/welcomefunny_/status/2109886882792476747"
+      "description": "유료 티켓 1매당 도장 3개, 당일 회차만 · MD 부스 운영 시간 동안",
+      "url": "https://x.com/welcomefunny_/status/2129809310142411259"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-20",
+      "color": "#4A6FB5",
+      "description": "커튼콜 종료 후 총 3곡 앵콜 (사진·동영상 촬영 불가)",
+      "url": "https://x.com/welcomefunny_/status/2129809403901796405"
+    },
+    {
+      "name": "팔찌 증정 데이",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-20",
+      "color": "#4A6FB5",
+      "description": "매표소 유료 티켓 수령 시",
+      "url": "https://x.com/welcomefunny_/status/2129809514706935928"
     },
     {
       "name": "사인회",
