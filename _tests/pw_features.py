@@ -417,7 +417,7 @@ async def extra(b):
           r.push([chips().length, more(), !!q('#fx-idle'), !!q('#fx-wdone')]);                 // 3개 +4, 가상둘 접힘, 종료 작품 접힘
           q('.fx-more').click(); r.push([chips().length, more(), chips().filter(c=>c.endsWith('종료')).length]);   // 7개(지난 2개), 접기
           q('.fx-more').click(); saveFilter({v:3,offWorks:[A[5].id],offActors:[],off:[offKey(A[6].id,'가상배우'),offKey(A[6].id,'가상둘')]}); renderActorFilters();
-          r.push([chips().length, more(), !!q('#fx-idle'), !!q('#fx-wdone')]);                 // 가상배우: 꺼 둔 지난 작품 + 3개, 가상둘은 꺼 둔 칩 때문에 밖으로, 꺼 둔 종료 작품도 밖에
+          r.push([chips().length, more(), !!q('#fx-idle'), !!q('#fx-wdone')]);                 // 가상배우: 꺼 둔 지난 작품 + 3개, 가상둘은 꺼 둔 칩 때문에 밖으로, 꺼 둔 종료 작품은 접힘(12/7)
           schedules[A[5].id]=[row('2026-12-03','가상배우')]; saveFilter({v:3,offWorks:[],offActors:[],off:[]}); renderActorFilters();
           r.push([!chips()[0].includes(A[5].name), !!q('#fx-wdone')]);   // 이번 달에 막공한 작품은 진행 중보다 앞에 안 섬, 관심 작품에서도 접힘
           schedules[A[5].id]=[row('2026-08-05','가상배우')]; currentMonth=7; renderActorFilters();
@@ -427,7 +427,7 @@ async def extra(b):
           if(keepH) localStorage.setItem(HEARTS_KEY,keepH); else localStorage.removeItem(HEARTS_KEY); _hearts=null;
           if(keepF) localStorage.setItem(FILTER_KEY,keepF); else localStorage.removeItem(FILTER_KEY); renderCalendar();
           return r})()""")
-        check('보기 필터 접기: 꺼 둔 것 안 접힘·+N·공연 없는 배우·보는 달 우선', got == [[3,'+4',True,True],[7,'접기',2],[5,'+3',False,False],[True,True],[True,False]], got)
+        check('보기 필터 접기: 꺼 둔 배우 안 접힘·꺼 둔 종료 작품은 접힘·+N·공연 없는 배우·보는 달 우선', got == [[3,'+4',True,True],[7,'접기',2],[5,'+3',False,True],[True,True],[True,False]], got)
         # 보기 필터 접기 (11/29 이준우): 작품 3개 이하(진행 중 2 + 종료 1)도 +1 펼친 뒤 접기가 나와야 함
         got = await e2("""(()=>{window._fx3={H:localStorage.getItem(HEARTS_KEY),F:localStorage.getItem(FILTER_KEY),T:todayStr,Y:currentYear,M:currentMonth,V:localStorage.getItem(CAL_VIEW_KEY),I:actorIndex,AF:getActorFields};
           const A=[0,1,2].map(i=>({id:'fx3fake'+i,name:'가짜'+i,icon:''})); _fx3.A=A; _fx3.S=A.map(a=>schedules[a.id]);
