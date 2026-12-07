@@ -9,6 +9,7 @@
 # 실제 저장소는 건드리지 않는다 — 옛·새 파일을 임시 폴더에 복사해 그 폴더만 띄운다. 공연 정보(apps.json·schedule)는 실제 사이트에서 받는다(네트워크 필요)
 import sys, os, re, json, shutil, tempfile, threading, asyncio, functools, http.server, socketserver, urllib.parse
 from playwright.async_api import async_playwright
+import pwkit   # seen_whatsnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEW = os.environ.get('UPG_NEW', os.path.dirname(HERE))
@@ -355,6 +356,7 @@ async def upgrade_run(b, port, base_path, site_dir, label, pick_holder, vercel=F
     url = f'http://127.0.0.1:{port}{base_path}'
     old_cache, new_cache = cache_name(OLD), cache_name(NEW)
     ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='allow', accept_downloads=True)
+    await pwkit.seen_whatsnew(ctx)   # '이번에 바뀐 점' 창은 본 것으로 (pwkit)
     pg = await ctx.new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
@@ -426,6 +428,7 @@ async def main():
         fp, before = holder['backup'], holder['before']
         bak = json.load(open(fp, encoding='utf-8'))
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
+        await pwkit.seen_whatsnew(ctx)   # '이번에 바뀐 점' 창은 본 것으로 (pwkit)
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(f'http://127.0.0.1:{port}/otk-schedule/'); await wait_ready(pg)
         await restore(pg, fp, '덮어쓰기')
@@ -445,6 +448,7 @@ async def main():
         await ctx.close()
         # 합치기 — 이 기기에 같은 회차 표가 이미 한 장 있을 때 백업의 다른 장들
         ctx = await b.new_context(viewport={'width': 390, 'height': 844})
+        await pwkit.seen_whatsnew(ctx)   # '이번에 바뀐 점' 창은 본 것으로 (pwkit)
         pg = await ctx.new_page(); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(f'http://127.0.0.1:{port}/otk-schedule/'); await wait_ready(pg)
         NK = holder['pick']['NK']; nrec = json.loads(bak['apps'][NK])

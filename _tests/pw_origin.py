@@ -5,10 +5,11 @@ R = []
 def check(n, ok, info=''):
     R.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (f'  [{info}]' if info else ''))
 from playwright.async_api import async_playwright
+import pwkit   # seen_whatsnew
 B='http://127.0.0.2:8766'
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(channel='chrome'); ctx=await b.new_context(); pg=await ctx.new_page()
+        b=await p.chromium.launch(channel='chrome'); ctx=await b.new_context(); await pwkit.seen_whatsnew(ctx); pg=await ctx.new_page()
         errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
         out=[]; pg.on('request', lambda r: out.append(r.url) if 'musical-otk.github.io' in r.url else None)
         await pg.goto(B+'/otk-test/'); await pg.wait_for_timeout(1000)

@@ -8,10 +8,11 @@
       `<button class="seg-btn${v === t ? ' on' : ''}" onclick="setTheme('${v}')">${n}</button>`).join('');
     document.getElementById('meta-theme').content = t === 'light' ? '#f8f8f6' : '#111118';
   }
-  // 📊 버튼 — 위쪽 줄이 붐비지 않게 기본은 숨기고 설정에서 켠다. 통계는 설정 '내 기록'에서도 연다 (11/27)
+  // 📊 버튼 — 기본은 보이고(12/7, 예전엔 기본 숨김) 설정에서 끈다('hide'). 끈 사람은 그대로 꺼진 채. 통계는 설정 '내 기록'에서도 연다 (11/27)
   const STATS_BTN_KEY = HUB_NS + 'stats_btn';
+  const statsBtnOn = () => localStorage.getItem(STATS_BTN_KEY) !== 'hide';
   function applyStatsBtn() {
-    const on = localStorage.getItem(STATS_BTN_KEY) === 'show';
+    const on = statsBtnOn();
     document.getElementById('stats-btn').hidden = !on;
     fitTabs();
     const seg = document.getElementById('stats-seg');

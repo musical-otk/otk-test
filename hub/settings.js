@@ -8,6 +8,29 @@
       .then(t => { const m = t.match(/otk-schedule-v?(\d+(?:\.\d+)*)/); document.getElementById('set-ver').textContent = 'mu:di ' + (m ? 'v' + m[1] : '') + (IS_TEST_HUB ? ' · 테스트' : ''); })
       .catch(() => {});
   }
+  // ── 이번에 바뀐 점 (0.19, 12/7) ──
+  // 예전 데이터가 있던 기기(HAD_HUB_DATA, apps.js)에서 업데이트 뒤 처음 열 때 한 번만. 새로 온 사람은 바로 본 것으로 적는다.
+  // 어떻게 닫든(✕·확인·바탕·뒤로·사용법 보기) 본 것으로 — 다음 판에서 또 띄우려면 WHATSNEW_ID 만 바꾸고 #ov-whatsnew 글을 고친다
+  const WHATSNEW_ID = '0.19';
+  const WHATSNEW_KEY = HUB_NS + 'seen_whatsnew';
+  function markWhatsNew() { try { lsSet(WHATSNEW_KEY, WHATSNEW_ID); } catch {} }
+  function closeWhatsNew() { markWhatsNew(); document.getElementById('ov-whatsnew').classList.remove('open'); }
+  // 다른 창(아래 창·동명이인 묻기·찾기·관심함)이 열려 있으면 그 위에 띄우지 않고 닫힐 때까지 기다린다 — 오래 걸리면 이번엔 건너뛰고 다음에
+  function whatsNewBusy() {
+    return !!document.querySelector('.overlay.open, #ov-homonym')
+      || !document.getElementById('home-search').hidden || !document.getElementById('home-hearts').hidden;
+  }
+  function showWhatsNew(tries = 0) {
+    if (localStorage.getItem(WHATSNEW_KEY) === WHATSNEW_ID) return;
+    if (whatsNewBusy()) { if (tries < 40) setTimeout(() => showWhatsNew(tries + 1), 1500); return; }
+    document.getElementById('ov-whatsnew').classList.add('open');
+  }
+  // init 끝에서 부른다 — 달력을 그린 뒤 잠깐 있다가
+  function scheduleWhatsNew() {
+    if (localStorage.getItem(WHATSNEW_KEY) === WHATSNEW_ID) return;
+    if (!HAD_HUB_DATA) { markWhatsNew(); return; }
+    setTimeout(showWhatsNew, 1200);
+  }
   // 요청 폼(구글 설문지) — 작품명이 있으면 '새 작품 추가'로 미리 채운다
   const REQUEST_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdFhaJurpoWNMCLFHpoHRobKOl7Rt5tE-QU53BaeDCcKjUfNA/viewform';
   function openRequestForm(name) {
@@ -145,7 +168,7 @@
   // 파일 안의 허브 키는 접두어를 뗀 이름으로 — 실제 허브와 테스트 사본 사이에도 옮길 수 있게
   const OTHER_NS = IS_TEST_HUB ? 'hub_' : 'test_hub_';
   const UNDO_KEY = HUB_NS + 'undo_restore';
-  const HUB_SKIP = ['snapshot', 'last_diff', 'discovered', 'undo_restore', 'device'];
+  const HUB_SKIP = ['snapshot', 'last_diff', 'discovered', 'undo_restore', 'device', 'seen_whatsnew'];   // seen_whatsnew: 기기마다 한 번(12/7) — 백업에 안 담고, 덮어써도 남는다
   // 이 기기 표시 — 사진 없는 백업을 같은 기기에 복원할 때만 사진 번호를 그대로 쓴다(다른 기기면 그 번호는 남의 사진)
   function deviceId() {
     const k = HUB_NS + 'device'; let v = localStorage.getItem(k);

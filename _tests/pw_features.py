@@ -14,9 +14,10 @@ def check(name, ok, info=''):
 NOLIST = "[...document.querySelectorAll('#srch-results .srch-sess > .srch-row, #srch-results .srch-list-hd, #srch-results .ml-run, #srch-results .srch-ev-row')].filter(x=>!x.closest('.mycal')).length"
 
 
-async def page(b, touch=False):
+async def page(b, touch=False, seen=True):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=touch, is_mobile=touch)
     await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+    if seen: await pwkit.seen_whatsnew(ctx)   # '이번에 바뀐 점' 창은 본 것으로 (pwkit) — whatsnew1207 만 끈다
     pg = await ctx.new_page(); pwkit.track(pg)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
@@ -386,7 +387,7 @@ async def extra(b):
         got = await e2("""(()=>{const b=document.getElementById('stats-btn'), vis=()=>b.offsetParent!==null;
           const a0=vis(); openSettings(); applyStatsBtn(); document.getElementById('stats-row').click(); const a1=vis();
           document.getElementById('stats-row').click(); const a2=vis(); closeSettings(); return [a0,a1,a2]})()""")
-        check('📊 버튼: 기본 숨김, 설정에서 보이기·숨기기', got == [False, True, False], got)
+        check('📊 버튼: 기본 보임(12/7), 설정에서 숨기기·보이기', got == [True, False, True], got)
         # 보기 필터 (11/28): 한 줄 + 스위치, 종료된 작품은 접힘, 배우 줄 작품 이름 → 그 작품에서만 빼기(취소선), 모두 켜기는 제목 줄
         got = await e2("""(()=>{const keepH=localStorage.getItem(HEARTS_KEY), keepF=localStorage.getItem(FILTER_KEY);
           const a=getApps()[0]; if(!a) return 'no-app';
@@ -2223,9 +2224,93 @@ async def tabfold1203(b):
     await pg.close()
 
 
+# ── 구역: '이번에 바뀐 점'(0.19) 한 번만 + 📊 버튼 기본 보임 (12/7) ──
+# pwkit.seen_whatsnew 를 부르지 않은 새 창에서. 예전 사용자 = HUB_NS 의 hearts/apps/custom/notes·rec_*·extra_records 또는 <작품>_records
+async def whatsnew1207(b):
+    pg, errs = await page(b, seen=False)
+    ev = pg.evaluate
+    KEY = "HUB_NS+'seen_whatsnew'"
+    is_open = lambda: ev("document.getElementById('ov-whatsnew').classList.contains('open')")
+    async def reload(wait=2600):
+        await pg.reload(); await settle(pg, 1500); await pg.wait_for_timeout(wait)
+
+    # 새 사용자(빈 저장소): 안 뜨고 바로 본 것으로
+    await pg.wait_for_timeout(2600)
+    a = [await is_open(), await ev(f"localStorage.getItem({KEY})")]
+    await reload(); a.append(await is_open())
+    check("새 사용자(빈 저장소)는 '이번에 바뀐 점' 안 뜸, 바로 본 것으로 적음, 다시 열어도 안 뜸", a == [False, '0.19', False], a)
+
+    # 예전 사용자(내 일정 있음, 표시 없음): 한 번 뜸 → ✕ → 다시 열어도 안 뜸
+    await ev("localStorage.clear(); localStorage.setItem(CUSTOM_KEY, JSON.stringify([{id:'w1',kind:'show',name:'가상 연극',date:'2026-12-20',time:'19:30'}]))")
+    await reload()
+    a = [await is_open(), await ev(f"localStorage.getItem({KEY})")]
+    a.append(await ev("""(()=>{const sh=document.querySelector('#ov-whatsnew .sheet'), r=sh.getBoundingClientRect();
+      return [document.querySelector('#ov-whatsnew .settings-title').textContent, document.querySelectorAll('#ov-whatsnew .wn-list li').length,
+        sh.scrollHeight<=sh.clientHeight+1 && r.top>=0, document.documentElement.scrollWidth<=390]})()"""))
+    await pg.click('#ov-whatsnew .settings-close'); await pg.wait_for_timeout(300)
+    a += [await is_open(), await ev(f"localStorage.getItem({KEY})")]
+    await reload(); a.append(await is_open())
+    check("예전 사용자(표시 없음)는 한 번 뜸(제목·5줄·390×844 스크롤 없음) → ✕ 로 닫으면 '0.19' 적고 다시 열어도 안 뜸",
+          a == [True, None, ['이번에 바뀐 점', 5, True, True], False, '0.19', False], a)
+
+    # 전용 앱 기록만 있는 사람도 예전 사용자 / 확인·바탕·뒤로 모두 본 것으로
+    res = []
+    for how in ['ok', 'bg', 'back']:
+        await ev("localStorage.clear(); localStorage.setItem('ikkisup_records','[]')"); await reload()
+        o = await is_open()
+        if how == 'ok': await pg.click('#ov-whatsnew .btn-primary')
+        elif how == 'bg': await pg.mouse.click(195, 30)
+        else: await pg.go_back()
+        await pg.wait_for_timeout(400)
+        res.append([how, o, await is_open(), await ev(f"localStorage.getItem({KEY})")])
+    check("앱 기록만 있어도 뜸, 확인·바탕·뒤로 어느 쪽으로 닫아도 본 것으로", all(r[1:] == [True, False, '0.19'] for r in res), res)
+
+    # 다른 창이 열려 있으면 그 위에 안 뜨고, 닫히면 뜸
+    await ev("localStorage.clear(); localStorage.setItem(CUSTOM_KEY,'[]')")
+    await pg.reload(); await pg.wait_for_function("typeof openSettings==='function' && typeof scheduleWhatsNew==='function'")
+    await ev("openSettings()"); await pg.wait_for_timeout(2600)
+    a = [await is_open()]
+    await ev("closeSettings()"); await pg.wait_for_timeout(1900)
+    a.append(await is_open())
+    check("다른 창(설정)이 열려 있으면 안 뜨고, 닫으면 뜸", a == [False, True], a)
+
+    # '사용법 보기' 도 본 것으로 (guide.html 로 넘어감)
+    await pg.click('#ov-whatsnew .wn-guide'); await pg.wait_for_load_state(); await pg.wait_for_timeout(300)
+    a = [pg.url.endswith('guide.html'), await ev("localStorage.getItem((location.pathname.startsWith('/otk-test/')?'test_hub_':'hub_')+'seen_whatsnew')")]
+    await pg.goto(BASE); await settle(pg, 1500); await pg.wait_for_timeout(2600); a.append(await is_open())
+    check("'사용법 보기' 누르면 guide.html 로 가고 본 것으로, 돌아와도 안 뜸", a == [True, '0.19', False], a)
+
+    # 라이트·다크 390, 라이트 360 모양 (창 넘침 없음)
+    shots = []
+    for theme, w in [('light', 390), ('dark', 390), ('light', 360)]:
+        await ev(f"localStorage.setItem(THEME_KEY,'{theme}'); localStorage.removeItem({KEY})"); await pg.set_viewport_size({'width': w, 'height': 844})
+        await reload()
+        shots.append(await ev(f"""(()=>{{const sh=document.querySelector('#ov-whatsnew .sheet'); return [document.getElementById('ov-whatsnew').classList.contains('open'),
+          sh.scrollHeight<=sh.clientHeight+1, document.documentElement.scrollWidth<={w}, sh.querySelector('.btn-primary').getBoundingClientRect().right<={w}]}})()"""))
+        await pg.screenshot(path=os.path.join(OUT, f'whatsnew_{w}_{theme}.png'))
+        await ev("closeWhatsNew()")
+    check("라이트·다크 390, 라이트 360: 창 뜸·스크롤 없음·가로 넘침 없음", shots == [[True] * 4] * 3, shots)
+    await pg.set_viewport_size({'width': 390, 'height': 844})
+
+    # 📊 버튼: 기본 보임 → 설정에서 끄면 숨김, 다시 열어도 숨김('hide'), 켜면 보임
+    await ev("localStorage.clear()"); await reload(600)
+    vis = lambda: ev("document.getElementById('stats-btn').offsetParent!==null")
+    a = [await vis()]
+    await ev("openSettings(); document.getElementById('stats-row').click(); closeSettings()")
+    a += [await vis(), await ev("localStorage.getItem(STATS_BTN_KEY)")]
+    await reload(600); a.append(await vis())
+    await ev("openSettings(); document.getElementById('stats-row').click(); closeSettings()")
+    a.append(await vis()); await reload(600); a.append(await vis())
+    check("📊 버튼: 기본 보임, 끄면 숨김('hide')·다시 열어도 숨김, 켜면 보임·다시 열어도 보임", a == [True, False, 'hide', False, True, True], a)
+
+    await ev("localStorage.clear()")
+    check("페이지 오류 없음 (이번에 바뀐 점 12/7)", not errs, '; '.join(errs)[:200])
+    await pg.close()
+
+
 # 구역 순서 = 예전 한 줄로 돌던 순서. run.py 가 이 이름으로 나눠 돌린다(OTK_ONLY / --only)
 SECTIONS = [basic, extra, review1129, records1129, daysheet1129, dsrecv1129, form1129, mcal1129, mcal1130, mcalDedup1130,
-            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201]
+            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207]
 # tabfold1203 은 예전부터 불리지 않는다(같은 검사가 pw_review1204.py tabfold 에 있다) — 그대로 둔다
 
 

@@ -14,6 +14,14 @@
   const PREFS_KEY  = HUB_NS + 'prefs';
   const THEME_KEY  = HUB_NS + 'theme';
   const CUSTOM_KEY = HUB_NS + 'custom';
+  // '이번에 바뀐 점'(settings.js) 용 — 이 기기에 예전부터 허브 데이터가 있었나. 시작 코드가 키를 쓰기 전에 맨 먼저 본다 (12/7)
+  // ♥·작품 목록·내 일정·메모·허브 예매 기록(HUB_NS 붙은 것), 또는 전용 앱 기록(<작품>_records)
+  const HAD_HUB_DATA = (() => {
+    try {
+      return Object.keys(localStorage).some(k =>
+        (k.startsWith(HUB_NS) && /^(hearts|apps|custom|notes|extra_records|rec_.+)$/.test(k.slice(HUB_NS.length))) || /^[a-z0-9]+_records$/.test(k));
+    } catch { return false; }
+  })();
   const DOW        = ['일','월','화','수','목','금','토'];
   // 제목·머리 날짜는 모두 'MM/DD(요)' (12/4, DESIGN.md) — 'YYYY-MM-DD' 를 받는다
   const mdDow = ds => `${ds.slice(5, 10).replace('-', '/')}(${DOW[new Date(ds.slice(0, 10) + 'T00:00:00').getDay()]})`;

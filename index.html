@@ -22,7 +22,7 @@
   <div class="header">
     <div class="header-title" onclick="goToToday()">mu:di</div>
     <button class="hbtn" id="set-btn" aria-label="설정" title="설정" onclick="openSettings()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <button class="hbtn" id="stats-btn" onclick="openStats()" title="월별 통계" hidden><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></button>
+    <button class="hbtn" id="stats-btn" onclick="openStats()" title="월별 통계"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></button>
     <button class="hbtn" onclick="openSearch()" title="공연·배우·날짜 찾기" aria-label="찾기"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
     <button class="hbtn hbtn-heart" onclick="openHearts()" title="관심함">❤️</button>
     <button class="hbtn tabs-tog" id="tabs-tog" hidden aria-expanded="false" onclick="toggleTabsOpen()"></button>
@@ -266,7 +266,7 @@
       <div class="section-title">화면</div>
       <div class="set-grp">
         <div class="set-btn set-row set-dow"><span>화면 모드</span><span class="seg-view" id="theme-seg"></span></div>
-        <button class="set-btn set-row" id="stats-row" role="switch" onclick="lsSet(STATS_BTN_KEY, localStorage.getItem(STATS_BTN_KEY) === 'show' ? 'hide' : 'show');applyStatsBtn()"><span>통계 버튼 보이기</span><span id="stats-seg"></span></button>
+        <button class="set-btn set-row" id="stats-row" role="switch" onclick="lsSet(STATS_BTN_KEY, statsBtnOn() ? 'hide' : 'show');applyStatsBtn()"><span>통계 버튼 보이기</span><span id="stats-seg"></span></button>
         <button class="set-btn set-row" id="tabfold-row" role="switch" onclick="setTabFold(tabFold() ? 'fixed' : 'fold')"><span>작품 탭 접어 두기</span><span id="tabfold-seg"></span></button>
         <div class="set-btn set-row set-dow"><span>월간 달력 시작</span><span class="seg-view" id="ws-month"></span></div>
         <div class="set-btn set-row set-dow"><span>주간 달력 시작</span><span class="seg-view" id="ws-week"></span></div>
@@ -335,6 +335,30 @@
       <button class="app-group" onclick="closeHiddenApps();showHearts()">
         <span>탭 표시 설정</span><span class="app-group-caret">›</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- 이번에 바뀐 점 (0.19, 12/7) — 예전 데이터가 있는 기기에서 한 번만. 띄우는 규칙: hub/settings.js showWhatsNew -->
+<div class="overlay" id="ov-whatsnew" onclick="if(event.target===this)closeWhatsNew()">
+  <div class="sheet settings-sheet" role="dialog" aria-labelledby="wn-title">
+    <div class="sheet-handle"></div>
+    <div class="settings-hd">
+      <div class="settings-title" id="wn-title">이번에 바뀐 점</div>
+      <button class="settings-close" onclick="closeWhatsNew()" aria-label="닫기">✕</button>
+    </div>
+    <div class="settings-body wn-body">
+      <ul class="wn-list">
+        <li><b>새 화면 디자인</b><br>달력·날짜 창·찾기 화면을 더 깔끔하고 읽기 쉽게 바꿨어요</li>
+        <li><b>작품 탭 자리</b><br>작품 탭이 아이콘 아래 줄로 내려와 더 넓어졌어요. 많으면 설정에서 접어 둘 수 있어요</li>
+        <li><b>찾기 달력</b><br>작품이나 배우를 열면 회차를 달력으로 보고, 내 일정과 겹치는 날도 같이 봐요</li>
+        <li><b>표마다 따로 기록</b><br>예매·미정·양도와 메모를 표 한 장마다 적어요. 적어 둔 표는 날짜 창에서 눌러 고쳐요</li>
+        <li><b>📊 월별 통계</b><br>달마다 몇 번 보는지, 어떤 배우를 많이 보는지 봐요. 위쪽 📊 버튼을 눌러요</li>
+      </ul>
+      <div class="wn-btns">
+        <a class="btn-cancel wn-guide" href="guide.html" onclick="markWhatsNew()">사용법 보기</a>
+        <button class="btn-primary" onclick="closeWhatsNew()">확인</button>
+      </div>
     </div>
   </div>
 </div>

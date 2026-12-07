@@ -17,6 +17,7 @@ async def main():
         b = await p.chromium.launch(channel='chrome')
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
         await pwkit.netcache(ctx)   # github 데이터는 하루짜리 로컬 캐시에서
+        await pwkit.seen_whatsnew(ctx)   # '이번에 바뀐 점' 창은 본 것으로 (pwkit)
         pg = await ctx.new_page(); pwkit.track(pg)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))

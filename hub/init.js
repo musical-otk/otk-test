@@ -133,7 +133,7 @@
     renderFrames();
     await migratePhotosToIndexedDB();
     const apps = getApps();
-    if (!apps.length) { refreshStatus(); renderTabs(); renderCalendar(); discoverApps(true).then(migrateExtraShows).then(migrateDataToApps).then(adoptBookedApps).then(syncActorWorks, syncActorWorks).then(takeHashAdd).then(() => peopleReady).then(askHomonymHearts); return; }
+    if (!apps.length) { refreshStatus(); renderTabs(); renderCalendar(); scheduleWhatsNew(); discoverApps(true).then(migrateExtraShows).then(migrateDataToApps).then(adoptBookedApps).then(syncActorWorks, syncActorWorks).then(takeHashAdd).then(() => peopleReady).then(askHomonymHearts); return; }
     // 스케줄 로드 실패를 조용히 삼키지 않는다. 어떤 앱이 안 떴는지 알려준다.
     const failed = [];
     await Promise.all(apps.map(async app => {
@@ -149,6 +149,7 @@
     renderTabs();          // 스케줄이 있어야 '공연 종료' 판정이 되므로 다시 그린다
     renderCalendar();
     loadEvents(apps);      // 주간 보기에 붙일 특전·이벤트 (백그라운드)
+    scheduleWhatsNew();    // 0.19 '이번에 바뀐 점' — 예전 사용자에게 한 번 (settings.js)
 
     // 새 작품 자동 발견 (백그라운드, 실패해도 조용히) → 관심 배우가 나오는 새 작품을 달력에
     discoverApps(true).then(() => { syncPresetIcons(); renderTabs(); }).then(migrateExtraShows).then(migrateDataToApps).then(adoptBookedApps).then(syncActorWorks, syncActorWorks).then(takeHashAdd).then(() => peopleReady).then(askHomonymHearts);   // 새로 읽은 이름을 바로 탭에
@@ -178,13 +179,13 @@
   _pvImg.addEventListener('dblclick', (e) => { e.stopPropagation(); pvToggleZoom(); });
 
   // 뒤로가기 버튼: 오버레이 닫기 (PWA 앱 종료 방지)
-  const OVERLAY_CLOSE_ORDER = ['ov-photo-view','ov-note','ov-custom','ov-extra-rec','ov-ev','ov-app-form','ov-filter','ov-hidden','ov-settings','ov-detail'];
+  const OVERLAY_CLOSE_ORDER = ['ov-photo-view','ov-note','ov-custom','ov-extra-rec','ov-ev','ov-app-form','ov-filter','ov-hidden','ov-whatsnew','ov-settings','ov-detail'];
   history.pushState({pwa:true}, '');
   window.addEventListener('popstate', () => {
     history.pushState({pwa:true}, '');
     for (const id of OVERLAY_CLOSE_ORDER) {
       const el = document.getElementById(id);
-      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else if (id === 'ov-custom') closeCustomForm(); else if (id === 'ov-extra-rec') closeExtraRec(); else if (id === 'ov-ev') closeEvSheet(); else el.classList.remove('open'); return; }   // 메모·내 일정·기록 창은 날짜 상세에서 열었으면 그리로
+      if (el?.classList.contains('open')) { if (id === 'ov-note') closeNoteForm(); else if (id === 'ov-custom') closeCustomForm(); else if (id === 'ov-extra-rec') closeExtraRec(); else if (id === 'ov-ev') closeEvSheet(); else if (id === 'ov-whatsnew') closeWhatsNew(); else el.classList.remove('open'); return; }   // 메모·내 일정·기록 창은 날짜 상세에서 열었으면 그리로
     }
     if (!document.getElementById('home-search').hidden) { closeSearch(); return; }
     if (!document.getElementById('home-hearts').hidden) { closeHearts(); return; }

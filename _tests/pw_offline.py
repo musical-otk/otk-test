@@ -2,6 +2,7 @@
 # 실행: PYTHONIOENCODING=utf-8 python _tests/pw_offline.py
 import sys, os, re, asyncio
 from playwright.async_api import async_playwright
+import pwkit   # seen_whatsnew
 BASE = os.environ.get('OTK_BASE', 'http://127.0.0.1:8765/otk-test/')  # 워크트리 검사: OTK_BASE=http://127.0.0.1:8765/<폴더>/
 R = []
 def check(name, ok, info=''):
@@ -11,6 +12,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome')
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='allow')
+        await pwkit.seen_whatsnew(ctx)   # '이번에 바뀐 점' 창은 본 것으로 (pwkit)
         pg = await ctx.new_page()
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(BASE); await pg.wait_for_timeout(1500)

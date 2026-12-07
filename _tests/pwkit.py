@@ -141,6 +141,19 @@ def warm(workers=16):
     return sum(res), len(res) - sum(res)
 
 
+# 0.19 '이번에 바뀐 점' 창(hub/settings.js WHATSNEW_ID) — 꾸민 데이터로 시작하는 옛 검사가 이 창에 막히지 않게
+# 컨텍스트마다 '이미 봤음'을 미리 적는다. 새 판에서 WHATSNEW_ID 를 바꾸면 여기 값도 같이 바꾼다.
+# 이 창 자체를 보는 검사(pw_features.whatsnew1207)는 이걸 부르지 않는다
+WHATSNEW_ID = '0.19'
+SEEN_WHATSNEW_JS = ("try{for(const k of ['hub_seen_whatsnew','test_hub_seen_whatsnew'])"
+                    "if(!localStorage.getItem(k))localStorage.setItem(k,'%s')}catch(e){}" % WHATSNEW_ID)
+
+
+async def seen_whatsnew(ctx):
+    """컨텍스트의 모든 페이지가 열리기 전에 '이번에 바뀐 점'을 본 것으로 적는다(옛 검사용, 명시적으로 부른다)."""
+    await ctx.add_init_script(SEEN_WHATSNEW_JS)
+
+
 async def netcache(ctx):
     """컨텍스트의 github 요청을 로컬 캐시로. 페이지에서 따로 건 route(pg.route)가 먼저다."""
     if LIVE: return
