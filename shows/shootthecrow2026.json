@@ -11,6 +11,17 @@
     "yes24": "https://m.ticket.yes24.com/Perf/61029"
   },
   "alias": "슛더크로우 숏더크로우 Shoot the Crow",
+  "rewatch": {
+    "card": [
+      {
+        "count": 5,
+        "reward": "쿠폰팩 (40% 할인권 1매, 50% 할인권 2매)"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HWVkrxaagAArz3A.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "dingding",

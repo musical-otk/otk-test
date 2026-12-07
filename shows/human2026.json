@@ -10,6 +10,25 @@
     "yes24": "https://m.ticket.yes24.com/Perf/60772",
     "ticketlink": "https://www.ticketlink.co.kr/product/66527"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "포토카드"
+      },
+      {
+        "count": 5,
+        "reward": "40% 할인권 + 50% 할인권"
+      },
+      {
+        "count": 7,
+        "reward": "대본집 or 실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HWzyN-2aAAAHrND.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "dazai",

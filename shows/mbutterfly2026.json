@@ -10,6 +10,17 @@
     "nol": "https://nol.yanolja.com/ticket/products/26011453",
     "yes24": "https://m.ticket.yes24.com/Perf/59565"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 7,
+        "reward": "르네 3인 중 1인 친필 도장 선택"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HSy-qhBbcAAK0w5.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "rene",

@@ -9,6 +9,25 @@
   "tickets": {
     "ticketlink": "https://www.ticketlink.co.kr/product/65738"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 1매"
+      },
+      {
+        "count": 5,
+        "reward": "50% 할인권 1매"
+      },
+      {
+        "count": 7,
+        "reward": "대본집 or 미니 실황 OST (택1)"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HSOPeJ9bMAEQla4.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "jeyoung",

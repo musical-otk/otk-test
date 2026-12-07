@@ -10,6 +10,25 @@
     "nol": "https://nol.yanolja.com/ticket/products/26015729",
     "yes24": "https://m.ticket.yes24.com/Perf/60940"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인쿠폰 1매"
+      },
+      {
+        "count": 5,
+        "reward": "50% 할인쿠폰 1매"
+      },
+      {
+        "count": 7,
+        "reward": "실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HWLqdIDbgAA_Q8k.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "agatha",

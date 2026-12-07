@@ -6,6 +6,25 @@
   "startDate": "2026-12-19",
   "endDate": "2027-02-28",
   "official": "https://x.com/mhicon_musical",
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "'다음 원고' 40% 할인권 1매"
+      },
+      {
+        "count": 5,
+        "reward": "도둑맞은 책 미니 악보집 교환권"
+      },
+      {
+        "count": 7,
+        "reward": "지정 배우 폴라로이드 교환권"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HW1gJD0aUAAmRUr.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "dongyoon",

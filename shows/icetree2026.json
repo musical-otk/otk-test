@@ -10,6 +10,21 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/66844",
     "yes24": "https://m.ticket.yes24.com/Perf/61028"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 5,
+        "reward": "지정 폴라로이드 1매"
+      },
+      {
+        "count": 7,
+        "reward": "실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HWFZabva8AAH4Z1.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "anatoje",

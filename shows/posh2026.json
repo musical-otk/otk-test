@@ -10,6 +10,22 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/66150",
     "yes24": "https://m.ticket.yes24.com/Perf/60526"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "일반석 40% 할인권 2매"
+      },
+      {
+        "count": 7,
+        "reward": "배우 지정 폴라로이드 1매"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HT7P0zbbMAEMB9r.jpg",
+      "https://pbs.twimg.com/media/HT7P0zbbUAAUaDs.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "chris",

@@ -11,6 +11,22 @@
     "yes24": "https://m.ticket.yes24.com/Perf/61187"
   },
   "alias": "하트셉수트 재연 Hatshepsut 하셉",
+  "rewatch": {
+    "card": [
+      {
+        "count": 4,
+        "reward": "40% 할인권 2매"
+      },
+      {
+        "count": 8,
+        "reward": "모래알 멤버십 키트"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HW4t_RcbIAAIc7n.jpg",
+      "https://pbs.twimg.com/media/HW4t_lXagAA2z_c.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "HATSHEPSUT",

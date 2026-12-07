@@ -10,6 +10,21 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/65623",
     "nol": "https://nol.yanolja.com/ticket/products/26013198"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "50% 할인권 1매"
+      },
+      {
+        "count": 5,
+        "reward": "개인 폴라로이드 1매"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HWlNex5bsAA1YwF.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "a",

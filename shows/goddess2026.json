@@ -9,6 +9,21 @@
   "tickets": {
     "nol": "https://nol.yanolja.com/ticket/products/26014511"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 4,
+        "reward": "40% 할인권 1매, 50% 할인권 1매"
+      },
+      {
+        "count": 8,
+        "reward": "NFC 키링(실황 OST)"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HUWoTgIbkAE0P0t.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "hanyb",

@@ -9,6 +9,21 @@
   "tickets": {
     "ticketlink": "https://www.ticketlink.co.kr/product/66282"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 1매, 50% 할인권 1매"
+      },
+      {
+        "count": 6,
+        "reward": "실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HUpTO2RbAAADlHL.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "n1",

@@ -9,6 +9,26 @@
   "tickets": {
     "yes24": "https://m.ticket.yes24.com/Perf/59650"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "다꾸 스티커 1매"
+      },
+      {
+        "count": 6,
+        "reward": "40% 할인권 1매 + 증빙프리패스권 1매"
+      },
+      {
+        "count": 9,
+        "reward": "미공개 공연사진 캐릭터 포스터(배우 9인 1세트) + 두 마리 까마귀 음원"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HSpbUjbaoAEMfYW.jpg",
+      "https://pbs.twimg.com/media/HSpbVBUbwAAterj.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "tybalt",

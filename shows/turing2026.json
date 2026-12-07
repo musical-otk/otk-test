@@ -9,6 +9,21 @@
   "tickets": {
     "nol": "https://nol.yanolja.com/ticket/products/26014988"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 2매"
+      },
+      {
+        "count": 7,
+        "reward": "미니 실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HVCJwuob0AAC0hI.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "turing",

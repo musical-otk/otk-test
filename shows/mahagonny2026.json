@@ -10,6 +10,21 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/65819",
     "yes24": "https://m.ticket.yes24.com/Perf/60316"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 5,
+        "reward": "지정 폴라로이드 1매"
+      },
+      {
+        "count": 7,
+        "reward": "실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HWLco1ubUAAWlSa.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "guest",

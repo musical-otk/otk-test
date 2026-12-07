@@ -9,6 +9,17 @@
   "tickets": {
     "nol": "https://nol.yanolja.com/ticket/products/26016227"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "50% 할인권 1매"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HW4uUK8aEAADe4Z.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "ryo",

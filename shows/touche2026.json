@@ -11,6 +11,17 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/66578"
   },
   "alias": "투셰 Touche 투세",
+  "rewatch": {
+    "card": [
+      {
+        "count": 5,
+        "reward": "50% 할인권 & MINI OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HYMQ2nPbYAAeLZN.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "gungyu",

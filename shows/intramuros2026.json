@@ -13,6 +13,21 @@
   "lastShows": {
     "홍나현": "2027-01-10 18:00"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 4,
+        "reward": "전석 40% 할인권 2매"
+      },
+      {
+        "count": 7,
+        "reward": "스토리북 & 전석 50% 할인권 1매"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HUFjawxbIAAHTNo.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "ange",

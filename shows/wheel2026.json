@@ -9,6 +9,21 @@
   "tickets": {
     "ticketlink": "https://www.ticketlink.co.kr/product/65502"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권"
+      },
+      {
+        "count": 6,
+        "reward": "50% 할인권 + 미니 실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HUfw8JkaUAAe9io.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "hans",

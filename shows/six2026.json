@@ -9,6 +9,18 @@
   "tickets": {
     "yes24": "https://m.ticket.yes24.com/Perf/60484"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 6,
+        "reward": "SIX 쿠폰팩 (30% 2매, 40% 1매, 50% 1매)"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HW4uJpca8AE8jkl.jpg",
+      "https://pbs.twimg.com/media/HW4uKA6aIAAMs48.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "aragon",

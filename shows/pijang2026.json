@@ -10,6 +10,22 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/66613",
     "yes24": "https://m.ticket.yes24.com/Perf/60863"
   },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 2매"
+      },
+      {
+        "count": 6,
+        "reward": "미니 실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HV1xTpebUAAC0HX.jpg",
+      "https://pbs.twimg.com/media/HV1xTpfagAAnDYn.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "dan",
