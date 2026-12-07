@@ -161,6 +161,48 @@
       "marcin": "김지욱",
       "alicia": "윤수아",
       "lech": "송정훈"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "14:00",
+      "marie": "김려원",
+      "anne": "전민지",
+      "pierre": "임별",
+      "ruben": "박시원",
+      "josh": "옥경민",
+      "paul": "박영빈",
+      "amelia": "홍산하",
+      "marcin": "김지욱",
+      "alicia": "장희원",
+      "lech": "김보근"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "18:30",
+      "marie": "이정화",
+      "anne": "강혜인",
+      "pierre": "임별",
+      "ruben": "박시원",
+      "josh": "옥경민",
+      "paul": "박영빈",
+      "amelia": "홍산하",
+      "marcin": "김지욱",
+      "alicia": "장희원",
+      "lech": "김보근"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "14:00",
+      "marie": "이정화",
+      "anne": "전민지",
+      "pierre": "임별",
+      "ruben": "박시원",
+      "josh": "옥경민",
+      "paul": "박영빈",
+      "amelia": "홍산하",
+      "marcin": "김지욱",
+      "alicia": "장희원",
+      "lech": "김보근"
     }
   ],
   "events": [
@@ -187,6 +229,30 @@
       "color": "#4F7F6A",
       "description": "익산",
       "url": "https://x.com/livecorp2011/status/2108075250202091631"
+    },
+    {
+      "name": "공연장: 강릉아트센터 사임당홀",
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-10",
+      "color": "#4F7F6A",
+      "description": "강릉",
+      "url": "https://x.com/livecorp2011/status/2129908801310761124"
+    },
+    {
+      "name": "무대인사",
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-10",
+      "color": "#4F7F6A",
+      "description": "매 회차 공연 종료 후",
+      "url": "https://x.com/livecorp2011/status/2129908801310761124"
+    },
+    {
+      "name": "럭키드로우",
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-10",
+      "color": "#4F7F6A",
+      "description": "매 회차 공연 종료 후 · LED 보틀 5개, 해당 회차 배우 사인 포스터 회차당 5장",
+      "url": "https://x.com/livecorp2011/status/2129908801310761124"
     }
   ]
 }
