@@ -1632,7 +1632,7 @@ async def mcalB2D1_1130(b):
     grp = await es("""(()=>{const sess=document.querySelector('.srch-sess'); if(!sess) return 'no sess'; const kids=[...sess.children].filter(k=>k.matches('.ml-run,.srch-row:not(.ml-mine)'));
       const runs=kids.filter(k=>k.classList.contains('ml-run')), rows=kids.filter(k=>!k.classList.contains('ml-run'));
       const W=catalog('all').works.find(w=>w.id===_B.W); const evl=runs[0]?(runs[0].querySelector('.ml-evl')||{}).textContent||'':'';
-      const keys=rows.map(r=>r.dataset.ds); const md=ds=>+ds.slice(5,7)+'/'+(+ds.slice(8));
+      const keys=rows.map(r=>r.dataset.ds); const md=ds=>ds.slice(5,7)+'/'+ds.slice(8,10);   // 12/6 B10 부터 날짜는 MM/DD
       const multi=new Set(rows.map(r=>r.dataset.w)).size>1;
       return [runs.length===1, kids[0]===runs[0], keys.join()===[...keys].sort().join(), multi, rows.every(r=>!!r.querySelector('.ml-c .ml-mn')),
         evl.includes('시험 위크')&&evl.includes(md(_B.r1))&&!!runs[0].querySelector('.ml-evl i')&&runs[0].textContent.includes(W.icon), !evl.includes('시험 단독')]})()""")
