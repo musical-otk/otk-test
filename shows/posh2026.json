@@ -1991,6 +1991,39 @@
       "color": "#8A6D3B",
       "description": "이벤트 캘린더 기준 기간 (세부 진행 내용은 추후 공식 SNS 안내 예정)",
       "url": "https://x.com/doublek_ent/status/2127311671249006686"
+    },
+    {
+      "name": "스페셜 만찬회",
+      "startDate": "2027-01-08",
+      "endDate": "2027-01-08",
+      "color": "#8A6D3B",
+      "times": [
+        "20:00"
+      ],
+      "description": "캐스팅표 표시 회차 (세부 내용은 추후 안내)",
+      "url": "https://x.com/doublek_ent/status/2129772899191976054"
+    },
+    {
+      "name": "스페셜 만찬회",
+      "startDate": "2027-01-15",
+      "endDate": "2027-01-15",
+      "color": "#8A6D3B",
+      "times": [
+        "20:00"
+      ],
+      "description": "캐스팅표 표시 회차 (세부 내용은 추후 안내)",
+      "url": "https://x.com/doublek_ent/status/2129772899191976054"
+    },
+    {
+      "name": "스페셜 만찬회",
+      "startDate": "2027-01-22",
+      "endDate": "2027-01-22",
+      "color": "#8A6D3B",
+      "times": [
+        "20:00"
+      ],
+      "description": "캐스팅표 표시 회차 (세부 내용은 추후 안내)",
+      "url": "https://x.com/doublek_ent/status/2129772899191976054"
     }
   ]
 }
