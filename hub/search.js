@@ -420,9 +420,27 @@
     const d = new Date(ds + 'T00:00:00');
     showEvSheet(`${w.icon ? w.icon + ' ' : ''}${w.name}`,
       evCast(w, s) + evRecHtml(w, s) +
-      (first ? [first, ...evs.filter(e => e !== first)].map(e => evItem(e, false, evAllWhen(w, e))).join('') : '') +
+      (first ? [first, ...evs.filter(e => e !== first)].map(e => evSessItem(w, e)).join('') : '') +
       `<div class="ev-foot">${evCopyBtn(w, s)}${evRecBtn(w, s)}${(app => app && app.appUrl && app.kind !== 'data' && app.kind !== 'extra'
         ? `<button class="ev-btn ev-go" onclick="leaveEvSheet();openAppAt('${w.id}','${ds}','${time}')">전용 페이지 ›</button>` : '')(getApps().find(a => a.id === w.id) || allPresets().find(a => a.id === w.id))}</div>`, `${evMd(ds)}(${DOW[d.getDay()]}) ${time}`);
+  }
+  // 회차마다 내용이 다른 이벤트(멤버십카드 버전·커튼콜 넘버)는 날짜만 늘어놓으면 다 같은 내용처럼 읽혔다(12/7 V에버 멤버십카드).
+  // '이 회차: 다른 부분' + 공통 문장, 날짜 대신 '총 n회 · 회차마다 다름 전체 보기 ›' → 이벤트 창(날짜별 목록). 내용이 같으면 날짜 나열 그대로
+  function evSessItem(w, e) {
+    const sib = eventsOf(w).filter(x => x.name === e.name), split = sib.length > 1 && evSplitDesc(sib);
+    if (!split) return evItem(e, false, evAllWhen(w, e));
+    const d = e.description || '', m = split.mid(d);
+    let rest = d.replace(m, '').trim().replace(/^[,·—/]\s*|\s*[,·—/]$/g, '');
+    if (rest[0] === '(' && evTailParen(rest) === 0) rest = rest.slice(1, -1).trim();
+    const n = sib.reduce((t, x) => t + Math.max(1, (x.times || []).length), 0);
+    return evItem({ ...e, description: `이 회차: ${m}` + (rest ? '\n' + rest : '') }, false,
+      `총 ${n}회 · 회차마다 다름 <button class="ev-all" onclick="evOpenAll('${w.id}','${jsq(e.name)}')">전체 보기 ›</button>`);
+  }
+  function evOpenAll(id, name) {
+    const w = evWorkOf(id); if (!w) return;
+    const stack = [..._evStack, _evCur].filter(Boolean);
+    openEvGroupG({ w, name, list: eventsOf(w).filter(x => x.name === name) }, true);
+    _evStack = stack;   // 닫으면 이 회차 자세히로
   }
   // 정보 복사 — 날짜 상세 표 줄과 같은 규칙: 앞으로의 예매·미정 표가 있을 때만(양도·지난 회차 없음). 그 표 좌석으로
   const evCopyBtn = (w, s) => {
@@ -442,7 +460,7 @@
   }
   function openEvGroup(gi) { const g = _evGroups[gi]; if (g) openEvGroupG(g); }
   // g 를 그대로 받는다 — 돌아올 때 찾기 목록이 다시 그려져 _evGroups 번호가 바뀌어도 같은 이벤트로
-  function openEvGroupG(g) {
+  function openEvGroupG(g, fromSess) {
     const restoring = _evRestoring;
     if (!restoring) _evStack = [];
     _evCur = { t: 'grp', g };
@@ -471,7 +489,7 @@
         : list.filter((e, i) => list.findIndex(x => (x.description || '') === (e.description || '')) === i)
         .map(e => evItem({ ...e, urls: [...new Set(list.filter(x => (x.description || '') === (e.description || '')).map(x => x.url).filter(Boolean))] }, rows.length > 0)).join('')) + sess +
       `<div class="ev-foot"><button class="ev-btn ev-plain" onclick="evToWork('${w.id}')">작품 보기 ›</button></div>`);
-    if (!restoring) pushRecent({ t: 'q', n: name });   // 이벤트는 친 글자 말고 이벤트 이름
+    if (!restoring && !fromSess) pushRecent({ t: 'q', n: name });   // 이벤트는 친 글자 말고 이벤트 이름
   }
   function backSearch() { _srchSel = null; const q = document.getElementById('srch-q'); if (q) q.value = _srchBackQ; renderSearch(); }
   // 🔍 는 열고 닫기를 오간다. 다른 탭(앱)에 있으면 달력으로 돌아와서 연다

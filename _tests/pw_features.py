@@ -2226,6 +2226,28 @@ async def tabfold1203(b):
 
 # ── 구역: '이번에 바뀐 점'(0.19) 한 번만 + 📊 버튼 기본 보임 (12/7) ──
 # pwkit.seen_whatsnew 를 부르지 않은 새 창에서. 예전 사용자 = HUB_NS 의 hearts/apps/custom/notes·rec_*·extra_records 또는 <작품>_records
+async def evSess1207(b):
+    # 회차마다 내용이 다른 이벤트: 회차 자세히는 '이 회차: …' + 공통 문장, 날짜 나열 대신 '전체 보기 ›' → 이벤트 창, 닫으면 회차 자세히로 (12/7 V에버 멤버십카드)
+    # 데이터: 테스트 사본 shows/wheel2026.json '스페셜 커튼콜 데이' 9회 (12/9 16:00 = M1 안부)
+    pg, errs = await page(b)
+    ev = pg.evaluate
+    await ev("openSearch()"); await settle(pg, 1500)   # 공연 정보는 찾기를 열 때 받는다
+    await pg.wait_for_function("catalog('all').works.some(w=>w.id==='show_wheel2026'&&eventsOf(w).length)", timeout=15000)
+    await ev("closeSearch()")
+    r = await ev("""(()=>{const w=catalog('all').works.find(w=>w.id==='show_wheel2026'); if(!w) return null;
+      openEvSess(w.id,'2026-12-09','16:00','','스페셜 커튼콜 데이'); const it=[...document.querySelectorAll('#ov-ev .ev-item')].find(x=>x.textContent.includes('스페셜 커튼콜 데이'));
+      return it && [it.querySelector('.ev-item-desc').innerText, it.querySelector('.ev-item-when').innerText]})()""")
+    check("회차 자세히: '이 회차: M1 안부' + 공통 문장, '총 9회 · 회차마다 다름 전체 보기 ›'",
+          bool(r) and r[0].startswith('이 회차: M1 안부\n') and '커튼콜 종료 후' in r[0] and '안부 (' not in r[0] and r[1].startswith('총 9회 · 회차마다 다름') and '전체 보기' in r[1], r)
+    if r:
+        await pg.click('#ov-ev .ev-all'); await pg.wait_for_timeout(500)
+        g = await ev("[document.querySelectorAll('#ov-ev .ev-sess-note').length, document.querySelector('#ov-ev').innerText.includes('M13 그래도 돼')]")
+        await ev("closeEvSheet()"); await pg.wait_for_timeout(500)
+        back = await ev("document.getElementById('ov-ev').classList.contains('open') && !!document.querySelector('#ov-ev .ev-all')")
+        check("'전체 보기 ›' → 이벤트 창에 회차마다 넘버, 닫으면 회차 자세히로", g[0] >= 2 and g[1] and back, [g, back])
+    check('evSess1207 콘솔 에러 없음', not errs, errs)
+    await pg.context.close()
+
 async def whatsnew1207(b):
     pg, errs = await page(b, seen=False)
     ev = pg.evaluate
@@ -2310,7 +2332,7 @@ async def whatsnew1207(b):
 
 # 구역 순서 = 예전 한 줄로 돌던 순서. run.py 가 이 이름으로 나눠 돌린다(OTK_ONLY / --only)
 SECTIONS = [basic, extra, review1129, records1129, daysheet1129, dsrecv1129, form1129, mcal1129, mcal1130, mcalDedup1130,
-            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207]
+            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207, evSess1207]
 # tabfold1203 은 예전부터 불리지 않는다(같은 검사가 pw_review1204.py tabfold 에 있다) — 그대로 둔다
 
 

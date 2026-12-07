@@ -52,6 +52,7 @@ MAP = {
     'features:mcalC_1201':    'calendar catalog search tabs',
     'features:mcalBars_1201': 'catalog search tabs',
     'features:mcalMine_1201': 'calendar catalog custom search tabs',
+    'features:evSess1207':    'search',
     'features:whatsnew1207':  'apps prefs settings init restore-stats',
     'review:bugs':            'catalog custom search tabs',
     'review:records':         'calendar catalog extra search settings tabs restore-stats',
