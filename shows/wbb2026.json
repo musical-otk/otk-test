@@ -7,6 +7,26 @@
   "endDate": "2027-03-07",
   "official": "https://x.com/tank_of_fire",
   "alias": "WBB 위 바로우드 브로큰니스",
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 1매"
+      },
+      {
+        "count": 5,
+        "reward": "50% 할인권 1매"
+      },
+      {
+        "count": 7,
+        "reward": "포토카드 & 스페셜 포스터 3종"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HW--gBEa4AAZz-w.jpg",
+      "https://pbs.twimg.com/media/HW--gBFbgAAAZKW.jpg"
+    ]
+  },
   "roles": [
     {
       "key": "HENRY",
