@@ -809,7 +809,7 @@
       if (!groups.length && !evl) return '';
       return `<div class="srch-cast">${groups.map(g => `<div class="srch-cast-row">
           ${g.label ? `<span class="srch-cast-lbl">${g.label}</span>` : ''}
-          ${g.names.map(n => `<button class="srch-chip${_srchActors.has(n) ? ' on' : ''}" onclick="toggleSrchActor('${jsq(n)}')">${n}</button>`).join('')}
+          ${g.names.map(n => `<button class="srch-chip${_srchActors.has(n) ? ' on' : ''}" onclick="toggleSrchActor('${jsq(n)}')">${escHtml(bareName(n))}</button>`).join('')}
         </div>`).join('')}${evl ? `<div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div>` : ''}</div>`;
     };
     // 회차 목록 — 달력에 넣지 않아도 본다. 지난 회차는 접어 둔다. withIcon: 배우 카드 — 켠 작품이 둘 이상이면 줄마다 작품 아이콘·이름
