@@ -311,5 +311,22 @@
       "ango": "손유동"
     }
   ],
-  "events": []
+  "events": [
+    {
+      "name": "커튼콜 위크",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-27",
+      "color": "#7A1212",
+      "description": "커튼콜이 시작되는 시점부터 플래시 없는 사진·영상 촬영 가능 (촬영을 위한 좌석 이동·삼각대 설치 불가)",
+      "url": "https://x.com/arthus_initium/status/2130150380071981089"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2026-12-29",
+      "endDate": "2027-01-03",
+      "color": "#7A1212",
+      "description": "공연 종료 후 스페셜 커튼콜 진행, 플래시 없이 사진·영상 촬영 가능 (시연 넘버 및 상세 공지는 추후 공지)",
+      "url": "https://x.com/arthus_initium/status/2130150380071981089"
+    }
+  ]
 }
