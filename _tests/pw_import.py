@@ -89,6 +89,49 @@ async def main():
         check('이끼숲 앱이 오류 없이 열림', not aerr, '; '.join(aerr)[:200])
         check('이끼숲 앱 화면에 가져온 좌석', 'A열 16번' in await ap.evaluate("document.body.innerText"))
         await ap.screenshot(path=os.path.join(OUT, 'ikkisup_after_import.png'))
+        await ap.close()
+        # ── 빈 좌석·가격 채우기 (12/8) ── 좌석 없이 적어 둔 표에 붙여넣은 좌석·가격을 채운다. 상태·메모는 그대로
+        await ev("localStorage.clear()"); await pg.reload(); await settle(pg, 3000)
+        setup = await ev("""async()=>{await ensureCatalog();await loadSeatPlans();
+          await addPresetById('show_hatshepsut2026',true);await addPresetById('app_ikkisup',true);
+          const w=catalog('all').works.find(x=>x.id==='show_hatshepsut2026'), S=rowsOf(w).slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,3);
+          const a=getApps().find(x=>x.id==='app_ikkisup'), R=(await fetch(a.scheduleUrl).then(r=>r.json()))[0];
+          localStorage.setItem(recKeyOf('show_hatshepsut2026'),JSON.stringify([
+            {id:'a',date:S[0].date,time:S[0].time,status:'양도',transferTo:'친구',memo:'원래 메모'},
+            {id:'b',date:S[1].date,time:S[1].time,status:'',seatZone:'C',seatNumber:5,price:50000,memo:'있는 좌석'},
+            {id:'c',date:S[2].date,time:S[2].time,status:'',tentative:true}]));
+          localStorage.setItem('ikkisup_records',JSON.stringify([{id:'e1',date:R.date,time:R.time,isBooked:false,status:'관람',memo:'앱 메모',seatFloor:null,seatZone:null,seatNumber:null,price:null,rating:3}]));
+          const row=(n,s,seat,price)=>({name:n,date:s.date,time:s.time,seat,price});
+          return JSON.stringify([row('하트셉수트',S[0],'B열 3번',66000),row('하트셉수트',S[1],'C열 5번',70000),
+            row('하트셉수트',S[2],'D열 1번',55000),row('하트셉수트',S[2],'D열 2번',55000),row('이끼숲',R,'A16',45000)])}""")
+        got = await ev("""async(txt)=>{openSettings();openPaste();document.getElementById('paste-text').value=txt;await readPaste();
+          const L=impPlan().list.map(x=>[x.r['좌석'],x.state,x.kind]);const box=document.getElementById('set-import');
+          const line=[...box.querySelectorAll('.imp-row')].map(e=>[e.innerText.replace(/\\s+/g,' ').trim(),e.querySelector('input').checked]);
+          const tags=[...box.querySelectorAll('.imp-item')].map(e=>[e.querySelector('.imp-item-tag').textContent,e.classList.contains('off'),!!e.querySelector('input')]);
+          return [L,line,tags,box.querySelector('.imp-note:last-of-type')?.innerText||'']}""", setup)
+        check('빈 좌석 표 → 좌석 채움 · 같은 좌석 표 → 이미 있음 · 2줄에 빈 표 1장 → 채움+새 표 · 전용 앱도 채움',
+              got[0] == [['B열 3번', 'fill', 'match'], ['C열 5번', 'have', 'match'], ['D열 1번', 'fill', 'match'], ['D열 2번', 'new', 'match'], ['A16', 'fill', 'match']], got[0])
+        check("'빈 좌석·가격 채우기 3' 줄이 예매 기록과 공연 일정 사이에 켜져 있음",
+              [x[0] for x in got[1]][:3] == ['mu:di 회차에 예매 기록으로 1', '빈 좌석·가격 채우기 3', '🎭 공연 일정으로 (다른 시즌·없는 작품) 0'] and got[1][1][1] is True, got[1])
+        check("목록에 '좌석 채움' 3줄(회색 아님·체크 있음), 이미 있음 1", sorted(t for t in got[2] if t[0] == '좌석 채움') == [['좌석 채움', False, True]] * 3
+              and sum(1 for t in got[2] if t[0] == '이미 있음') == 1, got[2])
+        await (await pg.query_selector('#set-import')).screenshot(path=os.path.join(OUT, 'import_fill.png'))
+        await ev("applyImport()"); await pg.wait_for_timeout(400)
+        res = await ev("""[extraRecords(recKeyOf('show_hatshepsut2026')), JSON.parse(localStorage.getItem('ikkisup_records')), Object.keys(jget(IMPORT_KEY,{})).length]""")
+        hs, ik, nled = res[0], res[1], res[2]
+        a = next((r for r in hs if r.get('id') == 'a'), {}); b2 = next((r for r in hs if r.get('id') == 'b'), {}); c = next((r for r in hs if r.get('id') == 'c'), {})
+        check('채운 표: 좌석·가격만 들어가고 양도·받은 사람·메모 그대로', [a.get('seatZone'), a.get('seatNumber'), a.get('price'), a.get('status'), a.get('transferTo'), a.get('memo')] == ['B', 3, 66000, '양도', '친구', '원래 메모'], a)
+        check('좌석 있던 표는 손대지 않음', [b2.get('seatZone'), b2.get('seatNumber'), b2.get('price'), b2.get('memo'), 'updatedAt' in b2] == ['C', 5, 50000, '있는 좌석', False], b2)
+        check('같은 회차 2줄 + 빈 표 1장 → 그 표 채움(미정 그대로) + 새 표 1장', c.get('seatZone') == 'D' and c.get('seatNumber') == 1 and c.get('tentative') is True and len(hs) == 4
+              and any(r.get('seatZone') == 'D' and r.get('seatNumber') == 2 and r.get('id') not in ('a', 'b', 'c') for r in hs), hs)
+        e1 = (ik or [{}])[0]
+        check('전용 앱(이끼숲) 기록에 채움 — 층·열·번·가격, 미정·메모·별점·id 그대로', len(ik) == 1 and [e1.get('id'), e1.get('seatFloor'), e1.get('seatZone'), e1.get('seatNumber'), e1.get('price'), e1.get('isBooked'), e1.get('memo'), e1.get('rating')]
+              == ['e1', '1층', 'A', 16, 45000, False, '앱 메모', 3], ik)
+        check('채운 줄도 가져온 기록(장부)에 남음(같은 회차 두 줄은 열쇠 하나)', nled == 3, nled)
+        await pg.wait_for_timeout(1500); await pg.wait_for_load_state(); await settle(pg, 2500)   # 넣은 뒤 새로 고침
+        got = await ev("""async(txt)=>{openSettings();openPaste();document.getElementById('paste-text').value=txt;await readPaste();
+          return [impPlan().list.map(x=>x.state), [...document.querySelectorAll('#set-import .imp-item-tag')].map(e=>e.textContent)]}""", setup)
+        check("다시 붙이면 채운 줄은 '예전에 넣음', 채울 것 없음", got[0] == ['again', 'have', 'again', 'again', 'again'] and got[1].count('예전에 넣음') == 4, got)
         await ev("localStorage.clear()")
         check('허브 페이지 오류 없음', not errs, '; '.join(errs)[:200])
         print('\nSUMMARY', sum(R), '/', len(R))

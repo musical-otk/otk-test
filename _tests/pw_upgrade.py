@@ -14,7 +14,13 @@ import pwkit   # seen_whatsnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEW = os.environ.get('UPG_NEW', os.path.dirname(HERE))
 WS = os.path.dirname(NEW)
-OLD = os.environ.get('UPG_OLD', os.path.join(WS, 'otk-schedule'))
+OLD = os.environ.get('UPG_OLD')
+if not OLD:   # 12/7 실제 허브가 0.19 가 됨 — 옛 허브는 0.18.5 커밋(eaf63d3)을 풀어서 쓴다
+    import subprocess, io, tarfile
+    OLD = os.path.join(tempfile.gettempdir(), 'mudi_old_0185')
+    if not os.path.exists(os.path.join(OLD, 'index.html')):
+        tar = subprocess.run(['git', '-C', os.path.join(WS, 'otk-schedule'), 'archive', 'eaf63d3'], capture_output=True, check=True).stdout
+        tarfile.open(fileobj=io.BytesIO(tar)).extractall(OLD)
 VERCEL = os.environ.get('UPG_VERCEL', os.path.join(WS, 'mu-di-vercel', 'vercel.json'))
 TMP = os.environ.get('UPG_DIR') or tempfile.mkdtemp(prefix='mudi_upg_')
 R = []
