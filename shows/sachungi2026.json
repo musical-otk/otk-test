@@ -10,6 +10,18 @@
     "ticketlink": "https://www.ticketlink.co.kr/product/65623",
     "nol": "https://nol.yanolja.com/ticket/products/26013198"
   },
+  "lastShows": {
+    "김담현": "2027-01-29 20:00",
+    "김시유": "2027-01-29 20:00",
+    "김이담": "2027-01-30 15:00",
+    "동현": "2027-01-30 15:00",
+    "이승준": "2027-01-30 19:00",
+    "김찰리": "2027-01-30 19:00",
+    "송영미": "2027-01-31 14:00",
+    "이서영": "2027-01-31 14:00",
+    "임찬민": "2027-01-31 18:00",
+    "전하영": "2027-01-31 18:00"
+  },
   "rewatch": {
     "card": [
       {
@@ -938,11 +950,66 @@
       "url": "https://x.com/welcomefunny_/status/2130482690742972638"
     },
     {
-      "name": "럭키드로우데이 & 막공 무대인사",
+      "name": "럭키드로우데이",
       "startDate": "2027-01-29",
       "endDate": "2027-01-31",
       "color": "#4A6FB5",
-      "description": "상세 추후 공지 (이벤트 캘린더, 금~일)",
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/welcomefunny_/status/2130482690742972638"
+    },
+    {
+      "name": "막공 무대인사",
+      "startDate": "2027-01-29",
+      "endDate": "2027-01-29",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/welcomefunny_/status/2130482690742972638"
+    },
+    {
+      "name": "막공 무대인사",
+      "startDate": "2027-01-30",
+      "endDate": "2027-01-30",
+      "color": "#4A6FB5",
+      "times": [
+        "15:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/welcomefunny_/status/2130482690742972638"
+    },
+    {
+      "name": "막공 무대인사",
+      "startDate": "2027-01-30",
+      "endDate": "2027-01-30",
+      "color": "#4A6FB5",
+      "times": [
+        "19:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/welcomefunny_/status/2130482690742972638"
+    },
+    {
+      "name": "막공 무대인사",
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "color": "#4A6FB5",
+      "times": [
+        "14:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/welcomefunny_/status/2130482690742972638"
+    },
+    {
+      "name": "막공 무대인사",
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "color": "#4A6FB5",
+      "times": [
+        "18:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
       "url": "https://x.com/welcomefunny_/status/2130482690742972638"
     }
   ]
