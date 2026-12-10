@@ -117,7 +117,7 @@
       // 셋이면 작게, 넷부터는 앞 둘 + '+N' (시안 E1)
       const show = icons.length > 3 ? icons.slice(0, 2) : icons;
       const row = icons.length ? `<span class="mc-r${icons.length >= 3 ? ' n3' : ''}">${show.map(i => `<i>${escHtml(i)}</i>`).join('')}${icons.length > show.length ? `<small>+${icons.length - show.length}</small>` : ''}</span>` : '';
-      cellA.push(`<button class="mc-day${ss.length ? ' on' : ''}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}" data-ds="${ds}"
+      cellA.push(`<button class="mc-day${ss.length ? ' on' : ''}${ds === todayStr ? ' today' : ''}${ds === _myCalSel ? ' sel' : ''}${isRedDay(ds, dow) ? ' sun' : dow === 6 ? ' sat' : ''}" data-ds="${ds}"
         onclick="myCalPick('${ds}')"><span class="mc-n">${d}</span>${row}</button>`);
     }
     // 이벤트 기간 막대(12/1) — 주마다 숫자 줄 바로 밑. 기간 = 보이는 회차를 시간순으로 놓고 그 이벤트가 끊김 없이 이어진 회차 묶음(목록 요약과 같은 기준)
