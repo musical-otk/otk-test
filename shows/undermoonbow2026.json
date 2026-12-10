@@ -568,5 +568,49 @@
       "chorusf": "유지윤"
     }
   ],
-  "events": []
+  "events": [
+    {
+      "name": "첫공 무대인사",
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-13",
+      "color": "#7A1F3D",
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/gleam__company/status/2123310304721248500"
+    },
+    {
+      "name": "첫공 무대인사",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-17",
+      "color": "#7A1F3D",
+      "times": [
+        "20:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/gleam__company/status/2123310304721248500"
+    },
+    {
+      "name": "커튼콜 위크",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-27",
+      "color": "#7A1F3D",
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/gleam__company/status/2123310304721248500"
+    },
+    {
+      "name": "크리스마스 셀카 포토카드 증정",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-25",
+      "color": "#7A1F3D",
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/gleam__company/status/2123310304721248500"
+    },
+    {
+      "name": "더블 적립 위크 + 해피뉴이어 미공개 사진 엽서 증정",
+      "startDate": "2026-12-29",
+      "endDate": "2027-01-03",
+      "color": "#7A1F3D",
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/gleam__company/status/2123310304721248500"
+    }
+  ]
 }
