@@ -224,23 +224,48 @@
   ],
   "events": [
     {
-      "name": "첫공 무대인사 및 포토타임",
+      "name": "첫공 무대인사 & 포토타임",
       "startDate": "2026-12-16",
-      "endDate": "2026-12-18",
+      "endDate": "2026-12-16",
       "color": "#2E4A6B",
-      "description": "공연 종료 후",
-      "url": "https://x.com/HJCULTURE/status/2110163173592478068"
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 무대인사, 별도 포토타임 외 사진·영상 촬영 불가 · 중간 퇴장 시 재입장 불가",
+      "url": "https://x.com/HJCULTURE/status/2131237544008548590"
     },
     {
-      "name": "첫공 무대인사 및 포토타임",
+      "name": "첫공 무대인사 & 포토타임",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-17",
+      "color": "#2E4A6B",
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 무대인사, 별도 포토타임 외 사진·영상 촬영 불가 · 중간 퇴장 시 재입장 불가",
+      "url": "https://x.com/HJCULTURE/status/2131237544008548590"
+    },
+    {
+      "name": "첫공 무대인사 & 포토타임",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-18",
+      "color": "#2E4A6B",
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 무대인사, 별도 포토타임 외 사진·영상 촬영 불가 · 중간 퇴장 시 재입장 불가",
+      "url": "https://x.com/HJCULTURE/status/2131237544008548590"
+    },
+    {
+      "name": "첫공 무대인사 & 포토타임",
       "startDate": "2026-12-19",
       "endDate": "2026-12-19",
       "color": "#2E4A6B",
       "times": [
         "15:00"
       ],
-      "description": "공연 종료 후",
-      "url": "https://x.com/HJCULTURE/status/2110163173592478068"
+      "description": "커튼콜 종료 후 무대인사, 별도 포토타임 외 사진·영상 촬영 불가 · 중간 퇴장 시 재입장 불가",
+      "url": "https://x.com/HJCULTURE/status/2131237544008548590"
     },
     {
       "name": "쿠폰팩 증정",

@@ -1980,10 +1980,79 @@
     {
       "name": "크리스마스 파티 in The JUNGLE",
       "startDate": "2026-12-24",
+      "endDate": "2026-12-24",
+      "color": "#D9482B",
+      "times": [
+        "20:00"
+      ],
+      "description": "크리스마스 프리쇼 · 캐롤 커튼콜 · 앵콜! Party Light (커튼콜은 플래시 없이 사진·영상 촬영 가능, 삼각대·좌석 이동 불가)",
+      "url": "https://x.com/i_seensee/status/2131260189290488266"
+    },
+    {
+      "name": "크리스마스 파티 in The JUNGLE",
+      "startDate": "2026-12-25",
+      "endDate": "2026-12-25",
+      "color": "#D9482B",
+      "times": [
+        "14:00"
+      ],
+      "description": "크리스마스 프리쇼 · 캐롤 커튼콜 · 앵콜! Party Light (커튼콜은 플래시 없이 사진·영상 촬영 가능, 삼각대·좌석 이동 불가)",
+      "url": "https://x.com/i_seensee/status/2131260189290488266"
+    },
+    {
+      "name": "크리스마스 파티 in The JUNGLE",
+      "startDate": "2026-12-25",
+      "endDate": "2026-12-25",
+      "color": "#D9482B",
+      "times": [
+        "18:00"
+      ],
+      "description": "크리스마스 프리쇼 · 캐롤 커튼콜 · 앵콜! Party Light (커튼콜은 플래시 없이 사진·영상 촬영 가능, 삼각대·좌석 이동 불가)",
+      "url": "https://x.com/i_seensee/status/2131260189290488266"
+    },
+    {
+      "name": "크리스마스 파티 in The JUNGLE",
+      "startDate": "2026-12-26",
+      "endDate": "2026-12-26",
+      "color": "#D9482B",
+      "times": [
+        "14:00"
+      ],
+      "description": "크리스마스 프리쇼 · 캐롤 커튼콜 · 앵콜! Party Light (커튼콜은 플래시 없이 사진·영상 촬영 가능, 삼각대·좌석 이동 불가)",
+      "url": "https://x.com/i_seensee/status/2131260189290488266"
+    },
+    {
+      "name": "크리스마스 파티 in The JUNGLE",
+      "startDate": "2026-12-26",
+      "endDate": "2026-12-26",
+      "color": "#D9482B",
+      "times": [
+        "18:00"
+      ],
+      "description": "크리스마스 프리쇼 · 캐롤 커튼콜 · 앵콜! Party Light (커튼콜은 플래시 없이 사진·영상 촬영 가능, 삼각대·좌석 이동 불가)",
+      "url": "https://x.com/i_seensee/status/2131260189290488266"
+    },
+    {
+      "name": "크리스마스 파티 in The JUNGLE",
+      "startDate": "2026-12-27",
       "endDate": "2026-12-27",
       "color": "#D9482B",
-      "description": "특별한 프리쇼와 크리스마스 캐롤 커튼콜 (촬영 가능)",
-      "url": "https://x.com/i_seensee/status/2120396353096282392"
+      "times": [
+        "14:00"
+      ],
+      "description": "크리스마스 프리쇼 · 캐롤 커튼콜 · 앵콜! Party Light (커튼콜은 플래시 없이 사진·영상 촬영 가능, 삼각대·좌석 이동 불가)",
+      "url": "https://x.com/i_seensee/status/2131260189290488266"
+    },
+    {
+      "name": "프리쇼 촬영 안내",
+      "startDate": "2026-12-11",
+      "endDate": "2026-12-11",
+      "color": "#D9482B",
+      "times": [
+        "20:00"
+      ],
+      "description": "공연 시작 전 프리쇼 구간에 한해 유튜브 촬영 진행",
+      "url": "https://x.com/i_seensee/status/2131252640713728036"
     },
     {
       "name": "마지막 공연 무대 인사",
