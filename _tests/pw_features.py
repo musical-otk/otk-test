@@ -2333,20 +2333,26 @@ async def whatsnew1207(b):
 
 async def xpcal1212(b):
     # 정보만 작품 탭에도 [내 일정] [목록 | 달력] (12/12 사용자: ♥ 누른 정보만 작품 탭은 목록만 나왔다) — 찾기 카드와 같은 작은 달력·같은 보기 설정
-    pg, errs = await page(b)
+    pg, errs = await page(b, touch=True)   # 폰처럼 손가락으로
     ev = pg.evaluate
     await ev("localStorage.setItem(HUB_NS+'mycal_open','')")
+    # 찾기 카드를 먼저 본 뒤 탭으로(12/12 — 찾기가 달력 주인을 가져가 고른 날이 지워지던 길)
+    await ev("openSearch()"); await settle(pg, 2000)
+    await pg.wait_for_function("catalog('all').works.some(w=>w.id==='show_wheel2026')", timeout=15000)
+    await ev("pickSearch('work','show_wheel2026')"); await pg.wait_for_timeout(300)
     await ev("heartWork('show_wheel2026')"); await settle(pg, 3000)
     await pg.wait_for_function("(schedules['show_wheel2026']||[]).length>0", timeout=15000)
-    await ev("switchView('show_wheel2026')"); await pg.wait_for_timeout(400)
+    await ev("switchView('show_wheel2026')"); await pg.wait_for_timeout(400)   # 찾기를 연 채 위쪽 탭을 누른 길(찾기 상태가 남는다)
     vis = "sel=>[...document.querySelectorAll('#frame-show_wheel2026 '+sel)].filter(e=>e.offsetParent!==null).length"
     check('정보만 탭(목록): 알약 [목록|달력] 있고 회차 줄 보임', await ev(vis, '.mc-seg') == 1 and await ev(vis, '.srch-row') > 0)
     await ev("[...document.querySelectorAll('#frame-show_wheel2026 .mc-seg button')].find(x=>x.textContent==='달력').click()"); await pg.wait_for_timeout(300)
     got = [await ev(vis, '.mycal'), await ev(vis, '.mc-day.on') > 0, await ev(vis, '.srch-row'), await ev("myCalMode()")]
     check('정보만 탭(달력): 작은 달력·회차 있는 날, 목록 줄 없음, 보기 설정 cal', got[0] == 1 and got[1] and got[2] == 0 and got[3] == 'cal', got)
-    d = await ev("document.querySelector('#frame-show_wheel2026 .mc-day.on').dataset.ds")
-    await ev("ds=>myCalPick(ds)", d); await pg.wait_for_timeout(300)
-    check('정보만 탭(달력): 날짜 누르면 그날 상자', await ev(vis, '.mg-day') == 1 and await ev(vis, '.mg-row') > 0)
+    # 손가락으로 누른 것처럼(12/12 사용자: 날짜가 안 골라졌다 — 함수 직접 부르기로는 못 잡았다)
+    d = await ev("[...document.querySelectorAll('#frame-show_wheel2026 .mc-day.on')].map(x=>x.dataset.ds).find(x=>x>=todayStr)")
+    await pg.locator(f'#frame-show_wheel2026 .mc-day[data-ds="{d}"]').tap(); await pg.wait_for_timeout(400)
+    got = [await ev("_myCalSel"), await ev(vis, '.mg-day'), await ev(vis, '.mg-row')]
+    check('정보만 탭(달력): 날짜 누르면 그날 상자', got[0] == d and got[1] == 1 and got[2] > 0, [d] + got)
     ym = await ev("_myCalYM"); await ev("myCalMove(1)"); await pg.wait_for_timeout(200)
     check('정보만 탭(달력): 다음 달로 넘김', await ev("_myCalYM") != ym)
     await pg.screenshot(path=os.path.join(OUT, 'xpcal1212.png'))

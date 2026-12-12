@@ -13,10 +13,10 @@
   // 보이는 것 중 첫째 — 찾기 카드와 탭 페이지가 같은 클래스를 쓴다(숨은 쪽을 잡지 않게)
   const myCalVis = sel => [...document.querySelectorAll(sel)].find(el => el.offsetParent !== null) || null;
   // 달력 단추를 누른 뒤 다시 그리기 — 찾기 카드, 그리고 지금 보고 있는 정보만 작품 탭
+  // 탭 페이지를 보고 있으면 탭만 — 찾기를 같이 그리면 찾기가 달력 주인을 가져가 고른 날·달이 지워졌다(12/12 사용자: 날짜가 안 골라짐)
   function myCalRerender() {
-    renderSearch();
     const f = document.getElementById(`frame-${currentView}`);
-    if (f && f.classList.contains('extra-page')) renderExtraPage(currentView);
+    if (f && f.classList.contains('extra-page')) renderExtraPage(currentView); else renderSearch();
   }
   // 12/1: 보기 [목록 | 달력] 과 '내 일정' 칩을 따로 — 내 일정은 목록·달력 둘 다에 걸린다(MYMINE_KEY '1'|'').
   // myCalMode() 는 예전 값 그대로 돌려준다: '' 목록 / 'cal' 달력 / 'cmp' 달력 + 내 일정. 목록 + 내 일정은 myMine()
@@ -657,7 +657,7 @@
     const raw = (qEl.value || '').trim();
     const q = norm(raw);
     // 빈 칸이어도 전체 공연 목록을 보여 주니 달력은 접는다 (고른 공연 자세히도 마찬가지)
-    if (_srchSel) myCalOwn('srch:' + _srchSel.type + ':' + _srchSel.key);
+    if (_srchSel && currentView === 'cal') myCalOwn('srch:' + _srchSel.type + ':' + _srchSel.key);   // 탭 페이지를 보는 동안 늦게 온 정보로 다시 그려도 달력을 뺏지 않게
     document.getElementById('view-cal').classList.toggle('searching', !!q || !!_srchSel || !document.getElementById('home-search').hidden);
     const cat = catalog('all');
     // 공연은 끝난 것도 찾는다. 배우 옆에 붙이는 작품만 남은 공연으로 줄인다
