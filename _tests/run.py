@@ -42,6 +42,7 @@ MAP = {
     'features:dsrecv1129':    'calendar day tabs',
     'features:form1129':      'calendar catalog custom extra import search tabs',
     'features:mcal1129':      'calendar catalog custom search tabs',
+    'features:xpcal1212':     'extra search tabs',
     'features:mcal1130':      'catalog custom search tabs',
     'features:mcalDedup1130': 'calendar catalog custom search tabs',
     'features:mcalShade1130': 'calendar catalog custom search tabs',

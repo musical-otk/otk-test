@@ -2330,9 +2330,37 @@ async def whatsnew1207(b):
     await pg.close()
 
 
+
+async def xpcal1212(b):
+    # 정보만 작품 탭에도 [내 일정] [목록 | 달력] (12/12 사용자: ♥ 누른 정보만 작품 탭은 목록만 나왔다) — 찾기 카드와 같은 작은 달력·같은 보기 설정
+    pg, errs = await page(b)
+    ev = pg.evaluate
+    await ev("localStorage.setItem(HUB_NS+'mycal_open','')")
+    await ev("heartWork('show_wheel2026')"); await settle(pg, 3000)
+    await pg.wait_for_function("(schedules['show_wheel2026']||[]).length>0", timeout=15000)
+    await ev("switchView('show_wheel2026')"); await pg.wait_for_timeout(400)
+    vis = "sel=>[...document.querySelectorAll('#frame-show_wheel2026 '+sel)].filter(e=>e.offsetParent!==null).length"
+    check('정보만 탭(목록): 알약 [목록|달력] 있고 회차 줄 보임', await ev(vis, '.mc-seg') == 1 and await ev(vis, '.srch-row') > 0)
+    await ev("[...document.querySelectorAll('#frame-show_wheel2026 .mc-seg button')].find(x=>x.textContent==='달력').click()"); await pg.wait_for_timeout(300)
+    got = [await ev(vis, '.mycal'), await ev(vis, '.mc-day.on') > 0, await ev(vis, '.srch-row'), await ev("myCalMode()")]
+    check('정보만 탭(달력): 작은 달력·회차 있는 날, 목록 줄 없음, 보기 설정 cal', got[0] == 1 and got[1] and got[2] == 0 and got[3] == 'cal', got)
+    d = await ev("document.querySelector('#frame-show_wheel2026 .mc-day.on').dataset.ds")
+    await ev("ds=>myCalPick(ds)", d); await pg.wait_for_timeout(300)
+    check('정보만 탭(달력): 날짜 누르면 그날 상자', await ev(vis, '.mg-day') == 1 and await ev(vis, '.mg-row') > 0)
+    ym = await ev("_myCalYM"); await ev("myCalMove(1)"); await pg.wait_for_timeout(200)
+    check('정보만 탭(달력): 다음 달로 넘김', await ev("_myCalYM") != ym)
+    await pg.screenshot(path=os.path.join(OUT, 'xpcal1212.png'))
+    await ev("myCalMove(-1)"); await pg.wait_for_timeout(200)
+    await pg.screenshot(path=os.path.join(OUT, 'xpcal1212_day.png'))
+    await ev("[...document.querySelectorAll('#frame-show_wheel2026 .mc-seg button')].find(x=>x.textContent==='목록').click()"); await pg.wait_for_timeout(300)
+    check('정보만 탭: 다시 목록', await ev(vis, '.mycal') == 0 and await ev(vis, '.srch-row') > 0)
+    await pg.screenshot(path=os.path.join(OUT, 'xpcal1212_list.png'))
+    check('정보만 탭: 오류 없음', not errs, errs)
+    await pg.context.close()
+
 # 구역 순서 = 예전 한 줄로 돌던 순서. run.py 가 이 이름으로 나눠 돌린다(OTK_ONLY / --only)
 SECTIONS = [basic, extra, review1129, records1129, daysheet1129, dsrecv1129, form1129, mcal1129, mcal1130, mcalDedup1130,
-            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207, evSess1207]
+            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207, evSess1207, xpcal1212]
 # tabfold1203 은 예전부터 불리지 않는다(같은 검사가 pw_review1204.py tabfold 에 있다) — 그대로 둔다
 
 
