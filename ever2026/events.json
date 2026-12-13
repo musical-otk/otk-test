@@ -228,5 +228,112 @@
     ],
     "description": "샤이너 Ver. (유료 티켓 1매당 1개, 매표소 티켓 수령 시)",
     "url": "https://x.com/MJ_Starfish/status/2129538849135116645"
+  },
+  {
+    "name": "더블 적립 WEEK",
+    "startDate": "2026-12-15",
+    "endDate": "2026-12-20",
+    "color": "#9E1B2C",
+    "description": "총 9회차 · 유료티켓 1매당 다관람카드 스탬프 2개 적립. 스탬프 2개를 각각 다른 카드에 적립 불가(일곱 번째 칸만 남았을 경우 새 카드에 이어서 날인). 당일 공연 회차만 적립 가능, 지난 회차 적립 불가. 공연 1시간 전~15분 전, 공연 종료 후 15분까지 MD부스에서 적립",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-15",
+    "endDate": "2026-12-15",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "06. 사냥 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-16",
+    "endDate": "2026-12-16",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "01. 기도 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-17",
+    "endDate": "2026-12-17",
+    "color": "#9E1B2C",
+    "times": [
+      "16:00"
+    ],
+    "description": "06. 사냥 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-17",
+    "endDate": "2026-12-17",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "21. 명령 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-18",
+    "endDate": "2026-12-18",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "01. 기도 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-19",
+    "endDate": "2026-12-19",
+    "color": "#9E1B2C",
+    "times": [
+      "15:00"
+    ],
+    "description": "21. 명령 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-19",
+    "endDate": "2026-12-19",
+    "color": "#9E1B2C",
+    "times": [
+      "19:00"
+    ],
+    "description": "06. 사냥 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-20",
+    "endDate": "2026-12-20",
+    "color": "#9E1B2C",
+    "times": [
+      "14:00"
+    ],
+    "description": "01. 기도 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-20",
+    "endDate": "2026-12-20",
+    "color": "#9E1B2C",
+    "times": [
+      "18:00"
+    ],
+    "description": "01. 기도 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
   }
 ]
