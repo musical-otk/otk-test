@@ -503,6 +503,249 @@
       "dohyeong": "장원혁",
       "coach": "이예준",
       "father": "김기주"
+    },
+    {
+      "date": "2027-01-06",
+      "time": "16:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-06",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "신성하",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-07",
+      "time": "20:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-08",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "14:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "오원권",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "18:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "14:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "이예준",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "18:00",
+      "gungyu": "표지훈",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-11",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "16:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "20:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-14",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "장원혁",
+      "coach": "임동진",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-15",
+      "time": "20:00",
+      "gungyu": "표지훈",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "14:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "18:00",
+      "gungyu": "허영손",
+      "gyutae": "신성하",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "14:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "18:00",
+      "gungyu": "표지훈",
+      "gyutae": "이충호",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-18",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "16:00",
+      "gungyu": "표지훈",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "이예준",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "16:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "임동진",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "gungyu": "표지훈",
+      "gyutae": "이충호",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "gungyu": "허영손",
+      "gyutae": "이충호",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "14:00",
+      "gungyu": "허영손",
+      "gyutae": "신성하",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "18:00",
+      "gungyu": "표지훈",
+      "gyutae": "신성하",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김종현"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "gungyu": "표지훈",
+      "gyutae": "이충호",
+      "dohyeong": "오원권",
+      "coach": "임동진",
+      "father": "김기주"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "gungyu": "허영손",
+      "gyutae": "신성하",
+      "dohyeong": "장원혁",
+      "coach": "이예준",
+      "father": "김종현"
     }
   ],
   "events": [
