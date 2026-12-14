@@ -896,10 +896,101 @@
     {
       "name": "앵콜 데이",
       "startDate": "2026-12-15",
+      "endDate": "2026-12-15",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "열대야 / 마지막 노래 / 안녕 (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-16",
+      "endDate": "2026-12-16",
+      "color": "#4A6FB5",
+      "times": [
+        "16:00"
+      ],
+      "description": "One / 처음이야 / 운동화 (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-16",
+      "endDate": "2026-12-16",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "마지막 노래 / 지옥 / 사춘기 rep. (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-17",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "남자가 싫어 / 사춘기 rep. / One (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-18",
+      "endDate": "2026-12-18",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "마지막 노래 / 사춘기 rep. / 운동화 (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-19",
+      "color": "#4A6FB5",
+      "times": [
+        "15:00"
+      ],
+      "description": "지옥 / 남자가 싫어 / 사춘기 rep. (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-19",
+      "color": "#4A6FB5",
+      "times": [
+        "19:00"
+      ],
+      "description": "남자가 싫어 / 사춘기 rep. / 안녕 (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-20",
       "endDate": "2026-12-20",
       "color": "#4A6FB5",
-      "description": "커튼콜 종료 후 총 3곡 앵콜 (사진·동영상 촬영 불가)",
-      "url": "https://x.com/welcomefunny_/status/2129809403901796405"
+      "times": [
+        "14:00"
+      ],
+      "description": "마지막 노래 / 사춘기 rep. / 운동화 (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2026-12-20",
+      "endDate": "2026-12-20",
+      "color": "#4A6FB5",
+      "times": [
+        "18:00"
+      ],
+      "description": "남자가 싫어 / 운동화 / 사춘기 rep. (사진·동영상 촬영 불가 · 응원 가이드 포함 가사지 엽서 증정)",
+      "url": "https://x.com/welcomefunny_/status/2132401145952014702"
     },
     {
       "name": "팔찌 증정 데이",
