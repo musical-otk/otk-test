@@ -1,0 +1,237 @@
+{
+  "name": "클래식",
+  "icon": "🌾",
+  "color": "#8A9A2E",
+  "venue": "이화여자대학교 삼성홀",
+  "startDate": "2027-01-15",
+  "endDate": "2027-02-03",
+  "official": "https://x.com/theclassic_yw",
+  "tickets": {
+    "ticketlink": "https://www.ticketlink.co.kr/product/67596"
+  },
+  "alias": "THE CLASSIC 더클래식 연우무대 클래식",
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "50% 할인"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HYHd67tacAAnSr1.jpg"
+    ]
+  },
+  "roles": [
+    {
+      "key": "junha",
+      "label": "준하"
+    },
+    {
+      "key": "juhui",
+      "label": "주희&지혜"
+    },
+    {
+      "key": "sangmin",
+      "label": "상민"
+    },
+    {
+      "key": "taesu",
+      "label": "태수"
+    }
+  ],
+  "schedule": [
+    {
+      "date": "2027-01-15",
+      "time": "19:30",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "14:00",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "19:00",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "14:00",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "19:00",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-19",
+      "time": "19:30",
+      "junha": "윤은오",
+      "juhui": "이상아",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "19:30",
+      "junha": "나현우",
+      "juhui": "케이",
+      "sangmin": "신우",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "19:30",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "한승윤",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "19:30",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "14:00",
+      "junha": "나현우",
+      "juhui": "케이",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "19:00",
+      "junha": "윤은오",
+      "juhui": "이상아",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "junha": "나현우",
+      "juhui": "케이",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "19:00",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-26",
+      "time": "19:30",
+      "junha": "윤은오",
+      "juhui": "이상아",
+      "sangmin": "한승윤",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "19:30",
+      "junha": "나현우",
+      "juhui": "케이",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-28",
+      "time": "19:30",
+      "junha": "윤은오",
+      "juhui": "이상아",
+      "sangmin": "신우",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-29",
+      "time": "19:30",
+      "junha": "나현우",
+      "juhui": "케이",
+      "sangmin": "한승윤",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "14:00",
+      "junha": "윤은오",
+      "juhui": "이상아",
+      "sangmin": "신우",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "19:00",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "14:00",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "19:00",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-02-02",
+      "time": "19:30",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    },
+    {
+      "date": "2027-02-03",
+      "time": "14:30",
+      "junha": "윤은오",
+      "juhui": "케이",
+      "sangmin": "신우",
+      "taesu": "고상호"
+    },
+    {
+      "date": "2027-02-03",
+      "time": "19:30",
+      "junha": "나현우",
+      "juhui": "이상아",
+      "sangmin": "한승윤",
+      "taesu": "황두현"
+    }
+  ],
+  "events": []
+}

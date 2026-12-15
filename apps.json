@@ -207,5 +207,9 @@
   {
     "path": "shows/pungwolju2026.json",
     "app": false
+  },
+  {
+    "path": "shows/classic2027.json",
+    "app": false
   }
 ]
