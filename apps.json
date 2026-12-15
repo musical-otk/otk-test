@@ -211,5 +211,9 @@
   {
     "path": "shows/classic2027.json",
     "app": false
+  },
+  {
+    "path": "shows/shadow2027.json",
+    "app": false
   }
 ]

@@ -1,0 +1,212 @@
+{
+  "name": "황홀한 그림자",
+  "icon": "🎞️",
+  "color": "#8B5A2B",
+  "venue": "SH아트홀",
+  "startDate": "2027-01-21",
+  "endDate": "2027-04-04",
+  "official": "https://x.com/TCS_123",
+  "tickets": {
+    "ticketlink": "https://www.ticketlink.co.kr/product/67669",
+    "nol": "https://nol.yanolja.com/ticket/products/26017658"
+  },
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 1매"
+      },
+      {
+        "count": 5,
+        "reward": "50% 할인권 1매"
+      },
+      {
+        "count": 7,
+        "reward": "실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HZP4dXzbIAAB1MG.jpg"
+    ]
+  },
+  "roles": [
+    {
+      "key": "suhan",
+      "label": "최수한"
+    },
+    {
+      "key": "jonggug",
+      "label": "임종국"
+    },
+    {
+      "key": "yul",
+      "label": "임율"
+    }
+  ],
+  "schedule": [
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "suhan": "박주혁",
+      "jonggug": "임준혁",
+      "yul": "김재한"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "suhan": "정지우",
+      "jonggug": "문경초",
+      "yul": "신주협"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "14:00",
+      "suhan": "박주혁",
+      "jonggug": "문경초",
+      "yul": "신주협"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "18:00",
+      "suhan": "홍성원",
+      "jonggug": "이동수",
+      "yul": "김찬종"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "suhan": "정지우",
+      "jonggug": "임준혁",
+      "yul": "김재한"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "suhan": "정지우",
+      "jonggug": "문경초",
+      "yul": "김찬종"
+    },
+    {
+      "date": "2027-01-26",
+      "time": "20:00",
+      "suhan": "정지우",
+      "jonggug": "임준혁",
+      "yul": "신주협"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "16:00",
+      "suhan": "박주혁",
+      "jonggug": "문경초",
+      "yul": "김재한"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "20:00",
+      "suhan": "홍성원",
+      "jonggug": "이동수",
+      "yul": "신주협"
+    },
+    {
+      "date": "2027-01-28",
+      "time": "20:00",
+      "suhan": "박주혁",
+      "jonggug": "임준혁",
+      "yul": "김찬종"
+    },
+    {
+      "date": "2027-01-29",
+      "time": "20:00",
+      "suhan": "정지우",
+      "jonggug": "이동수",
+      "yul": "김재한"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "14:00",
+      "suhan": "홍성원",
+      "jonggug": "문경초",
+      "yul": "김찬종"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "18:00",
+      "suhan": "박주혁",
+      "jonggug": "이동수",
+      "yul": "신주협"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "14:00",
+      "suhan": "정지우",
+      "jonggug": "문경초",
+      "yul": "김찬종"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "18:00",
+      "suhan": "홍성원",
+      "jonggug": "임준혁",
+      "yul": "김재한"
+    }
+  ],
+  "events": [
+    {
+      "name": "캐릭터 컨셉컷 엽서 증정",
+      "startDate": "2027-01-21",
+      "endDate": "2027-01-24",
+      "color": "#8B5A2B",
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2131569008520606160"
+    },
+    {
+      "name": "첫 공연 무대 인사",
+      "startDate": "2027-01-21",
+      "endDate": "2027-01-21",
+      "color": "#8B5A2B",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2131569008520606160"
+    },
+    {
+      "name": "첫 공연 무대 인사",
+      "startDate": "2027-01-22",
+      "endDate": "2027-01-22",
+      "color": "#8B5A2B",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2131569008520606160"
+    },
+    {
+      "name": "첫 공연 무대 인사",
+      "startDate": "2027-01-23",
+      "endDate": "2027-01-23",
+      "color": "#8B5A2B",
+      "times": [
+        "18:00"
+      ],
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2131569008520606160"
+    },
+    {
+      "name": "커튼콜 위크",
+      "startDate": "2027-01-26",
+      "endDate": "2027-01-31",
+      "color": "#8B5A2B",
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2131569008520606160"
+    },
+    {
+      "name": "쿠폰북 증정",
+      "startDate": "2027-01-26",
+      "endDate": "2027-01-31",
+      "color": "#8B5A2B",
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2131569008520606160"
+    }
+  ]
+}
