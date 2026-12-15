@@ -1,0 +1,161 @@
+{
+  "name": "미아 파밀리아",
+  "icon": "🐟",
+  "color": "#7A1F24",
+  "venue": "링크아트센터드림 드림1관",
+  "startDate": "2027-02-02",
+  "endDate": "2027-05-02",
+  "official": "https://x.com/HONGcompany",
+  "alias": "미아파밀리아 Mia Famiglia",
+  "rewatch": {
+    "card": [
+      {
+        "count": 5,
+        "reward": "폴라로이드 사진 1매"
+      },
+      {
+        "count": 7,
+        "reward": "실황 OST"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HZff7WEa4AIS87i.jpg"
+    ]
+  },
+  "roles": [
+    {
+      "key": "richard",
+      "label": "리차드"
+    },
+    {
+      "key": "oscar",
+      "label": "오스카"
+    },
+    {
+      "key": "stevie",
+      "label": "스티비"
+    }
+  ],
+  "schedule": [
+    {
+      "date": "2027-02-02",
+      "time": "20:00",
+      "richard": "김도빈",
+      "oscar": "조풍래",
+      "stevie": "박영수"
+    },
+    {
+      "date": "2027-02-03",
+      "time": "20:00",
+      "richard": "이종석",
+      "oscar": "임태현",
+      "stevie": "조민호"
+    },
+    {
+      "date": "2027-02-04",
+      "time": "20:00",
+      "richard": "김서환",
+      "oscar": "현석준",
+      "stevie": "박좌헌"
+    },
+    {
+      "date": "2027-02-05",
+      "time": "20:00",
+      "richard": "이종석",
+      "oscar": "현석준",
+      "stevie": "조민호"
+    },
+    {
+      "date": "2027-02-06",
+      "time": "15:00",
+      "richard": "김서환",
+      "oscar": "임태현",
+      "stevie": "박좌헌"
+    },
+    {
+      "date": "2027-02-06",
+      "time": "19:00",
+      "richard": "김도빈",
+      "oscar": "조풍래",
+      "stevie": "박영수"
+    },
+    {
+      "date": "2027-02-08",
+      "time": "14:00",
+      "richard": "이종석",
+      "oscar": "현석준",
+      "stevie": "박좌헌"
+    },
+    {
+      "date": "2027-02-08",
+      "time": "18:00",
+      "richard": "김서환",
+      "oscar": "임태현",
+      "stevie": "조민호"
+    },
+    {
+      "date": "2027-02-09",
+      "time": "14:00",
+      "richard": "김도빈",
+      "oscar": "조풍래",
+      "stevie": "박영수"
+    },
+    {
+      "date": "2027-02-09",
+      "time": "18:00",
+      "richard": "이종석",
+      "oscar": "조풍래",
+      "stevie": "박좌헌"
+    },
+    {
+      "date": "2027-02-10",
+      "time": "20:00",
+      "richard": "김도빈",
+      "oscar": "현석준",
+      "stevie": "박좌헌"
+    },
+    {
+      "date": "2027-02-11",
+      "time": "20:00",
+      "richard": "이종석",
+      "oscar": "임태현",
+      "stevie": "조민호"
+    },
+    {
+      "date": "2027-02-12",
+      "time": "20:00",
+      "richard": "김서환",
+      "oscar": "현석준",
+      "stevie": "박영수"
+    },
+    {
+      "date": "2027-02-13",
+      "time": "15:00",
+      "richard": "김도빈",
+      "oscar": "임태현",
+      "stevie": "조민호"
+    },
+    {
+      "date": "2027-02-13",
+      "time": "19:00",
+      "richard": "김도빈",
+      "oscar": "임태현",
+      "stevie": "박영수"
+    },
+    {
+      "date": "2027-02-14",
+      "time": "14:00",
+      "richard": "이종석",
+      "oscar": "조풍래",
+      "stevie": "조민호"
+    },
+    {
+      "date": "2027-02-14",
+      "time": "18:00",
+      "richard": "김서환",
+      "oscar": "조풍래",
+      "stevie": "박좌헌"
+    }
+  ],
+  "events": []
+}
