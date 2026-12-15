@@ -1,0 +1,151 @@
+{
+  "name": "오셀로와 이아고",
+  "icon": "🎸",
+  "color": "#8B1A1A",
+  "venue": "NOL 씨어터 대학로 우리투자증권홀",
+  "startDate": "2027-01-14",
+  "endDate": "2027-04-04",
+  "official": "https://x.com/newpro_OI",
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 1매 & 50% 할인권 1매"
+      },
+      {
+        "count": 7,
+        "reward": "미니 실황 OST(1CD) & 지정 폴라로이드 1매"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HZeeyWdbEAAjCaP.jpg"
+    ]
+  },
+  "roles": [
+    {
+      "key": "othello",
+      "label": "오셀로"
+    },
+    {
+      "key": "iago",
+      "label": "이아고"
+    }
+  ],
+  "schedule": [
+    {
+      "date": "2027-01-14",
+      "time": "20:00",
+      "othello": "박정원",
+      "iago": "최석진"
+    },
+    {
+      "date": "2027-01-15",
+      "time": "20:00",
+      "othello": "고훈정",
+      "iago": "양지원"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "14:00",
+      "othello": "고훈정",
+      "iago": "곽민수"
+    },
+    {
+      "date": "2027-01-19",
+      "time": "20:00",
+      "othello": "고훈정",
+      "iago": "양지원"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "20:00",
+      "othello": "박정원",
+      "iago": "최석진"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "othello": "고훈정",
+      "iago": "최석진"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "othello": "박정원",
+      "iago": "곽민수"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "18:00",
+      "othello": "고훈정",
+      "iago": "최석진"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "othello": "박정원",
+      "iago": "곽민수"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "othello": "고훈정",
+      "iago": "곽민수"
+    },
+    {
+      "date": "2027-01-26",
+      "time": "20:00",
+      "othello": "박규원",
+      "iago": "홍승안"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "16:00",
+      "othello": "고훈정",
+      "iago": "최석진"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "20:00",
+      "othello": "김지온",
+      "iago": "김경록"
+    },
+    {
+      "date": "2027-01-28",
+      "time": "20:00",
+      "othello": "박정원",
+      "iago": "양지원"
+    },
+    {
+      "date": "2027-01-29",
+      "time": "20:00",
+      "othello": "박정원",
+      "iago": "곽민수"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "14:00",
+      "othello": "박규원",
+      "iago": "김경록"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "18:00",
+      "othello": "박정원",
+      "iago": "최석진"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "14:00",
+      "othello": "고훈정",
+      "iago": "곽민수"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "18:00",
+      "othello": "김지온",
+      "iago": "홍승안"
+    }
+  ],
+  "events": []
+}

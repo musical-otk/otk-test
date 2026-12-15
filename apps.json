@@ -199,5 +199,9 @@
   {
     "path": "shows/rebecca2026.json",
     "app": false
+  },
+  {
+    "path": "shows/othello2027.json",
+    "app": false
   }
 ]
