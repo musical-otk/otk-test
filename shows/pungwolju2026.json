@@ -1,0 +1,594 @@
+{
+  "name": "풍월주",
+  "icon": "🌕",
+  "color": "#2A3A8C",
+  "venue": "플러스씨어터",
+  "startDate": "2026-12-09",
+  "endDate": "2027-03-01",
+  "official": "https://x.com/companyrang",
+  "tickets": {
+    "ticketlink": "https://www.ticketlink.co.kr/product/66746"
+  },
+  "rewatch": {
+    "card": [
+      {
+        "count": 4,
+        "reward": "50% 할인권 1매"
+      },
+      {
+        "count": 7,
+        "reward": "지정 폴라로이드 1매 & 50% 할인권 1매"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/HZFsrd4bkAAYU6_.jpg",
+      "https://pbs.twimg.com/media/HZFsr2caEAAkLx3.jpg"
+    ]
+  },
+  "roles": [
+    {
+      "key": "yeol",
+      "label": "열"
+    },
+    {
+      "key": "sadam",
+      "label": "사담"
+    },
+    {
+      "key": "jinseong",
+      "label": "진성여왕"
+    },
+    {
+      "key": "unjang",
+      "label": "운장"
+    },
+    {
+      "key": "gunggom",
+      "label": "궁곰"
+    }
+  ],
+  "schedule": [
+    {
+      "date": "2026-12-09",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-10",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-11",
+      "time": "20:00",
+      "yeol": "홍성민",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-12",
+      "time": "15:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-12",
+      "time": "19:00",
+      "yeol": "홍성민",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-13",
+      "time": "14:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-13",
+      "time": "18:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-15",
+      "time": "20:00",
+      "yeol": "홍성민",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-16",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-17",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-18",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-19",
+      "time": "15:00",
+      "yeol": "홍성민",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-19",
+      "time": "19:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-20",
+      "time": "14:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-20",
+      "time": "18:00",
+      "yeol": "홍성민",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-22",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-23",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-24",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-25",
+      "time": "14:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-25",
+      "time": "18:00",
+      "yeol": "홍성민",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-26",
+      "time": "15:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-26",
+      "time": "19:00",
+      "yeol": "홍성민",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-27",
+      "time": "14:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-27",
+      "time": "18:00",
+      "yeol": "홍성민",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-29",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2026-12-30",
+      "time": "20:00",
+      "yeol": "홍성민",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2026-12-31",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-01",
+      "time": "14:00",
+      "yeol": "황건우",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-01",
+      "time": "18:00",
+      "yeol": "홍성민",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-02",
+      "time": "15:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-02",
+      "time": "19:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-03",
+      "time": "14:00",
+      "yeol": "홍성민",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-03",
+      "time": "18:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-05",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-06",
+      "time": "20:00",
+      "yeol": "홍성민",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-07",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-08",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "15:00",
+      "yeol": "홍성민",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "19:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "14:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "18:00",
+      "yeol": "황건우",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-12",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "20:00",
+      "yeol": "홍성민",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-14",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-15",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "15:00",
+      "yeol": "홍성민",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "19:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "14:00",
+      "yeol": "황건우",
+      "sadam": "최하람",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "18:00",
+      "yeol": "임태현",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-19",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "20:00",
+      "yeol": "홍성민",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "전재홍",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "yeol": "황건우",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "yeol": "임태현",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "15:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "19:00",
+      "yeol": "임태현",
+      "sadam": "최하람",
+      "jinseong": "이경미",
+      "unjang": "최영우",
+      "gunggom": "신창주"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "yeol": "홍성민",
+      "sadam": "황재하",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "yeol": "황건우",
+      "sadam": "윤석호",
+      "jinseong": "송문선",
+      "unjang": "전재홍",
+      "gunggom": "황인욱"
+    }
+  ],
+  "events": [
+    {
+      "name": "커튼콜 촬영 위크",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-20",
+      "color": "#2A3A8C",
+      "description": "해당 기간 동안 공연 종료 후 커튼콜 시, 사진 및 영상 촬영이 가능합니다 (촬영을 위한 좌석 이동, 삼각대 설치, 플래시 사용은 불가)",
+      "url": "https://x.com/companyrang/status/2127221082872840570"
+    },
+    {
+      "name": "트리플적립 위크",
+      "startDate": "2026-12-22",
+      "endDate": "2026-12-27",
+      "color": "#2A3A8C",
+      "description": "해당 기간 동안 유료 티켓 1매당 3개의 도장이 적립됩니다",
+      "url": "https://x.com/companyrang/status/2132355030330339352"
+    },
+    {
+      "name": "첫공기념",
+      "startDate": "2026-12-09",
+      "endDate": "2026-12-09",
+      "color": "#2A3A8C",
+      "times": [
+        "20:00"
+      ],
+      "description": "첫공 기념 간식 증정",
+      "url": "https://x.com/companyrang/status/2130647981032677405"
+    }
+  ]
+}
