@@ -863,6 +863,36 @@
       "color": "#3F6A99",
       "description": "유료 예매 관객 전원 당일 출연 배우 셀카 포토카드 5종 세트 증정",
       "url": "https://x.com/company_boy5/status/2129037571317748022"
+    },
+    {
+      "name": "MERRY CHRISTMAS CURTAIN CALL WEEK!",
+      "startDate": "2026-12-23",
+      "endDate": "2026-12-26",
+      "color": "#3F6A99",
+      "description": "크리스마스 소품을 착용한 특별 커튼콜, 기간 중 커튼콜 사진·영상 촬영 가능 (암전 후 조명이 들어오는 시점부터, 좌석 이동·플래시·삼각대 불가, 과도한 연사 촬영 자제)",
+      "url": "https://x.com/company_boy5/status/2132823021358563608"
+    },
+    {
+      "name": "스페셜 안내원 데이",
+      "startDate": "2026-12-27",
+      "endDate": "2026-12-27",
+      "color": "#3F6A99",
+      "times": [
+        "18:00"
+      ],
+      "description": "일일 스페셜 안내원이 MD 판매 및 재관람 도장 적립 진행 (로비 오픈 후 공연 시작 30분 전까지, 당일 공연 티켓 소지자만 로비 입장, 로비 내 캐스팅 보드 외 촬영 불가)",
+      "url": "https://x.com/company_boy5/status/2132824043187208309"
+    },
+    {
+      "name": "스페셜 안내원 데이",
+      "startDate": "2026-12-28",
+      "endDate": "2026-12-28",
+      "color": "#3F6A99",
+      "times": [
+        "20:00"
+      ],
+      "description": "일일 스페셜 안내원이 MD 판매 및 재관람 도장 적립 진행 (로비 오픈 후 공연 시작 30분 전까지, 당일 공연 티켓 소지자만 로비 입장, 로비 내 캐스팅 보드 외 촬영 불가)",
+      "url": "https://x.com/company_boy5/status/2132824043187208309"
     }
   ]
 }
