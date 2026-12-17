@@ -463,5 +463,14 @@
       "keizer": "김지호"
     }
   ],
-  "events": []
+  "events": [
+    {
+      "name": "커튼콜 위크",
+      "startDate": "2026-12-29",
+      "endDate": "2027-01-03",
+      "color": "#3B4F8C",
+      "description": "해당 기간에 한해 커튼콜 촬영 가능 (촬영을 위한 좌석 이동·삼각대 설치 제한, 과도한 연속 촬영·플래시 사용 자제)",
+      "url": "https://x.com/beautifulway21/status/2133411873202852164"
+    }
+  ]
 }
