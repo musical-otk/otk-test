@@ -335,5 +335,112 @@
     ],
     "description": "01. 기도 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
     "url": "https://x.com/MJ_Starfish/status/2132075563645063434"
+  },
+  {
+    "name": "띠부 스티커 증정",
+    "startDate": "2026-12-22",
+    "endDate": "2026-12-27",
+    "color": "#9E1B2C",
+    "description": "총 9회차 · 유료티켓 1매당 띠부 스티커 1종(회차마다 다른 종류, 총 9종). 티켓봉투에 동봉 — 매표소 티켓 수령 시 함께 수령",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-22",
+    "endDate": "2026-12-22",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "22. 내 이름으로 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-23",
+    "endDate": "2026-12-23",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "16. 신은 죽었다 그 책 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-24",
+    "endDate": "2026-12-24",
+    "color": "#9E1B2C",
+    "times": [
+      "16:00"
+    ],
+    "description": "16. 신은 죽었다 그 책 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-24",
+    "endDate": "2026-12-24",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "22. 내 이름으로 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-25",
+    "endDate": "2026-12-25",
+    "color": "#9E1B2C",
+    "times": [
+      "18:00"
+    ],
+    "description": "12. 프란체스를 생각하면 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-26",
+    "endDate": "2026-12-26",
+    "color": "#9E1B2C",
+    "times": [
+      "15:00"
+    ],
+    "description": "22. 내 이름으로 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-26",
+    "endDate": "2026-12-26",
+    "color": "#9E1B2C",
+    "times": [
+      "19:00"
+    ],
+    "description": "12. 프란체스를 생각하면 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-27",
+    "endDate": "2026-12-27",
+    "color": "#9E1B2C",
+    "times": [
+      "14:00"
+    ],
+    "description": "12. 프란체스를 생각하면 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "스페셜 커튼콜",
+    "startDate": "2026-12-27",
+    "endDate": "2026-12-27",
+    "color": "#9E1B2C",
+    "times": [
+      "18:00"
+    ],
+    "description": "22. 내 이름으로 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
+    "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
   }
 ]
