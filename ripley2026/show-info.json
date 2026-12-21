@@ -25,7 +25,7 @@
   "official": {
     "x": "https://x.com/nepcontents",
     "instagram": "https://www.instagram.com/neverending_play",
-    "ticketlink": "https://www.ticketlink.co.kr/product/67069"
+    "ticketlink": "https://www.ticketlink.co.kr/"
   },
   "synopsis": "동화문학상 시상식 당일, 시 부문 대상 수상자 강우영은 연락이 닿지 않는다. 그의 집을 찾은 박재이는 우영이 남긴 유서를 발견한다. 유서에 적힌 이야기는 1998년으로 거슬러 올라간다. 글 쓰는 재능은 뛰어나지만 가난한 소년 박재이와, 시인이 되고 싶지만 재능이 없는 부유한 소년 강우영. 서로의 세계에 발을 들인 두 소년의 시간은 서로 다른 기억으로 남게 되고, 다시 현재, 유서에 남겨진 기록과 두 사람의 기억이 엇갈리며 강우영의 죽음을 둘러싼 진실이 드러나기 시작한다.",
   "history": [
@@ -160,6 +160,12 @@
       "startDate": "2026-12-29",
       "endDate": "2027-01-17",
       "openedAt": "2026-12-04T11:00"
+    },
+    {
+      "name": "2차",
+      "startDate": "2027-01-19",
+      "endDate": "2027-02-07",
+      "openedAt": "2026-12-28T14:00"
     }
   ],
   "discounts": [
@@ -270,6 +276,8 @@
       "https://x.com/nepcontents/status/2120698824570347977 (CAST SCHEDULE 프리뷰·PREVIEW EVENT)",
       "https://x.com/nepcontents/status/2120699536352190544 (재관람 카드 혜택 안내)",
       "https://x.com/nepcontents/status/2126135487941472530 (1차 CAST SCHEDULE 12/29~1/17)",
+      "https://x.com/nepcontents/status/2134831959570522538 (2차 티켓 오픈 12/28 14시·INFORMATION·DISCOUNT)",
+      "https://x.com/nepcontents/status/2134832022942335103 (2차 CAST SCHEDULE 1/19~2/7)",
       "https://x.com/nepcontents/status/2117148380354982290 (작품 소개)",
       "https://x.com/nepcontents/status/2117148743623655704 (시놉시스 & 캐릭터)",
       "https://x.com/nepcontents/status/2117075644924477938 (메인 포스터·캐스팅 공개)",
@@ -277,7 +285,7 @@
     ],
     "unverified": [
       "창작진은 포스터 하단 작은 글씨를 확대해 읽음 — 이름 표기 재확인 필요",
-      "1차(12/29~1/17) 이후 캐스팅 스케줄 미공개 → schedule.json 은 프리뷰 7회 + 1차 25회(11/27 공지 https://x.com/nepcontents/status/2126135487941472530)까지 수록",
+      "2차(1/19~2/7) 이후(2/9~3/1) 캐스팅 스케줄 미공개 → schedule.json 은 프리뷰 7회 + 1차 25회(11/27 공지 https://x.com/nepcontents/status/2126135487941472530) + 2차 27회(12/21 확인 https://x.com/nepcontents/status/2134832022942335103)까지 수록",
       "티켓링크 상품 주소 미확보 (11/17 오픈 전후 등록 예상)",
       "5회차 '우영 등단 기념 스페셜 기프트' 내용·수령일 미공지 (추후 공식 SNS 안내)",
       "극장 공표 객석수 미확보 — 판독 124석을 대조하지 못함",
