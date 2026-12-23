@@ -442,5 +442,38 @@
     ],
     "description": "22. 내 이름으로 (본 공연 종료 후 잠시 준비 뒤 시작. 플래시·삼각대·촬영 위한 자리 이동 불가.)",
     "url": "https://x.com/MJ_Starfish/status/2134604727799201867"
+  },
+  {
+    "name": "Merry Christmas 카드 증정 EVENT",
+    "startDate": "2026-12-24",
+    "endDate": "2026-12-24",
+    "color": "#9E1B2C",
+    "times": [
+      "20:00"
+    ],
+    "description": "크리스마스 카드 1SET (유료 티켓 1매당, 당일 캐스트 배우 카드 각 1장씩 총 3장) — 매표소 티켓 수령 시",
+    "url": "https://x.com/MJ_Starfish/status/2135722108369924103"
+  },
+  {
+    "name": "Merry Christmas 카드 증정 EVENT",
+    "startDate": "2026-12-25",
+    "endDate": "2026-12-25",
+    "color": "#9E1B2C",
+    "times": [
+      "18:00"
+    ],
+    "description": "크리스마스 카드 1SET (유료 티켓 1매당, 당일 캐스트 배우 카드 각 1장씩 총 3장) — 매표소 티켓 수령 시",
+    "url": "https://x.com/MJ_Starfish/status/2135722108369924103"
+  },
+  {
+    "name": "Merry Christmas 카드 증정 EVENT",
+    "startDate": "2026-12-26",
+    "endDate": "2026-12-26",
+    "color": "#9E1B2C",
+    "times": [
+      "15:00"
+    ],
+    "description": "크리스마스 카드 1SET (유료 티켓 1매당, 당일 캐스트 배우 카드 각 1장씩 총 3장) — 매표소 티켓 수령 시",
+    "url": "https://x.com/MJ_Starfish/status/2135722108369924103"
   }
 ]
