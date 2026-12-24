@@ -533,6 +533,336 @@
       "TRISHA": "허순미",
       "HOOPER": "이정수",
       "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-01-19",
+      "time": "20:00",
+      "HENRY": "이형훈",
+      "DEREK": "강찬",
+      "KRYSTAL": "김서연",
+      "TRISHA": "이예지",
+      "HOOPER": "심우성",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "20:00",
+      "HENRY": "이석준",
+      "DEREK": "유희제",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "허순미",
+      "HOOPER": "정명군",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "HENRY": "이형훈",
+      "DEREK": "김바다",
+      "KRYSTAL": "김보정",
+      "TRISHA": "강하나",
+      "HOOPER": "이정수",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "HENRY": "장태민",
+      "DEREK": "유희제",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "허순미",
+      "HOOPER": "이정수",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "15:00",
+      "HENRY": "이석준",
+      "DEREK": "강찬",
+      "KRYSTAL": "김보정",
+      "TRISHA": "이예지",
+      "HOOPER": "정명군",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "19:00",
+      "HENRY": "이석준",
+      "DEREK": "강찬",
+      "KRYSTAL": "김보정",
+      "TRISHA": "이예지",
+      "HOOPER": "정명군",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "HENRY": "장태민",
+      "DEREK": "유희제",
+      "KRYSTAL": "김보정",
+      "TRISHA": "강하나",
+      "HOOPER": "심우성",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "HENRY": "장태민",
+      "DEREK": "김바다",
+      "KRYSTAL": "김서연",
+      "TRISHA": "강하나",
+      "HOOPER": "심우성",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-01-26",
+      "time": "20:00",
+      "HENRY": "이형훈",
+      "DEREK": "김바다",
+      "KRYSTAL": "김보정",
+      "TRISHA": "허순미",
+      "HOOPER": "정명군",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "20:00",
+      "HENRY": "이형훈",
+      "DEREK": "강찬",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "이예지",
+      "HOOPER": "이정수",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-01-28",
+      "time": "20:00",
+      "HENRY": "장태민",
+      "DEREK": "유희제",
+      "KRYSTAL": "김서연",
+      "TRISHA": "강하나",
+      "HOOPER": "정명군",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-01-29",
+      "time": "20:00",
+      "HENRY": "이석준",
+      "DEREK": "유희제",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "이예지",
+      "HOOPER": "심우성",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "15:00",
+      "HENRY": "장태민",
+      "DEREK": "강찬",
+      "KRYSTAL": "김서연",
+      "TRISHA": "강하나",
+      "HOOPER": "정명군",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "19:00",
+      "HENRY": "이형훈",
+      "DEREK": "강찬",
+      "KRYSTAL": "김서연",
+      "TRISHA": "강하나",
+      "HOOPER": "이정수",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "14:00",
+      "HENRY": "이석준",
+      "DEREK": "김바다",
+      "KRYSTAL": "김보정",
+      "TRISHA": "이예지",
+      "HOOPER": "심우성",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "18:00",
+      "HENRY": "이석준",
+      "DEREK": "김바다",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "허순미",
+      "HOOPER": "정명군",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-02-02",
+      "time": "20:00",
+      "HENRY": "장태민",
+      "DEREK": "유희제",
+      "KRYSTAL": "김보정",
+      "TRISHA": "강하나",
+      "HOOPER": "정명군",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-02-03",
+      "time": "20:00",
+      "HENRY": "장태민",
+      "DEREK": "강찬",
+      "KRYSTAL": "김보정",
+      "TRISHA": "강하나",
+      "HOOPER": "이정수",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-02-04",
+      "time": "20:00",
+      "HENRY": "이형훈",
+      "DEREK": "김바다",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "이예지",
+      "HOOPER": "심우성",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-02-05",
+      "time": "20:00",
+      "HENRY": "이석준",
+      "DEREK": "유희제",
+      "KRYSTAL": "김서연",
+      "TRISHA": "허순미",
+      "HOOPER": "이정수",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-02-06",
+      "time": "14:00",
+      "HENRY": "이석준",
+      "DEREK": "강찬",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "강하나",
+      "HOOPER": "정명군",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-02-06",
+      "time": "18:00",
+      "HENRY": "장태민",
+      "DEREK": "강찬",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "허순미",
+      "HOOPER": "심우성",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-02-07",
+      "time": "14:00",
+      "HENRY": "이형훈",
+      "DEREK": "유희제",
+      "KRYSTAL": "김서연",
+      "TRISHA": "이예지",
+      "HOOPER": "이정수",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-02-07",
+      "time": "18:00",
+      "HENRY": "이형훈",
+      "DEREK": "김바다",
+      "KRYSTAL": "김보정",
+      "TRISHA": "허순미",
+      "HOOPER": "심우성",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-02-09",
+      "time": "14:00",
+      "HENRY": "이석준",
+      "DEREK": "유희제",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "이예지",
+      "HOOPER": "이정수",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-02-09",
+      "time": "18:00",
+      "HENRY": "이형훈",
+      "DEREK": "유희제",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "허순미",
+      "HOOPER": "정명군",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-02-10",
+      "time": "20:00",
+      "HENRY": "장태민",
+      "DEREK": "강찬",
+      "KRYSTAL": "김보정",
+      "TRISHA": "이예지",
+      "HOOPER": "이정수",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-02-11",
+      "time": "20:00",
+      "HENRY": "이석준",
+      "DEREK": "김바다",
+      "KRYSTAL": "김보정",
+      "TRISHA": "허순미",
+      "HOOPER": "정명군",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-02-12",
+      "time": "20:00",
+      "HENRY": "이석준",
+      "DEREK": "유희제",
+      "KRYSTAL": "김서연",
+      "TRISHA": "강하나",
+      "HOOPER": "이정수",
+      "JEREMY": "정단비"
+    },
+    {
+      "date": "2027-02-13",
+      "time": "15:00",
+      "HENRY": "이형훈",
+      "DEREK": "김바다",
+      "KRYSTAL": "전혜주",
+      "TRISHA": "허순미",
+      "HOOPER": "심우성",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-02-13",
+      "time": "19:00",
+      "HENRY": "이형훈",
+      "DEREK": "김바다",
+      "KRYSTAL": "김서연",
+      "TRISHA": "강하나",
+      "HOOPER": "이정수",
+      "JEREMY": "문성일"
+    },
+    {
+      "date": "2027-02-14",
+      "time": "14:00",
+      "HENRY": "장태민",
+      "DEREK": "강찬",
+      "KRYSTAL": "김보정",
+      "TRISHA": "이예지",
+      "HOOPER": "심우성",
+      "JEREMY": "도예준"
+    },
+    {
+      "date": "2027-02-14",
+      "time": "18:00",
+      "HENRY": "장태민",
+      "DEREK": "강찬",
+      "KRYSTAL": "김보정",
+      "TRISHA": "허순미",
+      "HOOPER": "이정수",
+      "JEREMY": "도예준"
     }
   ],
   "events": [
@@ -660,6 +990,76 @@
       ],
       "description": "공연 종료 후 장내 정리 뒤 약 30~40분, 사전 구글폼 질문 일부 채택(현장 추가 질문 없음) · 촬영·녹음 불가, 이후 별도 포토타임 · 해당 회차 관람자만",
       "url": "https://x.com/tank_of_fire/status/2128700825673572818"
+    },
+    {
+      "name": "트리플 적립",
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-24",
+      "color": "#B59A2E",
+      "description": "3차 스케줄표 이벤트 칸 (1/23 19시·1/24 18시 관객과의 대화 회차 제외)",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "스페셜 어셔",
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-24",
+      "color": "#B59A2E",
+      "description": "3차 스케줄표 이벤트 칸 (1/23 19시·1/24 18시 관객과의 대화 회차 제외)",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "관객과의 대화",
+      "startDate": "2027-01-23",
+      "endDate": "2027-01-23",
+      "color": "#B59A2E",
+      "times": [
+        "19:00"
+      ],
+      "description": "3차 스케줄표 표시 회차",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "관객과의 대화",
+      "startDate": "2027-01-24",
+      "endDate": "2027-01-24",
+      "color": "#B59A2E",
+      "times": [
+        "18:00"
+      ],
+      "description": "3차 스케줄표 표시 회차",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "스페셜 커튼콜",
+      "startDate": "2027-01-26",
+      "endDate": "2027-01-31",
+      "color": "#B59A2E",
+      "description": "3차 스케줄표 이벤트 칸",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "지정 폴라 위크",
+      "startDate": "2027-02-02",
+      "endDate": "2027-02-09",
+      "color": "#B59A2E",
+      "description": "3차 스케줄표 이벤트 칸",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "생명나눔 기부 위크",
+      "startDate": "2027-02-10",
+      "endDate": "2027-02-14",
+      "color": "#B59A2E",
+      "description": "3차 스케줄표 이벤트 칸",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
+    },
+    {
+      "name": "제레미 커튼콜",
+      "startDate": "2027-02-10",
+      "endDate": "2027-02-14",
+      "color": "#B59A2E",
+      "description": "3차 스케줄표 이벤트 칸",
+      "url": "https://x.com/tank_of_fire/status/2136008985174024486"
     }
   ]
 }
