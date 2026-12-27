@@ -595,9 +595,13 @@ t('D. 데이터', '캘린더 배우 모드 — 이준우는 배역 상관없이 
   eq(W.getSchedule().filter(W.matchCalFilter).length, W.getSchedule().length, '배역 모드 필터 없음 = 전체');
   W.setCalMode('actor');
 });
-t('D. 데이터', '이벤트 5건 (쿠폰팩·포토카드·스페셜 커튼콜·더블 적립 WEEK·LUCKY DRAW WEEK) · X 링크 보유', () => {
+t('D. 데이터', '이벤트 8가지 (쿠폰팩·포토카드·스페셜 커튼콜·더블 적립 WEEK·LUCKY DRAW WEEK·블랙마켓 멤버십카드·띠부 스티커·Merry Christmas 카드) · 회차마다 다른 건 회차별 줄 · X 링크 보유', () => {
   const e = W.getEvents();
-  eq(e.map(x => x.name), ['쿠폰팩 증정', '포토카드 증정', '스페셜 커튼콜', '더블 적립 WEEK', 'LUCKY DRAW WEEK']);
+  eq([...new Set(e.map(x => x.name))], ['쿠폰팩 증정', '포토카드 증정', '스페셜 커튼콜', '더블 적립 WEEK', 'LUCKY DRAW WEEK', '블랙마켓 멤버십카드 증정', '띠부 스티커 증정', 'Merry Christmas 카드 증정 EVENT']);
+  eq(e.filter(x => x.name === 'Merry Christmas 카드 증정 EVENT').length, 3);
+  eq(e.filter(x => x.name === '스페셜 커튼콜').length, 28);
+  eq(e.filter(x => x.name === 'LUCKY DRAW WEEK').length, 2);
+  eq(e.filter(x => x.name === '블랙마켓 멤버십카드 증정').length, 9);
   ok(e.every(x => /^https:\/\/x\.com\//.test(x.url || '')), '모든 이벤트에 X 링크');
 });
 t('D. 데이터', '스케줄 기간이 2026-10-21 ~ 2027-01-17', () => {
