@@ -1047,12 +1047,12 @@
       "url": "https://x.com/welcomefunny_/status/2134846351364276495"
     },
     {
-      "name": "멜로디카드 증정",
+      "name": "멜로디 카드 증정",
       "startDate": "2027-01-05",
       "endDate": "2027-01-10",
       "color": "#4A6FB5",
-      "description": "상세 추후 공지 (이벤트 캘린더)",
-      "url": "https://x.com/welcomefunny_/status/2119973517152374871"
+      "description": "'M12. 사랑해' 멜로디가 담긴 멜로디 카드 (매표소에서 유료 티켓 수령 시, 카드 내 'M12 사랑해' 전체 멜로디 음원은 2027년 1월 31일까지 다운로드 가능)",
+      "url": "https://x.com/welcomefunny_/status/2137367938994769928"
     },
     {
       "name": "2차 스페셜 커튼콜",
@@ -1209,6 +1209,94 @@
       ],
       "description": "작·작곡가, 연출과 함께 ·공연 종료 후 무대 위, 해당 회차 캐스트 사회 · QR 사전 질문으로만 진행(접수 12/24~1/3) · 진행 중 촬영·녹취 불가, 별도 포토타임에만 촬영",
       "url": "https://x.com/welcomefunny_/status/2135918664792895553"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-05",
+      "endDate": "2027-01-05",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06",
+      "color": "#4A6FB5",
+      "times": [
+        "16:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-07",
+      "endDate": "2027-01-07",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-08",
+      "endDate": "2027-01-08",
+      "color": "#4A6FB5",
+      "times": [
+        "16:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-08",
+      "endDate": "2027-01-08",
+      "color": "#4A6FB5",
+      "times": [
+        "20:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-09",
+      "color": "#4A6FB5",
+      "times": [
+        "15:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
+    },
+    {
+      "name": "앵콜 데이",
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-10",
+      "color": "#4A6FB5",
+      "times": [
+        "14:00"
+      ],
+      "description": "커튼콜 종료 후 'M12. 사랑해' 완성곡 포함 총 3곡 앵콜 (나머지 2곡은 랜덤 · 사진·동영상 촬영 불가 · 중간 퇴장 시 재입장 불가)",
+      "url": "https://x.com/welcomefunny_/status/2137367935383400608"
     }
   ]
 }
