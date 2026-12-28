@@ -1050,6 +1050,99 @@
       "color": "#3A86C8",
       "description": "상세 추후 공지",
       "url": "https://x.com/kontentz/status/2125145280186392730"
+    },
+    {
+      "name": "2차 스페셜 커튼콜 위크",
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-24",
+      "color": "#3A86C8",
+      "description": "상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "페어 폴라로이드 증정 위크",
+      "startDate": "2027-01-26",
+      "endDate": "2027-01-31",
+      "color": "#3A86C8",
+      "description": "단&소금/대녕&유리 중 랜덤 증정 · 상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "개인 포토카드 증정 데이",
+      "startDate": "2027-02-02",
+      "endDate": "2027-02-02",
+      "color": "#3A86C8",
+      "times": [
+        "20:00"
+      ],
+      "description": "상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "개인 포토카드 증정 데이",
+      "startDate": "2027-02-03",
+      "endDate": "2027-02-03",
+      "color": "#3A86C8",
+      "times": [
+        "16:00"
+      ],
+      "description": "상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "개인 포토카드 증정 데이",
+      "startDate": "2027-02-06",
+      "endDate": "2027-02-06",
+      "color": "#3A86C8",
+      "times": [
+        "14:00"
+      ],
+      "description": "상세 추후 공지 (캘린더에 2/6 시간 표기 없음 — 당일 전 회차로 봄)",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "개인 포토카드 증정 데이",
+      "startDate": "2027-02-06",
+      "endDate": "2027-02-06",
+      "color": "#3A86C8",
+      "times": [
+        "18:00"
+      ],
+      "description": "상세 추후 공지 (캘린더에 2/6 시간 표기 없음 — 당일 전 회차로 봄)",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "사인회 데이",
+      "startDate": "2027-02-03",
+      "endDate": "2027-02-03",
+      "color": "#3A86C8",
+      "times": [
+        "20:00"
+      ],
+      "description": "상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "사인회 데이",
+      "startDate": "2027-02-04",
+      "endDate": "2027-02-04",
+      "color": "#3A86C8",
+      "times": [
+        "20:00"
+      ],
+      "description": "상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
+    },
+    {
+      "name": "사인회 데이",
+      "startDate": "2027-02-05",
+      "endDate": "2027-02-05",
+      "color": "#3A86C8",
+      "times": [
+        "20:00"
+      ],
+      "description": "상세 추후 공지",
+      "url": "https://x.com/kontentz/status/2137501655902064959"
     }
   ]
 }
