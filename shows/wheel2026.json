@@ -1098,8 +1098,8 @@
       "startDate": "2026-12-29",
       "endDate": "2026-12-31",
       "color": "#7A5A3A",
-      "description": "상세 추후 공지 (이벤트 캘린더)",
-      "url": "https://x.com/nepcontents/status/2124753389217292401"
+      "description": "해당 기간 공연 종료 후 시작되는 커튼콜 시에만 사진·영상 촬영 가능 (좌석 이동·삼각대 설치 제한, 과도한 연속 촬영·플래시 사용 자제)",
+      "url": "https://x.com/nepcontents/status/2137750517459923372"
     },
     {
       "name": "커튼콜 데이",
@@ -1109,27 +1109,43 @@
       "times": [
         "18:00"
       ],
-      "description": "상세 추후 공지 (이벤트 캘린더)",
-      "url": "https://x.com/nepcontents/status/2124753389217292401"
+      "description": "해당 기간 공연 종료 후 시작되는 커튼콜 시에만 사진·영상 촬영 가능 (좌석 이동·삼각대 설치 제한, 과도한 연속 촬영·플래시 사용 자제)",
+      "url": "https://x.com/nepcontents/status/2137750517459923372"
     },
     {
-      "name": "막공 무대인사",
+      "name": "막공 무대 인사",
       "startDate": "2027-01-01",
       "endDate": "2027-01-01",
       "color": "#7A5A3A",
       "times": [
         "14:00"
       ],
-      "description": "상세 추후 공지 (이벤트 캘린더)",
-      "url": "https://x.com/nepcontents/status/2124753389217292401"
+      "description": "각 회차 배우들의 마지막 공연 후 무대 인사 (공연 종료 후 잠시 무대 정리 뒤 진행, 무대 인사 중 사진·영상 촬영 불가·별도 포토타임에만 촬영 가능, 좌석 이동·삼각대·플래시 불가, 중도 퇴장 시 재입장 불가)",
+      "url": "https://x.com/nepcontents/status/2137750835794985196"
     },
     {
-      "name": "막공 무대인사",
+      "name": "막공 무대 인사",
       "startDate": "2027-01-02",
+      "endDate": "2027-01-02",
+      "color": "#7A5A3A",
+      "times": [
+        "14:00",
+        "18:00"
+      ],
+      "description": "각 회차 배우들의 마지막 공연 후 무대 인사 (공연 종료 후 잠시 무대 정리 뒤 진행, 무대 인사 중 사진·영상 촬영 불가·별도 포토타임에만 촬영 가능, 좌석 이동·삼각대·플래시 불가, 중도 퇴장 시 재입장 불가)",
+      "url": "https://x.com/nepcontents/status/2137750835794985196"
+    },
+    {
+      "name": "막공 무대 인사",
+      "startDate": "2027-01-03",
       "endDate": "2027-01-03",
       "color": "#7A5A3A",
-      "description": "상세 추후 공지 (이벤트 캘린더)",
-      "url": "https://x.com/nepcontents/status/2124753389217292401"
+      "times": [
+        "14:00",
+        "18:00"
+      ],
+      "description": "각 회차 배우들의 마지막 공연 후 무대 인사 (공연 종료 후 잠시 무대 정리 뒤 진행, 무대 인사 중 사진·영상 촬영 불가·별도 포토타임에만 촬영 가능, 좌석 이동·삼각대·플래시 불가, 중도 퇴장 시 재입장 불가)",
+      "url": "https://x.com/nepcontents/status/2137750835794985196"
     }
   ]
 }
