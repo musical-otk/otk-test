@@ -5,6 +5,14 @@
     if (_xpPastOpen.has(showId)) _xpPastOpen.delete(showId); else _xpPastOpen.add(showId);
     renderExtraPage(appId);
   }
+  // 정보만 작품 탭에서 고른 배우(12/31) — 찾기 작품 카드처럼 그 배우 회차만. 탭마다 따로, 앱을 켠 동안만
+  const _xpActors = new Map();
+  const xpActors = appId => { if (!_xpActors.has(appId)) _xpActors.set(appId, new Set()); return _xpActors.get(appId); };
+  function toggleXpActor(appId, n) {
+    const sel = xpActors(appId);
+    if (sel.has(n)) sel.delete(n); else sel.add(n);
+    renderExtraPage(appId);
+  }
   // 기타(여러 공연) · 정보만 작품(한 공연) 페이지 — 정보, 진행 중·예정 이벤트, 회차와 내 기록
   function renderExtraPage(appId) {
     appId = appId || EXTRA_ID;
@@ -24,7 +32,8 @@
     }
     const w = getApps().find(a => a.id === appId) || { id: appId };
     box.innerHTML = shows.length ? shows.map(sh => {
-      const all = rows.filter(s => appId !== EXTRA_ID || s._showId === sh.id)
+      const picked = appId !== EXTRA_ID ? castPick(rows, dataInfo[appId] || {}, xpActors(appId)) : null;
+      const all = rows.filter(s => picked ? picked(s) : s._showId === sh.id)
         .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
       // 지난 회차는 내가 기록한 것만 남기고 접는다 — 석 달짜리 공연은 100회가 넘는다
       const mineOn = s => (att[s.date] || []).some(r => recHit(r, appId, s));
@@ -53,7 +62,7 @@
         // 정보만 작품은 회차 자세히(12/6 D1 — 찾기 목록·날짜 창과 같게, 닫으면 이 탭으로). 기타 묶음은 예전처럼 날짜 상세
         return mlRow(w, s, ev, rs, d1, appId === EXTRA_ID ? `openDay('${s.date}')` : `openEvSess('${appId}','${s.date}','${jsq(s.time || '')}','${jsq(s._showId || '')}',-1)`);
       }).join('');
-      return xpShowHtml(sh, appId, `<div class="xp-list srch-sess">${list}</div>`);
+      return xpShowHtml(sh, appId, list && `<div class="xp-list srch-sess">${list}</div>`);
     }).join('') : '<div class="loading">올라온 기타 공연이 없어요</div>';
   }
   // 탭 페이지 공연 한 칸 — 이름·정보·링크·이벤트 줄 + 아래 목록(또는 작은 달력)
@@ -67,7 +76,9 @@
         ${(lk => lk ? `<div class="srch-links xp-links">${lk}</div>` : '')([   // 링크는 찾기 작품 카드와 같은 모양(.srch-link, '𝕏 공식 계정 ›', 12/6 3차 13)
           sh.url && `<a class="srch-link" href="${sh.url}" target="_blank" rel="noopener">${appId === EXTRA_ID ? '예매처' : '𝕏 공식 계정'} ›</a>`,
           ...(sh.tickets || []).map(k => `<a class="srch-link" href="${k.url}" target="_blank" rel="noopener">🎟 ${k.label} ›</a>`)].filter(Boolean).join(''))}
-        ${evl ? `<div class="srch-cast xp-evs"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div></div>` : ''}
+        ${appId !== EXTRA_ID   // 정보만 작품은 찾기 작품 카드와 같은 순서·같은 조각: 재관람 혜택 → 배역별 배우 → 이벤트 (12/31)
+          ? rewatchRow(appId, dataInfo[appId] || {}, {}) + castChips(schedules[appId] || [], dataInfo[appId] || {}, evl, xpActors(appId), `toggleXpActor('${jsq(appId)}',`)
+          : evl ? `<div class="srch-cast xp-evs"><div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div></div>` : ''}
         ${listHtml}
       </div>`;
   }

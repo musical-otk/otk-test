@@ -66,7 +66,7 @@ async def bugs(b):
     # 재관람 혜택: 정보만 작품이 공식 안내 이미지만 두고 card 가 없으면 이미지 경로 앞이 shows/ 가 아니다
     dw = await es(pg, "(()=>{const w=catalog('all').works.find(w=>(allPresets().find(p=>p.id===w.id)||{}).kind==='data'&&rowsOf(w).length); return w&&w.id})()")
     rw = await es(pg, """id=>{const o=infoOf; infoOf=w=>w.id===id?{...(o(w)||{}),rewatch:{images:['rw.png']}}:o(w);
-      window._rwImgs=null; pickSearch('work',id); const r=window._rwImgs; infoOf=o; return r}""", dw)
+      window._rwImgs=null; pickSearch('work',id); const r=(window._rwImgs||{})[id]; infoOf=o; return r}""", dw)
     check('[버그·낮음] 재관람 혜택: 정보만 작품 rewatch.images 만 있어도 경로는 shows/ 기준 — search.js rewatchRow base',
           isinstance(rw, list) and rw and rw[0] == 'shows/rw.png', [dw, rw])
     check('버그 검사 중 페이지 오류 없음', not errs, errs[:3])
@@ -1244,7 +1244,7 @@ async def fix1206b(b):
       const want=rows.slice(0,40).map(r=>{{const ds=r.dataset.ds, t=r.querySelector('.ml-t').textContent; return [...new Set(eventsOf({{id:'{W}'}}).filter(e=>e.name&&evAt(e,ds,t)).map(e=>e.name))].join(' · ')}});
       const got=rows.slice(0,40).map(r=>{{const e=r.querySelector('.ml-c em'); return e?e.textContent:''}});
       const d1=rows.filter(r=>r.querySelector('.ml-d').textContent.trim()).length, days=new Set(rows.map(r=>r.dataset.ds)).size;
-      const ev=[...fr.querySelectorAll('.xp-evs .ml-evl > span')].map(x=>x.textContent.trim()), names=ev.map(t=>t.replace(/\\s[\\d/~, ]+$/,''));
+      const ev=[...fr.querySelectorAll('.srch-ev-row .ml-evl > span')].map(x=>x.textContent.trim()), names=ev.map(t=>t.replace(/\\s[\\d/~, ]+$/,''));
       return {{n:rows.length, box, old, marks:S.map(x=>mk(at(x))), evOk:JSON.stringify(got)===JSON.stringify(want), evN:evRow.length, d1, days,
         ev, dupe:names.length-new Set(names).size, cast:rows.every(r=>r.querySelector('.ml-c .cn')), info:fr.querySelector('.xp-info').textContent,
         links:[...fr.querySelectorAll('.srch-link')].map(a=>a.textContent.trim())}}}}""", S)

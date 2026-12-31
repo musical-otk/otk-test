@@ -2364,9 +2364,45 @@ async def xpcal1212(b):
     check('정보만 탭: 오류 없음', not errs, errs)
     await pg.context.close()
 
+async def xpcast1231(b):
+    # 정보만 작품 탭에도 찾기 작품 카드의 재관람 혜택·배역별 배우 칩(12/31 사용자: '검색했을 때 있던 정보는 다 있어야')
+    pg, errs = await page(b, touch=True)
+    ev = pg.evaluate; W = 'show_othello2027'
+    await ev("localStorage.setItem(HUB_NS+'mycal_open','')")
+    await ev("openSearch()"); await settle(pg, 2000)
+    await pg.wait_for_function(f"catalog('all').works.some(w=>w.id==='{W}')", timeout=15000)
+    await ev(f"pickSearch('work','{W}')"); await pg.wait_for_timeout(300)
+    await ev(f"heartWork('{W}')"); await settle(pg, 3000)
+    await pg.wait_for_function(f"(schedules['{W}']||[]).length>0", timeout=15000)
+    txt = "sel=>{const f=document.querySelector(sel);return {rw:f.querySelector('.srch-rw')?.innerText.replace(/\\s+/g,' ')||'',chips:[...f.querySelectorAll('.srch-chip')].map(x=>x.innerText)}}"
+    card = await ev(txt, '.srch-card')
+    await ev("closeSearch()"); await ev(f"switchView('{W}')"); await pg.wait_for_timeout(400)
+    tab = await ev(txt, f'#frame-{W}')
+    check('정보만 탭: 재관람 혜택·배우 칩이 찾기 카드와 같음', tab == card and tab['rw'] and len(tab['chips']) > 3, [card, tab])
+    rows = f"[...document.querySelectorAll('#frame-{W} .srch-row')].filter(e=>e.offsetParent!==null).length"
+    n0 = await ev(rows); nm = tab['chips'][0]
+    want = await ev(f"n=>schedules['{W}'].filter(s=>s.date>=todayStr&&getActorFields(s).some(k=>s[k]===n)).length", nm)
+    await pg.locator(f'#frame-{W} .srch-chip').first.tap(); await pg.wait_for_timeout(300)
+    n1 = await ev(rows)
+    check('정보만 탭(목록): 배우를 누르면 그 배우 회차만', n1 == want and 0 < n1 < n0, [nm, n0, n1, want])
+    check('정보만 탭: 고른 배우는 찾기 카드에 번지지 않음', await ev("_srchActors.size") == 0)
+    await ev(f"[...document.querySelectorAll('#frame-{W} .mc-seg button')].find(x=>x.textContent==='달력').click()"); await pg.wait_for_timeout(300)
+    got = await ev(f"n=>{{const on=[...document.querySelectorAll('#frame-{W} .mc-day.on')].map(x=>x.dataset.ds);const w=new Set(schedules['{W}'].filter(s=>getActorFields(s).some(k=>s[k]===n)).map(s=>s.date));return [on.length,on.every(d=>w.has(d))]}}", nm)
+    check('정보만 탭(달력): 그 배우 회차 날만 진하게', got[0] > 0 and got[1], got)
+    await pg.screenshot(path=os.path.join(OUT, 'xpcast1231_on.png'))
+    await pg.locator(f'#frame-{W} .srch-chip').first.tap(); await pg.wait_for_timeout(300)
+    check('정보만 탭: 다시 누르면 전체', await ev(f"xpActors('{W}').size") == 0)
+    await pg.screenshot(path=os.path.join(OUT, 'xpcast1231.png'))
+    btn = pg.locator(f'#frame-{W} .srch-rw-img')
+    if await btn.count():
+        await btn.tap(); await pg.wait_for_timeout(500)
+        await pg.screenshot(path=os.path.join(OUT, 'xpcast1231_photo.png'))
+    check('정보만 탭 배우 칩: 오류 없음', not errs, errs)
+    await pg.context.close()
+
 # 구역 순서 = 예전 한 줄로 돌던 순서. run.py 가 이 이름으로 나눠 돌린다(OTK_ONLY / --only)
 SECTIONS = [basic, extra, review1129, records1129, daysheet1129, dsrecv1129, form1129, mcal1129, mcal1130, mcalDedup1130,
-            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207, evSess1207, xpcal1212]
+            mcalShade1130, sheetrec1130, mcalB2D1_1130, mcalSwipe1130, mcalE1_1130, mcalC_1201, mcalBars_1201, mcalMine_1201, whatsnew1207, evSess1207, xpcal1212, xpcast1231]
 # tabfold1203 은 예전부터 불리지 않는다(같은 검사가 pw_review1204.py tabfold 에 있다) — 그대로 둔다
 
 

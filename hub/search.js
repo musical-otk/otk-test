@@ -648,6 +648,58 @@
     return _appInfo[w.id];
   }
   function eventsOf(w) { return (infoOf(w) || {}).events || appEvents[w.id] || _catalogEvents[w.id] || []; }
+  // ── 작품 카드 조각 — 찾기 작품 카드와 정보만 작품 탭(extra.js)이 같이 쓴다(12/31: 탭에만 배우·재관람 혜택이 빠져 있던 것)
+  // 고른 배우로 회차 거르기 — 같은 배역끼리는 '또는', 다른 배역끼리는 '그리고'.
+  // 조성윤·유현석(한영범) + 김리현(류순호) → 조성윤-김리현, 유현석-김리현 회차
+  // 이름이 같은 배역은 한 배역으로 친다 — 코러스처럼 한 회차에 여럿이 나오는 배역을 칸 여러 개(코러스·코러스…)로 적은 경우
+  function roleGroup(info, k) { return ((info.roles || []).find(r => r.key === k) || {}).label || k; }
+  function castPick(rows, info, sel) {
+    if (!sel.size) return () => true;
+    // 여러 배역에 나오는 배우(샤이닝 이한솔: 융·쉐도우)는 배역 없이 '이 배우가 나오는 회차'로 — 배역마다 넣으면 융도 쉐도우도 이한솔인 회차를 찾아 0개였다(12/1)
+    const rolesOf = {};
+    rows.forEach(s => getActorFields(s).forEach(k => { if (sel.has(s[k])) (rolesOf[s[k]] = rolesOf[s[k]] || new Set()).add(roleGroup(info, k)); }));
+    const byRole = {}, multi = [];   // 배역(이름) → 그 배역에서만 나오는 고른 배우들
+    Object.entries(rolesOf).forEach(([n, rs]) => { if (rs.size > 1) multi.push(n); else { const g = [...rs][0]; (byRole[g] = byRole[g] || new Set()).add(n); } });
+    const roles = Object.keys(byRole);
+    return s => roles.every(g => getActorFields(s).some(k => roleGroup(info, k) === g && byRole[g].has(s[k])))
+      && multi.every(n => getActorFields(s).some(k => s[k] === n));
+  }
+  // 배우로 좁혀 보기 — 이 화면에서만. 관심·달력 필터와 상관없다
+  // sel: 고른 배우들(찾기 = _srchActors, 정보만 탭 = 그 탭 것) · onPick: 누르면 부를 함수의 앞부분("toggleSrchActor(")
+  // evl: 이벤트 행 오른쪽(.ml-evl) — 있으면 마지막 행 '이벤트'로 붙인다(작품 카드, 12/1 시안 C)
+  function castChips(rows, info, evl, sel, onPick) {
+    const keys = [...new Set(rows.flatMap(s => getActorFields(s)))];
+    const label = k => ((info.roles || []).find(r => r.key === k) || {}).label || '';
+    // 이름이 같은 배역 칸은 한 줄로 합친다
+    const byLabel = new Map();
+    keys.forEach(k => {
+      const id = label(k) || k;
+      if (!byLabel.has(id)) byLabel.set(id, { label: label(k), names: [] });
+      const g = byLabel.get(id);
+      rows.forEach(s => { if (s[k] && !g.names.includes(s[k])) g.names.push(s[k]); });
+    });
+    const groups = [...byLabel.values()].filter(g => g.names.length);
+    if (!groups.length && !evl) return '';
+    return `<div class="srch-cast">${groups.map(g => `<div class="srch-cast-row">
+        ${g.label ? `<span class="srch-cast-lbl">${g.label}</span>` : ''}
+        ${g.names.map(n => `<button class="srch-chip${sel.has(n) ? ' on' : ''}" aria-pressed="${sel.has(n)}" onclick="${onPick}'${jsq(n)}')">${escHtml(bareName(n))}</button>`).join('')}
+      </div>`).join('')}${evl ? `<div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div>` : ''}</div>`;
+  }
+  // 재관람 혜택(12/4) — 공식 계정 줄 바로 아래, 이벤트 행과 같은 모양. 한 번 정해지면 안 바뀌는 정보라 링크 옆에(배역 표는 바뀌는 캐스팅·이벤트만).
+  // 정보만 작품: show 파일 rewatch { card:[{count,reward,short?}], images:['…'] } / 앱 작품: show-info rewatchCard.milestones. 재관람 할인율은 안 씀(12/4 사용자 — 도장 혜택과 섞여 헷갈림)
+  // '공식 안내'는 공식 안내 이미지(사진 뷰어) — 링크로 나가지 않는다. 이미지 경로는 그 파일 기준(정보만 = shows/, 앱 = 앱 폴더)
+  function rewatchRow(id, info, ai) {
+    // 앱마다 칸 이름이 다르다(12/7): rewatchCard(fated·ripley…) · stampCard(나르치스) · rewatch(에버) · membershipCard(샤이닝), 횟수는 count 또는 at
+    const rw = info.rewatch || {}, rc = ai.rewatchCard || ai.stampCard || ai.rewatch || ai.membershipCard || {};
+    const ms = rw.card || rc.milestones || [];
+    const base = info.rewatch ? 'shows/' : ((getApps().find(a => a.id === id) || allPresets().find(p => p.id === id)) || {}).appUrl || '';
+    const imgs = (rw.images || rc.images || []).map(u => /^(https?:)?\//.test(u) ? u : base + u);
+    if (!ms.length && !imgs.length) return '';
+    (window._rwImgs = window._rwImgs || {})[id] = imgs;   // 찾기 카드와 탭 페이지가 같이 떠 있어 작품마다 따로
+    return `<div class="srch-cast srch-rw"><div class="srch-cast-row srch-rw-row"><span class="srch-cast-lbl">재관람 혜택</span><div class="ml-evl">${
+      ms.map(m => `<span><b>${m.count ?? m.at}회</b> ${escHtml(m.short || m.reward || '')}</span>`).join('')}${
+      imgs.length ? `<button class="srch-rw-img" onclick="openPhotoViewer(window._rwImgs['${jsq(id)}'],0)">공식 안내</button>` : ''}</div></div></div>`;
+  }
   function renderSearch() {
     const box = document.getElementById('srch-results');
     if (!box) return;
@@ -784,47 +836,12 @@
           <span class="srch-name">${escHtml(w.icon || '')} ${escHtml(w.fullName || w.name)}</span>${kindTag(w) === '전용 페이지' ? `<button class="srch-tag go" onclick="openAppFromSearch('${w.id}')">전용 페이지 ›</button>` : kindTag(w) ? `<span class="srch-tag">${kindTag(w)}</span>` : ''}
           <span class="srch-hd-right">${getHearts().works.includes(w.id) ? `<button class="srch-open" onclick="closeSearch();switchView('${w.id}')">탭 열기 ›</button>` : ''}${heart(w)}</span></div>
         <div class="srch-sub">${[info.venue || ai.venue, period].filter(Boolean).join(' · ')}</div>
-        ${links ? `<div class="srch-links">${links}</div>` : ''}${rewatchRow(info, ai)}
-        ${(() => { const shown = rows.filter(castPick(rows, { roles: info.roles || ai.roles })), ev = {};
+        ${links ? `<div class="srch-links">${links}</div>` : ''}${rewatchRow(w.id, info, ai)}
+        ${(() => { const shown = rows.filter(castPick(rows, { roles: info.roles || ai.roles }, _srchActors)), ev = {};
           // 이벤트 줄은 배역 표 마지막 행으로(12/1 시안 C) — 목록을 먼저 만들어 거기서 셈한 이벤트(배우 칩으로 거른 회차·펼친 지난 회차 기준)를 받는다
           const list = sessList(shown.map(s => ({ w, s })), false, myCalBox(shown.map(s => ({ w, s }))), ev);
-          return castChips(rows, { roles: info.roles || ai.roles }, ev.evl) + list; })()}
+          return castChips(rows, { roles: info.roles || ai.roles }, ev.evl, _srchActors, 'toggleSrchActor(') + list; })()}
       </div>`;
-    };
-    // 고른 배우로 회차 거르기 — 같은 배역끼리는 '또는', 다른 배역끼리는 '그리고'.
-    // 조성윤·유현석(한영범) + 김리현(류순호) → 조성윤-김리현, 유현석-김리현 회차
-    // 이름이 같은 배역은 한 배역으로 친다 — 코러스처럼 한 회차에 여럿이 나오는 배역을 칸 여러 개(코러스·코러스…)로 적은 경우
-    const roleGroup = (info, k) => ((info.roles || []).find(r => r.key === k) || {}).label || k;
-    const castPick = (rows, info) => {
-      if (!_srchActors.size) return () => true;
-      // 여러 배역에 나오는 배우(샤이닝 이한솔: 융·쉐도우)는 배역 없이 '이 배우가 나오는 회차'로 — 배역마다 넣으면 융도 쉐도우도 이한솔인 회차를 찾아 0개였다(12/1)
-      const rolesOf = {};
-      rows.forEach(s => getActorFields(s).forEach(k => { if (_srchActors.has(s[k])) (rolesOf[s[k]] = rolesOf[s[k]] || new Set()).add(roleGroup(info, k)); }));
-      const byRole = {}, multi = [];   // 배역(이름) → 그 배역에서만 나오는 고른 배우들
-      Object.entries(rolesOf).forEach(([n, rs]) => { if (rs.size > 1) multi.push(n); else { const g = [...rs][0]; (byRole[g] = byRole[g] || new Set()).add(n); } });
-      const roles = Object.keys(byRole);
-      return s => roles.every(g => getActorFields(s).some(k => roleGroup(info, k) === g && byRole[g].has(s[k])))
-        && multi.every(n => getActorFields(s).some(k => s[k] === n));
-    };
-    // 배우로 좁혀 보기 — 이 화면에서만. 관심·달력 필터와 상관없다
-    // evl: 이벤트 행 오른쪽(.ml-evl) — 있으면 마지막 행 '이벤트'로 붙인다(작품 카드, 12/1 시안 C)
-    const castChips = (rows, info, evl) => {
-      const keys = [...new Set(rows.flatMap(s => getActorFields(s)))];
-      const label = k => ((info.roles || []).find(r => r.key === k) || {}).label || '';
-      // 이름이 같은 배역 칸은 한 줄로 합친다
-      const byLabel = new Map();
-      keys.forEach(k => {
-        const id = label(k) || k;
-        if (!byLabel.has(id)) byLabel.set(id, { label: label(k), names: [] });
-        const g = byLabel.get(id);
-        rows.forEach(s => { if (s[k] && !g.names.includes(s[k])) g.names.push(s[k]); });
-      });
-      const groups = [...byLabel.values()].filter(g => g.names.length);
-      if (!groups.length && !evl) return '';
-      return `<div class="srch-cast">${groups.map(g => `<div class="srch-cast-row">
-          ${g.label ? `<span class="srch-cast-lbl">${g.label}</span>` : ''}
-          ${g.names.map(n => `<button class="srch-chip${_srchActors.has(n) ? ' on' : ''}" onclick="toggleSrchActor('${jsq(n)}')">${escHtml(bareName(n))}</button>`).join('')}
-        </div>`).join('')}${evl ? `<div class="srch-cast-row srch-ev-row"><span class="srch-cast-lbl">이벤트</span>${evl}</div>` : ''}</div>`;
     };
     // 회차 목록 — 달력에 넣지 않아도 본다. 지난 회차는 접어 둔다. withIcon: 배우 카드 — 켠 작품이 둘 이상이면 줄마다 작품 아이콘·이름
     // cal: myCalBox — 작은 달력(고른 날 상자 포함, 알약은 달력 머리줄 오른쪽). 목록은 날짜를 골라도 그대로.
@@ -909,21 +926,6 @@
         ${hd}
         ${head}${xsAll.map((x, i) => mineAfter(sessRow(x), xsAll, i)).join('')}
       </div>`;
-    };
-    // 재관람 혜택(12/4) — 공식 계정 줄 바로 아래, 이벤트 행과 같은 모양. 한 번 정해지면 안 바뀌는 정보라 링크 옆에(배역 표는 바뀌는 캐스팅·이벤트만).
-    // 정보만 작품: show 파일 rewatch { card:[{count,reward,short?}], images:['…'] } / 앱 작품: show-info rewatchCard.milestones. 재관람 할인율은 안 씀(12/4 사용자 — 도장 혜택과 섞여 헷갈림)
-    // '공식 안내'는 공식 안내 이미지(사진 뷰어) — 링크로 나가지 않는다. 이미지 경로는 그 파일 기준(정보만 = shows/, 앱 = 앱 폴더)
-    const rewatchRow = (info, ai) => {
-      // 앱마다 칸 이름이 다르다(12/7): rewatchCard(fated·ripley…) · stampCard(나르치스) · rewatch(에버) · membershipCard(샤이닝), 횟수는 count 또는 at
-      const rw = info.rewatch || {}, rc = ai.rewatchCard || ai.stampCard || ai.rewatch || ai.membershipCard || {};
-      const ms = rw.card || rc.milestones || [];
-      const base = info.rewatch ? 'shows/' : ((getApps().find(a => a.id === _srchSel.key) || allPresets().find(p => p.id === _srchSel.key)) || {}).appUrl || '';
-      const imgs = (rw.images || rc.images || []).map(u => /^(https?:)?\//.test(u) ? u : base + u);
-      if (!ms.length && !imgs.length) return '';
-      window._rwImgs = imgs;
-      return `<div class="srch-cast srch-rw"><div class="srch-cast-row srch-rw-row"><span class="srch-cast-lbl">재관람 혜택</span><div class="ml-evl">${
-        ms.map(m => `<span><b>${m.count ?? m.at}회</b> ${escHtml(m.short || m.reward || '')}</span>`).join('')}${
-        imgs.length ? `<button class="srch-rw-img" onclick="openPhotoViewer(window._rwImgs,0)">공식 안내</button>` : ''}</div></div></div>`;
     };
     // 배우 한 명 — 나오는 작품(아이콘)과 회차를 공연과 같은 목록으로
     // 작품이 둘 이상이면 머리의 작품 이름이 켜고 끄는 칩(12/3) — 끄면 그 작품 회차가 목록·작은 달력·그날 상자에서 빠진다.
