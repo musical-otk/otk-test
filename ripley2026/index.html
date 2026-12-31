@@ -23,7 +23,7 @@
     --border:#D2CBBE;--text:#1F1A17;--text1:#1F1A17;--text2:#4A413B;--text3:#8A8178;
     --accent:#7A1E1E;--accent2:#5A4636;--accent-light:rgba(122,30,30,0.09);
     --danger:#c43c3c;--success:#3a7a4e;--star:#8A6A4A;
-    --seat1:#EBD6D2;--seat2:#D4A7A0;--seat3:#B26B63;--seat4:#8A322B;--seat5:#5E1410;
+    --seat1:#E3AFA6;--seat2:#CC8077;--seat3:#AC5049;--seat4:#802A25;--seat5:#4C100D;
     --shadow:0 2px 14px rgba(31,26,23,0.10);--radius:12px;--tab-h:64px;
   }
   [data-theme="dark"]{
@@ -616,13 +616,7 @@
     </div>
     <!-- 좌석: 층/열/번 -->
     <div class="form-row" style="gap:8px;">
-      <div class="form-group" style="flex:0 0 80px;">
-        <label class="form-label">층</label>
-        <select class="form-control" id="rec-floor" onchange="onFloorChange()">
-          <option value="">-</option>
-          <option value="1층">1층</option>
-        </select>
-      </div>
+      <input type="hidden" id="rec-floor" value="1층"><!-- 단층 극장 — 저장값만 남긴다 -->
       <div class="form-group" style="flex:0 0 80px;">
         <label class="form-label">열</label>
         <select class="form-control" id="rec-zone">
@@ -1720,8 +1714,7 @@ function openAddRecord(date) {
   resetTimeOptions();
   document.getElementById('rec-time').value = '';
   ROLES.forEach(r => { const el = document.getElementById('rec-' + r.key); if (el) el.value = ''; });
-  document.getElementById('rec-floor').value = '';
-  document.getElementById('rec-zone').innerHTML = '<option value="">-</option>';
+  onFloorChange();
   document.getElementById('rec-num').value = '';
   document.getElementById('rec-price').value = '';
   document.getElementById('rec-discount-type').value = '';
@@ -1760,7 +1753,6 @@ function editRecord(id) {
     if (el) el.value = r[role.key] || '';
   });
   // 좌석
-  document.getElementById('rec-floor').value = r.seatFloor || '';
   onFloorChange();
   document.getElementById('rec-zone').value  = r.seatZone  || '';
   document.getElementById('rec-num').value   = r.seatNumber != null ? r.seatNumber : '';
@@ -1803,7 +1795,7 @@ function saveRecord() {
   {
     const f = document.getElementById('rec-floor').value, z = document.getElementById('rec-zone').value;
     const n = parseInt(document.getElementById('rec-num').value);
-    if (f && z && n && SEAT_PLAN[f]?.def?.[z] && (n < 1 || n > rowMaxNum(f, z))) { showToast(`${f} ${z}열은 1~${rowMaxNum(f, z)}번입니다`); return; }
+    if (f && z && n && SEAT_PLAN[f]?.def?.[z] && (n < 1 || n > rowMaxNum(f, z))) { showToast(`${z}열은 1~${rowMaxNum(f, z)}번입니다`); return; }
   }
 
   const records     = getRecords();
@@ -1864,7 +1856,7 @@ function saveRecord() {
     castManual,
     status:       transferred ? ST_TRANSFERRED : '관람',
     transferTo:   transferred ? document.getElementById('rec-transfer-to').value.trim() : '',
-    seatFloor:    document.getElementById('rec-floor').value   || null,
+    seatFloor:    document.getElementById('rec-zone').value ? '1층' : null,
     seatZone:     document.getElementById('rec-zone').value    || null,
     seatNumber:   numVal !== '' ? parseInt(numVal) : null,
     price:        priceVal !== '' ? parseInt(priceVal) : null,
