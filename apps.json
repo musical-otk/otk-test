@@ -219,5 +219,9 @@
   {
     "path": "shows/miafamiglia2027.json",
     "app": false
+  },
+  {
+    "path": "shows/umimachi2026.json",
+    "app": false
   }
 ]
