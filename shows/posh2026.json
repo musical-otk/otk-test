@@ -1997,7 +1997,7 @@
       "startDate": "2026-12-18",
       "endDate": "2026-12-27",
       "color": "#8A6D3B",
-      "description": "공연장 로비 크리스마스트리에 소원 카드 장식 (유료 티켓 1매당 카드 1장, 성함·연락처 기재), 추첨 선정 35명 크리스마스 ver. 개인 폴라로이드 증정 · 그중 3명 추가 추첨 크리스마스 소원권, 당첨자 12/31 예정",
+      "description": "공연장 로비 크리스마스트리에 소원 카드 장식 (유료 티켓 1매당 카드 1장, 성함·연락처 기재), 추첨 선정 35명 크리스마스 ver. 개인 폴라로이드 증정 · 그중 3명 추가 추첨 크리스마스 소원권, 당첨자 발표 1/6(수)로 연기(12/30 공연 취소로 추첨 불가)",
       "url": "https://x.com/doublek_ent/status/2130542968025289211"
     },
     {
@@ -2144,6 +2144,66 @@
       ],
       "description": "캐스팅표 표시 회차 (세부 내용은 추후 안내)",
       "url": "https://x.com/doublek_ent/status/2129772899191976054"
+    },
+    {
+      "name": "더블적립 위크",
+      "startDate": "2027-01-12",
+      "endDate": "2027-01-17",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 안내 (세부 내용은 추후 공식 SNS 안내)",
+      "url": "https://x.com/doublek_ent/status/2138470329270128963"
+    },
+    {
+      "name": "럭키 드로우",
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-21",
+      "color": "#8A6D3B",
+      "description": "이벤트 캘린더 안내 (세부 내용은 추후 공식 SNS 안내)",
+      "url": "https://x.com/doublek_ent/status/2138470329270128963"
+    },
+    {
+      "name": "럭키 드로우",
+      "startDate": "2027-01-23",
+      "endDate": "2027-01-23",
+      "color": "#8A6D3B",
+      "times": [
+        "15:00"
+      ],
+      "description": "이벤트 캘린더 안내 (세부 내용은 추후 공식 SNS 안내)",
+      "url": "https://x.com/doublek_ent/status/2138470329270128963"
+    },
+    {
+      "name": "마지막 공연 무대인사",
+      "startDate": "2027-01-23",
+      "endDate": "2027-01-23",
+      "color": "#8A6D3B",
+      "times": [
+        "19:00"
+      ],
+      "description": "이벤트 캘린더 안내 (세부 내용은 추후 공식 SNS 안내)",
+      "url": "https://x.com/doublek_ent/status/2138470329270128963"
+    },
+    {
+      "name": "마지막 공연 무대인사",
+      "startDate": "2027-01-24",
+      "endDate": "2027-01-24",
+      "color": "#8A6D3B",
+      "times": [
+        "14:00"
+      ],
+      "description": "이벤트 캘린더 안내 (세부 내용은 추후 공식 SNS 안내)",
+      "url": "https://x.com/doublek_ent/status/2138470329270128963"
+    },
+    {
+      "name": "마지막 공연 무대인사",
+      "startDate": "2027-01-24",
+      "endDate": "2027-01-24",
+      "color": "#8A6D3B",
+      "times": [
+        "18:00"
+      ],
+      "description": "이벤트 캘린더 안내 (세부 내용은 추후 공식 SNS 안내)",
+      "url": "https://x.com/doublek_ent/status/2138470329270128963"
     }
   ]
 }
