@@ -33,7 +33,43 @@
       "label": "하트셉수트"
     },
     {
+      "key": "HATSHEPSUT2",
+      "label": "하트셉수트"
+    },
+    {
+      "key": "HATSHEPSUT3",
+      "label": "하트셉수트"
+    },
+    {
+      "key": "HATSHEPSUT4",
+      "label": "하트셉수트"
+    },
+    {
+      "key": "HATSHEPSUT5",
+      "label": "하트셉수트"
+    },
+    {
       "key": "AMUN",
+      "label": "아문"
+    },
+    {
+      "key": "AMUN2",
+      "label": "아문"
+    },
+    {
+      "key": "AMUN3",
+      "label": "아문"
+    },
+    {
+      "key": "AMUN4",
+      "label": "아문"
+    },
+    {
+      "key": "AMUN5",
+      "label": "아문"
+    },
+    {
+      "key": "AMUN6",
       "label": "아문"
     }
   ],
@@ -217,6 +253,175 @@
       "time": "18:00",
       "HATSHEPSUT": "신의정",
       "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-12",
+      "time": "20:00",
+      "HATSHEPSUT": "최수진",
+      "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "16:00",
+      "HATSHEPSUT": "이효은",
+      "AMUN": "최수현"
+    },
+    {
+      "date": "2027-01-13",
+      "time": "20:00",
+      "HATSHEPSUT": "제이민",
+      "AMUN": "박소은"
+    },
+    {
+      "date": "2027-01-14",
+      "time": "20:00",
+      "AMUN": "여은",
+      "AMUN2": "주다온",
+      "AMUN3": "장보람",
+      "AMUN4": "최수현",
+      "AMUN5": "유소리",
+      "AMUN6": "박소은"
+    },
+    {
+      "date": "2027-01-15",
+      "time": "20:00",
+      "HATSHEPSUT": "신의정",
+      "HATSHEPSUT2": "최수진",
+      "HATSHEPSUT3": "전성민",
+      "HATSHEPSUT4": "제이민",
+      "HATSHEPSUT5": "이효은"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "15:00",
+      "HATSHEPSUT": "이효은",
+      "AMUN": "여은"
+    },
+    {
+      "date": "2027-01-16",
+      "time": "19:00",
+      "HATSHEPSUT": "최수진",
+      "AMUN": "최수현"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "14:00",
+      "HATSHEPSUT": "신의정",
+      "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-17",
+      "time": "18:00",
+      "HATSHEPSUT": "전성민",
+      "AMUN": "박소은"
+    },
+    {
+      "date": "2027-01-19",
+      "time": "20:00",
+      "HATSHEPSUT": "제이민",
+      "AMUN": "최수현"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "16:00",
+      "HATSHEPSUT": "전성민",
+      "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-20",
+      "time": "20:00",
+      "HATSHEPSUT": "이효은",
+      "AMUN": "여은"
+    },
+    {
+      "date": "2027-01-21",
+      "time": "20:00",
+      "HATSHEPSUT": "전성민",
+      "AMUN": "여은"
+    },
+    {
+      "date": "2027-01-22",
+      "time": "20:00",
+      "HATSHEPSUT": "이효은",
+      "AMUN": "박소은"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "15:00",
+      "HATSHEPSUT": "신의정",
+      "AMUN": "최수현"
+    },
+    {
+      "date": "2027-01-23",
+      "time": "19:00",
+      "HATSHEPSUT": "전성민",
+      "AMUN": "박소은"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "14:00",
+      "HATSHEPSUT": "제이민",
+      "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-24",
+      "time": "18:00",
+      "HATSHEPSUT": "최수진",
+      "AMUN": "여은"
+    },
+    {
+      "date": "2027-01-26",
+      "time": "20:00",
+      "HATSHEPSUT": "신의정",
+      "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "16:00",
+      "HATSHEPSUT": "최수진",
+      "AMUN": "박소은"
+    },
+    {
+      "date": "2027-01-27",
+      "time": "20:00",
+      "HATSHEPSUT": "제이민",
+      "AMUN": "여은"
+    },
+    {
+      "date": "2027-01-28",
+      "time": "20:00",
+      "HATSHEPSUT": "신의정",
+      "AMUN": "최수현"
+    },
+    {
+      "date": "2027-01-29",
+      "time": "20:00",
+      "HATSHEPSUT": "최수진",
+      "AMUN": "여은"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "15:00",
+      "HATSHEPSUT": "제이민",
+      "AMUN": "박소은"
+    },
+    {
+      "date": "2027-01-30",
+      "time": "19:00",
+      "HATSHEPSUT": "이효은",
+      "AMUN": "유소리"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "14:00",
+      "HATSHEPSUT": "최수진",
+      "AMUN": "최수현"
+    },
+    {
+      "date": "2027-01-31",
+      "time": "18:00",
+      "HATSHEPSUT": "신의정",
+      "AMUN": "박소은"
     }
   ],
   "events": [
@@ -276,52 +481,393 @@
       "url": "https://x.com/gleam__company/status/2122283601350009226"
     },
     {
-      "name": "크리스마스 기념 커튼콜위크",
+      "name": "WELCOME BACK EGYPT 쿠폰팩 증정 위크",
+      "startDate": "2026-12-19",
+      "endDate": "2026-12-27",
+      "color": "#C9A227",
+      "description": "매표소 유료 티켓 수령 시 1매당 쿠폰팩 1세트",
+      "url": "https://x.com/gleam__company/status/2129803131123126440"
+    },
+    {
+      "name": "크리스마스 기념 커튼콜 위크",
       "startDate": "2026-12-24",
       "endDate": "2026-12-27",
       "color": "#C9A227",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/gleam__company/status/2125409145235161198"
+      "description": "커튼콜 촬영 가능(플래시 없이 사진·영상) · 커튼콜 후 당일 캐스트와 스페셜 크리스마스 캐롤",
+      "url": "https://x.com/gleam__company/status/2129803151457083618"
     },
     {
       "name": "더블 적립 위크",
       "startDate": "2026-12-29",
       "endDate": "2027-01-03",
       "color": "#C9A227",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/gleam__company/status/2125409145235161198"
+      "description": "MD부스에서 유료 티켓 1매당 재관람 카드 도장 2개 날인",
+      "url": "https://x.com/gleam__company/status/2130603403294515250"
     },
     {
       "name": "새해맞이 이집트 스카라베 부적 증정",
       "startDate": "2026-12-29",
       "endDate": "2027-01-03",
       "color": "#C9A227",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/gleam__company/status/2125409145235161198"
+      "description": "매표소 티켓 수령 시 유료 티켓 1매당 당일 캐스트 스카라베 부적 1세트(2매)",
+      "url": "https://x.com/gleam__company/status/2130603440565113222"
     },
     {
-      "name": "스페셜 커튼콜",
+      "name": "스페셜 커튼콜 위크",
       "startDate": "2027-01-05",
+      "endDate": "2027-01-05",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "M19. 겨눈다 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2027-01-06",
       "endDate": "2027-01-06",
       "color": "#C9A227",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/gleam__company/status/2125409145235161198"
+      "times": [
+        "16:00"
+      ],
+      "description": "M19. 겨눈다 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "M19. 겨눈다 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
     },
     {
       "name": "이드 알 밀라드(이집트의 성탄절)",
       "startDate": "2027-01-07",
       "endDate": "2027-01-07",
       "color": "#C9A227",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/gleam__company/status/2125409145235161198"
+      "times": [
+        "20:00"
+      ],
+      "description": "시크릿 캐스트 · 커튼콜 후 M23. 무엇이 있더라도 싱어롱(촬영 불가) · 퇴장 시 버터 쿠키 증정",
+      "url": "https://x.com/gleam__company/status/2130603542310457624"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-09",
+      "color": "#C9A227",
+      "times": [
+        "15:00"
+      ],
+      "description": "M6. 거래 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-09",
+      "color": "#C9A227",
+      "times": [
+        "19:00"
+      ],
+      "description": "M6. 거래 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-10",
+      "color": "#C9A227",
+      "times": [
+        "14:00"
+      ],
+      "description": "M19. 겨눈다 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
+    },
+    {
+      "name": "스페셜 커튼콜 위크",
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-10",
+      "color": "#C9A227",
+      "times": [
+        "18:00"
+      ],
+      "description": "M6. 거래 · 플래시 없이 사진·영상 촬영 가능",
+      "url": "https://x.com/gleam__company/status/2130603491206762538"
     },
     {
       "name": "스페셜 커튼콜",
-      "startDate": "2027-01-09",
-      "endDate": "2027-01-10",
+      "startDate": "2027-01-12",
+      "endDate": "2027-01-12",
       "color": "#C9A227",
-      "description": "상세 추후 공지",
-      "url": "https://x.com/gleam__company/status/2125409145235161198"
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "150회 기념 무대인사+배웅회",
+      "startDate": "2027-01-13",
+      "endDate": "2027-01-13",
+      "color": "#C9A227",
+      "times": [
+        "16:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "스페셜한 스페셜 커튼콜",
+      "startDate": "2027-01-13",
+      "endDate": "2027-01-13",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "스페셜한 스페셜 커튼콜",
+      "startDate": "2027-01-16",
+      "endDate": "2027-01-16",
+      "color": "#C9A227",
+      "times": [
+        "15:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "스페셜한 스페셜 커튼콜",
+      "startDate": "2027-01-16",
+      "endDate": "2027-01-16",
+      "color": "#C9A227",
+      "times": [
+        "19:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "스페셜한 스페셜 커튼콜",
+      "startDate": "2027-01-17",
+      "endDate": "2027-01-17",
+      "color": "#C9A227",
+      "times": [
+        "14:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "스페셜한 스페셜 커튼콜",
+      "startDate": "2027-01-17",
+      "endDate": "2027-01-17",
+      "color": "#C9A227",
+      "times": [
+        "18:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "크로스 커튼콜",
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-19",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "크로스 커튼콜",
+      "startDate": "2027-01-20",
+      "endDate": "2027-01-20",
+      "color": "#C9A227",
+      "times": [
+        "16:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "크로스 커튼콜",
+      "startDate": "2027-01-20",
+      "endDate": "2027-01-20",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "크로스 커튼콜",
+      "startDate": "2027-01-26",
+      "endDate": "2027-01-26",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "크로스 커튼콜",
+      "startDate": "2027-01-27",
+      "endDate": "2027-01-27",
+      "color": "#C9A227",
+      "times": [
+        "16:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "싱어롱위크 (HARD VERSION)",
+      "startDate": "2027-01-21",
+      "endDate": "2027-01-24",
+      "color": "#C9A227",
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "폴라로이드 증정",
+      "startDate": "2027-01-19",
+      "endDate": "2027-01-24",
+      "color": "#C9A227",
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "폴라로이드 증정",
+      "startDate": "2027-01-26",
+      "endDate": "2027-01-26",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "폴라로이드 증정",
+      "startDate": "2027-01-27",
+      "endDate": "2027-01-27",
+      "color": "#C9A227",
+      "times": [
+        "16:00"
+      ],
+      "description": "이벤트 캘린더 안내 (상세 내용은 공식 SNS에 별도 공지 예정)",
+      "url": "https://x.com/gleam__company/status/2138261344805847264"
+    },
+    {
+      "name": "태양을 지키는 달",
+      "startDate": "2027-01-14",
+      "endDate": "2027-01-14",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "스페셜 데이 · 아문이 한 자리에 모이는 특별한 콘서트 (12/31 14시 별도 오픈) · 스페셜 기프트: 스페셜 데이 응원봉 + 공연 당일 캐스트의 실루엣 포토카드 세트(티켓 수령 시) · 포토타임과 Q&A 세션 · 배우들이 직접 추첨하는 럭키드로우(폴라로이드, 배우 애장품 등)",
+      "url": "https://x.com/gleam__company/status/2137458535025999964"
+    },
+    {
+      "name": "달을 지키는 태양",
+      "startDate": "2027-01-15",
+      "endDate": "2027-01-15",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "스페셜 데이 · 하트셉수트가 한 자리에 모이는 특별한 콘서트 (12/31 14시 별도 오픈) · 스페셜 기프트: 스페셜 데이 응원봉 + 공연 당일 캐스트의 실루엣 포토카드 세트(티켓 수령 시) · 포토타임과 Q&A 세션 · 배우들이 직접 추첨하는 럭키드로우(폴라로이드, 배우 애장품 등)",
+      "url": "https://x.com/gleam__company/status/2137458535025999964"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2026-12-31",
+      "endDate": "2026-12-31",
+      "color": "#C9A227",
+      "times": [
+        "20:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2027-01-01",
+      "endDate": "2027-01-01",
+      "color": "#C9A227",
+      "times": [
+        "14:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2027-01-01",
+      "endDate": "2027-01-01",
+      "color": "#C9A227",
+      "times": [
+        "18:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2027-01-02",
+      "endDate": "2027-01-02",
+      "color": "#C9A227",
+      "times": [
+        "15:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2027-01-02",
+      "endDate": "2027-01-02",
+      "color": "#C9A227",
+      "times": [
+        "19:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2027-01-03",
+      "endDate": "2027-01-03",
+      "color": "#C9A227",
+      "times": [
+        "14:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
+    },
+    {
+      "name": "새해맞이 배웅회",
+      "startDate": "2027-01-03",
+      "endDate": "2027-01-03",
+      "color": "#C9A227",
+      "times": [
+        "18:00"
+      ],
+      "description": "2026년의 마지막과 2027년의 시작 기념 깜짝 배웅회 (공연 종료 후 객석 2층에서 1층 순, 뒷열부터 순차 퇴장하며 진행 · 사진·영상 촬영 및 녹음 가능, 로비·계단 대기 불가 · 선물·편지 직접 전달 불가)",
+      "url": "https://x.com/gleam__company/status/2138494423759778265"
     }
   ]
 }

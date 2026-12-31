@@ -322,6 +322,36 @@
       ],
       "description": "상세 추후 공지 (이벤트 캘린더)",
       "url": "https://x.com/theclassic_yw/status/2135632749717557741"
+    },
+    {
+      "name": "엽서 세트 증정",
+      "startDate": "2027-01-30",
+      "endDate": "2027-01-30",
+      "color": "#8A9A2E",
+      "description": "상세 추후 공지 (이벤트 캘린더) · 대상 회차 시간은 공지 확인 필요",
+      "url": "https://x.com/theclassic_yw/status/2135632749717557741"
+    },
+    {
+      "name": "엽서 세트 증정",
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "color": "#8A9A2E",
+      "times": [
+        "14:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/theclassic_yw/status/2135632749717557741"
+    },
+    {
+      "name": "럭키드로우",
+      "startDate": "2027-01-31",
+      "endDate": "2027-01-31",
+      "color": "#8A9A2E",
+      "times": [
+        "19:00"
+      ],
+      "description": "상세 추후 공지 (이벤트 캘린더)",
+      "url": "https://x.com/theclassic_yw/status/2135632749717557741"
     }
   ]
 }

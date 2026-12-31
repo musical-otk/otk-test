@@ -1044,6 +1044,50 @@
       ],
       "description": "배우와 함께 모든 넘버를 따라 부르는 회차",
       "url": "https://x.com/Im_culture/status/2131252643674661036"
+    },
+    {
+      "name": "싱어롱데이",
+      "startDate": "2027-01-29",
+      "endDate": "2027-01-29",
+      "color": "#6B3FA0",
+      "times": [
+        "20:30"
+      ],
+      "description": "배우와 함께 모든 넘버를 따라 부르는 회차",
+      "url": "https://x.com/Im_culture/status/2137413501996204321"
+    },
+    {
+      "name": "싱어롱데이",
+      "startDate": "2027-01-30",
+      "endDate": "2027-01-30",
+      "color": "#6B3FA0",
+      "times": [
+        "17:00"
+      ],
+      "description": "배우와 함께 모든 넘버를 따라 부르는 회차",
+      "url": "https://x.com/Im_culture/status/2137413501996204321"
+    },
+    {
+      "name": "싱어롱데이",
+      "startDate": "2027-02-06",
+      "endDate": "2027-02-06",
+      "color": "#6B3FA0",
+      "times": [
+        "20:30"
+      ],
+      "description": "배우와 함께 모든 넘버를 따라 부르는 회차",
+      "url": "https://x.com/Im_culture/status/2137413501996204321"
+    },
+    {
+      "name": "싱어롱데이",
+      "startDate": "2027-02-07",
+      "endDate": "2027-02-07",
+      "color": "#6B3FA0",
+      "times": [
+        "15:00"
+      ],
+      "description": "배우와 함께 모든 넘버를 따라 부르는 회차",
+      "url": "https://x.com/Im_culture/status/2137413501996204321"
     }
   ]
 }
