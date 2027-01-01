@@ -1,0 +1,286 @@
+{
+  "name": "판도라",
+  "icon": "🗝️",
+  "color": "#5F5A52",
+  "venue": "대학로 드림씨어터",
+  "startDate": "2027-02-04",
+  "endDate": "2027-02-21",
+  "official": "https://x.com/theullimforce",
+  "alias": "PANDORA Pandora",
+  "rewatch": {
+    "card": [
+      {
+        "count": 3,
+        "reward": "40% 할인권 1매"
+      },
+      {
+        "count": 6,
+        "reward": "50% 할인권 1매 + 지정 폴라로이드"
+      }
+    ],
+    "images": [
+      "https://pbs.twimg.com/media/Ha214PsagAAhmW_.jpg"
+    ]
+  },
+  "roles": [
+    {
+      "key": "mars",
+      "label": "마르스"
+    },
+    {
+      "key": "hope",
+      "label": "호프"
+    },
+    {
+      "key": "pandora",
+      "label": "판도라"
+    },
+    {
+      "key": "parasha",
+      "label": "파라샤"
+    }
+  ],
+  "schedule": [
+    {
+      "date": "2027-02-04",
+      "time": "20:00",
+      "mars": "김승찬",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-05",
+      "time": "16:00",
+      "mars": "도은우",
+      "hope": "이승민",
+      "pandora": "정혜정",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-05",
+      "time": "20:00",
+      "mars": "김동훈",
+      "hope": "이동욱",
+      "pandora": "김평화",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-06",
+      "time": "15:00",
+      "mars": "김승찬",
+      "hope": "이동욱",
+      "pandora": "김평화",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-06",
+      "time": "19:00",
+      "mars": "도은우",
+      "hope": "서도윤",
+      "pandora": "정혜정",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-07",
+      "time": "14:00",
+      "mars": "김동훈",
+      "hope": "이승민",
+      "pandora": "김평화",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-07",
+      "time": "18:00",
+      "mars": "도은우",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-08",
+      "time": "16:00",
+      "mars": "도은우",
+      "hope": "이동욱",
+      "pandora": "정혜정",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-08",
+      "time": "20:00",
+      "mars": "김승찬",
+      "hope": "이승민",
+      "pandora": "정혜정",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-09",
+      "time": "16:00",
+      "mars": "김동훈",
+      "hope": "이동욱",
+      "pandora": "김평화",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-09",
+      "time": "20:00",
+      "mars": "김승찬",
+      "hope": "이동욱",
+      "pandora": "정혜정",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-10",
+      "time": "16:00",
+      "mars": "도은우",
+      "hope": "이승민",
+      "pandora": "김평화",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-10",
+      "time": "20:00",
+      "mars": "김동훈",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-11",
+      "time": "20:00",
+      "mars": "도은우",
+      "hope": "이동욱",
+      "pandora": "김평화",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-12",
+      "time": "16:00",
+      "mars": "김승찬",
+      "hope": "이승민",
+      "pandora": "정혜정",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-12",
+      "time": "20:00",
+      "mars": "김동훈",
+      "hope": "이승민",
+      "pandora": "정혜정",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-13",
+      "time": "15:00",
+      "mars": "도은우",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-13",
+      "time": "19:00",
+      "mars": "김동훈",
+      "hope": "이동욱",
+      "pandora": "정혜정",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-14",
+      "time": "14:00",
+      "mars": "김승찬",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-14",
+      "time": "18:00",
+      "mars": "도은우",
+      "hope": "이승민",
+      "pandora": "김평화",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-15",
+      "time": "20:00",
+      "mars": "김동훈",
+      "hope": "이동욱",
+      "pandora": "정혜정",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-16",
+      "time": "20:00",
+      "mars": "김승찬",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-17",
+      "time": "16:00",
+      "mars": "도은우",
+      "hope": "이동욱",
+      "pandora": "김평화",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-17",
+      "time": "20:00",
+      "mars": "김승찬",
+      "hope": "이승민",
+      "pandora": "김평화",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-18",
+      "time": "20:00",
+      "mars": "도은우",
+      "hope": "서도윤",
+      "pandora": "정혜정",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-19",
+      "time": "16:00",
+      "mars": "김동훈",
+      "hope": "이승민",
+      "pandora": "김평화",
+      "parasha": "이주원"
+    },
+    {
+      "date": "2027-02-19",
+      "time": "20:00",
+      "mars": "도은우",
+      "hope": "이동욱",
+      "pandora": "정혜정",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-20",
+      "time": "15:00",
+      "mars": "김승찬",
+      "hope": "서도윤",
+      "pandora": "김평화",
+      "parasha": "하준형"
+    },
+    {
+      "date": "2027-02-20",
+      "time": "19:00",
+      "mars": "김동훈",
+      "hope": "이동욱",
+      "pandora": "정혜정",
+      "parasha": "홍이빈"
+    },
+    {
+      "date": "2027-02-21",
+      "time": "14:00",
+      "mars": "도은우",
+      "hope": "이승민",
+      "pandora": "김평화",
+      "parasha": "이주원"
+    }
+  ],
+  "events": []
+}
