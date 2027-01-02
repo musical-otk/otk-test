@@ -389,6 +389,30 @@
       "color": "#8B5A2B",
       "description": "이벤트 상세 내용은 추후 안내",
       "url": "https://x.com/TCS_123/status/2131569008520606160"
+    },
+    {
+      "name": "더블적립",
+      "startDate": "2027-02-02",
+      "endDate": "2027-02-06",
+      "color": "#8B5A2B",
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2139285769177227737"
+    },
+    {
+      "name": "스페셜 커튼콜",
+      "startDate": "2027-02-08",
+      "endDate": "2027-02-14",
+      "color": "#8B5A2B",
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2139285769177227737"
+    },
+    {
+      "name": "폴라로이드 사진 증정",
+      "startDate": "2027-02-16",
+      "endDate": "2027-02-21",
+      "color": "#8B5A2B",
+      "description": "이벤트 상세 내용은 추후 안내",
+      "url": "https://x.com/TCS_123/status/2139285769177227737"
     }
   ]
 }
